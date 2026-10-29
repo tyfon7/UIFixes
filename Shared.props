@@ -2,7 +2,7 @@
   <Import Project="Shared.props.user" Condition="Exists('Shared.props.user')" />
   <PropertyGroup>
     <Version>7.0.0</Version>
-    <!-- SPTPatch and FikaPath must be set in Shared.props.user -->
+    <!-- SPTPath and FikaPath must be set, recommend doing that in Shared.props.user -->
     <AssemblySearchPaths>
       $(SPTPath)\BepInEx\core;
       $(SPTPath)\BepInEx\interop;

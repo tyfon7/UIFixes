@@ -78,6 +78,7 @@ public static class MultiSelectPatches
         // GridView
         new GridViewCanAcceptPatch().Enable();
         new GridViewAcceptOncePatch().Enable(); // Debugging
+        new ExecutePossibleActionPatch().Enable(); // Debugging
         new GridViewAcceptItemPatch().Enable();
         new GridViewPickTargetPatch().Enable();
         new GridViewDisableHighlightPatch().Enable();
@@ -968,6 +969,26 @@ public static class MultiSelectPatches
 
             string result = __result.Result.Succeeded ? "success" : __result.Result.Error.ToString();
             Plugin.Instance.Log.LogDebug($"AcceptOnce result: {result}");
+        }
+    }
+
+    public class ExecutePossibleActionPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemController), nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(ItemAddress), typeof(bool), typeof(bool)]);
+        }
+
+        [PatchPrefix]
+        public static void Prefix(ItemContext itemContext, ItemAddress to, bool partialTransferOnly, bool simulate)
+        {
+            Plugin.Instance.Log.LogDebug("ExecutePossibleAction start");
+        }
+
+        [PatchPostfix]
+        public static void Postfix()
+        {
+            Plugin.Instance.Log.LogDebug("ExecutePossibleAction end");
         }
     }
 
