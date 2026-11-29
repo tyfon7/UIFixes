@@ -157,6 +157,8 @@ public static class ScrollPatches
 
     public class KeyScrollListener : MonoBehaviour
     {
+        public KeyScrollListener(IntPtr pointer) : base(pointer) { }
+
         private ScrollRect _scrollRect;
 
         public UnityEvent OnKeyScroll;

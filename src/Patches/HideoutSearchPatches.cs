@@ -37,11 +37,11 @@ public static class HideoutSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass15_0), nameof(ProductionPanel.__c__DisplayClass15_0._ShowProduceView_b__2));
+            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass17_0), nameof(ProductionPanel.__c__DisplayClass17_0._ShowProduceView_b__2));
         }
 
         [PatchPostfix]
-        public static void Postfix(ProductionPanel.__c__DisplayClass15_0 __instance, ProductionScheme scheme, ProduceView view)
+        public static void Postfix(ProductionPanel.__c__DisplayClass17_0 __instance, ProductionScheme scheme, ProduceView view)
         {
             ValidationInputField searchField = __instance.__4__this._searchInputField;
             if (searchField.text.Length > 0 && scheme.endProduct.LocalizedName().IndexOf(searchField.text, StringComparison.InvariantCultureIgnoreCase) < 0)
@@ -119,18 +119,19 @@ public static class HideoutSearchPatches
             return AccessTools.Method(typeof(ProductionPanel), nameof(ProductionPanel.GetSortedSchemes));
         }
 
-        // Copied directly from GetSortedSchemes
-        [PatchPrefix]
-        public static bool Prefix(ProductionPanel __instance, ref Il2CppCollections.IEnumerable<ProductionScheme> __result)
+        [PatchPostfix]
+        public static void Postfix(ProductionPanel __instance, ref Il2CppCollections.IEnumerable<ProductionScheme> __result)
         {
-            __result = __instance._schemes.OfType<ProductionScheme>().Where(scheme => !scheme.locked)
-                .OrderBy(scheme => scheme.endProduct.LocalizedName().Contains(__instance._searchInputField.text) ? 0 : 1) // search-matching items first
-                .ThenBy(__instance.Method_Private_Int32_ProductionScheme_PDM_0)
-                .ThenBy(scheme => scheme.FavoriteIndex)
-                .ThenBy(scheme => scheme.Level)
-                .ToIl2CppList();
+            string query = __instance._searchInputField.text;
+            if (string.IsNullOrEmpty(query) || __result == null)
+            {
+                return;
+            }
 
-            return false;
+            // Keep the game's filters and ordering within each group.
+            __result = __result.OrderBy(scheme =>
+                scheme.endProduct.LocalizedName().Contains(query, StringComparison.InvariantCultureIgnoreCase) ? 0 : 1)
+                .ToIl2CppList();
         }
     }
 

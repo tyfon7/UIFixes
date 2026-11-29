@@ -15,6 +15,8 @@ namespace UIFixes;
 
 public class DrawMultiSelect : MonoBehaviour
 {
+    public DrawMultiSelect(IntPtr pointer) : base(pointer) { }
+
     private Texture2D _selectTexture;
 
     private Vector3 _selectOrigin;

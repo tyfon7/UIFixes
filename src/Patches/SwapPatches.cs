@@ -617,7 +617,7 @@ public static class SwapPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(SwapResult __instance, ItemController controller, CommandStatus status)
+        public static void Postfix(SwapResult __instance, IItemOwner controller, CommandStatus status)
         {
             if (status != CommandStatus.Succeed || __instance.Item == null || __instance.Item2 == null || controller is not InventoryController inventoryController)
             {

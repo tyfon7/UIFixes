@@ -1610,9 +1610,10 @@ public static class MultiSelectPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(
-                typeof(ItemManipulator.__c__DisplayClass3_0),
-                nameof(ItemManipulator.__c__DisplayClass3_0.Method_Internal_OperationResult_1_IItemOperationResult_IEnumerable_1_IContainer_PDM_0));
+            return AccessTools.GetDeclaredMethods(typeof(ItemManipulator.__c__DisplayClass27_0)).Single(method =>
+                method.ReturnType == typeof(OperationResult<IItemOperationResult>) &&
+                method.GetParameters() is [{ ParameterType: var parameter }] &&
+                parameter == typeof(Il2CppCollections.IEnumerable<IContainer>));
         }
 
         [PatchPrefix]

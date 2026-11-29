@@ -135,6 +135,8 @@ public class TaskSerializer<T>
 
 public class TaskSerializerBehavior : MonoBehaviour
 {
+    public TaskSerializerBehavior(IntPtr pointer) : base(pointer) { }
+
     [HideFromIl2Cpp]
     public Action OnLateUpdate { get; set; }
 

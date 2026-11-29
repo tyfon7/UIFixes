@@ -20,9 +20,10 @@ public static class AFKPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix()
+        public static bool Prefix(ref Il2CppTasks.Task __result)
         {
-            return false; // nope
+            __result = Il2CppTasks.Task.CompletedTask;
+            return false;
         }
     }
 }

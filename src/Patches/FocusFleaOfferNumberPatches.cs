@@ -56,6 +56,8 @@ public static class FocusFleaOfferNumberPatches
 
     public class AllButtonKeybind : MonoBehaviour
     {
+        public AllButtonKeybind(IntPtr pointer) : base(pointer) { }
+
         private Action _purchaseAllAction;
 
         public void Init(Action purchaseAllAction)
