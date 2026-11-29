@@ -257,6 +257,7 @@ public static class TraderAvatarPatches
 
         private static readonly Dictionary<MongoID, int> Templates = [];
         private static readonly Dictionary<MongoID, int> FirTemplates = [];
+        private static readonly Dictionary<MongoID, int> Stacks = [];
         private static readonly Dictionary<ECurrencyType, int> Money = [];
         private static readonly Dictionary<Condition, bool> DeepResults = [];
 
@@ -273,6 +274,8 @@ public static class TraderAvatarPatches
                 _controller = controller;
                 _controller.AddItemEvent += OnItemAdded;
                 _controller.RemoveItemEvent += OnItemRemoved;
+                _controller.RefreshItemEvent += OnItemRefreshed;
+                _controller.OnProfileUpdate += OnProfileUpdated;
                 _valid = false;
             }
 
@@ -283,12 +286,13 @@ public static class TraderAvatarPatches
 
             Templates.Clear();
             FirTemplates.Clear();
+            Stacks.Clear();
             Money.Clear();
             DeepResults.Clear();
 
             foreach (Item item in controller.Inventory.GetPlayerItems(EPlayerItems.NonQuestItemsExceptHideoutStashes))
             {
-                Adjust(item, 1);
+                TrackAdd(item);
             }
 
             _valid = true;
@@ -325,32 +329,123 @@ public static class TraderAvatarPatches
 
         private static void OnItemAdded(AddItemEventArgs eventArgs)
         {
-            if (_valid && eventArgs.Status == CommandStatus.Succeed)
+            if (_valid && eventArgs.Status == CommandStatus.Succeed && TrackAdd(eventArgs.Item))
             {
-                Adjust(eventArgs.Item, 1);
-                DeepResults.Clear();
-                IconGeneration++;
+                Changed();
             }
         }
 
         private static void OnItemRemoved(RemoveItemEventArgs eventArgs)
         {
-            if (_valid && eventArgs.Status == CommandStatus.Succeed)
+            if (_valid && eventArgs.Status == CommandStatus.Succeed && TrackRemove(eventArgs.Item))
             {
-                Adjust(eventArgs.Item, -1);
-                DeepResults.Clear();
-                IconGeneration++;
+                Changed();
             }
         }
 
-        private static void Adjust(Item item, int sign)
+        // Partial sales and payouts that merge into an existing stack change StackObjectsCount
+        // without adding or removing the item.
+        private static void OnItemRefreshed(RefreshItemEventArgs eventArgs)
         {
-            if (item == null)
+            if (_valid && TrackRefresh(eventArgs.Item))
+            {
+                Changed();
+            }
+        }
+
+        // Raid loot, flea payouts, and quest rewards applied by the server land as a profile update.
+        // Drop the index and let the next icon refresh read the inventory once.
+        private static void OnProfileUpdated()
+        {
+            if (!_valid)
             {
                 return;
             }
 
-            int delta = item.StackObjectsCount > 0 ? item.StackObjectsCount * sign : sign;
+            _valid = false;
+            IconGeneration++;
+        }
+
+        private static void Changed()
+        {
+            DeepResults.Clear();
+            IconGeneration++;
+        }
+
+        private static int StackCount(Item item)
+        {
+            return item.StackObjectsCount > 0 ? item.StackObjectsCount : 1;
+        }
+
+        private static bool TrackAdd(Item item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            int stack = StackCount(item);
+            if (Stacks.TryGetValue(item.Id, out int known))
+            {
+                if (stack == known)
+                {
+                    return false;
+                }
+
+                Stacks[item.Id] = stack;
+                ApplyDelta(item, stack - known);
+                return true;
+            }
+
+            Stacks[item.Id] = stack;
+            ApplyDelta(item, stack);
+            return true;
+        }
+
+        private static bool TrackRemove(Item item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            int stack = Stacks.TryGetValue(item.Id, out int known) ? known : StackCount(item);
+            Stacks.Remove(item.Id);
+            ApplyDelta(item, -stack);
+            return true;
+        }
+
+        private static bool TrackRefresh(Item item)
+        {
+            if (item == null)
+            {
+                return false;
+            }
+
+            if (!Stacks.ContainsKey(item.Id))
+            {
+                return TrackAdd(item);
+            }
+
+            int stack = StackCount(item);
+            int known = Stacks[item.Id];
+            if (stack == known)
+            {
+                return false;
+            }
+
+            Stacks[item.Id] = stack;
+            ApplyDelta(item, stack - known);
+            return true;
+        }
+
+        private static void ApplyDelta(Item item, int delta)
+        {
+            if (delta == 0)
+            {
+                return;
+            }
+
             AddCount(Templates, item.TemplateId, delta);
             if (item.SpawnedInSession)
             {
@@ -413,6 +508,8 @@ public static class TraderAvatarPatches
 
             _controller.AddItemEvent -= OnItemAdded;
             _controller.RemoveItemEvent -= OnItemRemoved;
+            _controller.RefreshItemEvent -= OnItemRefreshed;
+            _controller.OnProfileUpdate -= OnProfileUpdated;
             _controller = null;
             _valid = false;
         }
