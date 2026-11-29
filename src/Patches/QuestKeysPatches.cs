@@ -52,6 +52,9 @@ public static class QuestKeysPatches
                 return false;
             }
 
+            // Trader avatar icons are cached until quest status actually changes.
+            TraderAvatarPatches.NotifyQuestStatusChanged();
+
             if (ItemUiContext.Instance != null)
             {
                 RecentQuestStatuses[quest.Template.Id] = quest.QuestStatus;

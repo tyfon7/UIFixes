@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -23,6 +24,11 @@ public static class TraderAvatarPatches
         new ShowIconsPatch().Enable();
         new QuestListItemPatch().Enable();
         new HandoverPatch().Enable();
+    }
+
+    public static void NotifyQuestStatusChanged()
+    {
+        HandInIndex.InvalidateIcons();
     }
 
     public class CreateIconsPatch : ModulePatch
@@ -72,6 +78,16 @@ public static class TraderAvatarPatches
 
     public class ShowIconsPatch : ModulePatch
     {
+        private struct IconCache
+        {
+            public int Generation;
+            public bool ShowDaily;
+        }
+
+        // UpdateConditionalStatus runs for every trader every frame (~70 calls). The icon result only
+        // changes when inventory or quest status changes, so each avatar recomputes once per change.
+        private static readonly Dictionary<int, IconCache> Applied = [];
+
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(TraderAvatar), nameof(TraderAvatar.UpdateConditionalStatus));
@@ -83,23 +99,54 @@ public static class TraderAvatarPatches
             Profile.TraderInfo ____traderInfo,
             QuestController ____questController)
         {
-            var quests = ____questController.Quests;
-            var traderQuests = quests.GetQuests(____traderInfo.Id);
-
-            // Differentiate between daily and non-daily quests aviailable for start
-            bool showDailyIcon = Settings.DailyQuestIcon.Value;
-            if (showDailyIcon)
+            bool dailyIcon = Settings.DailyQuestIcon.Value;
+            bool handInIcon = Settings.HandOverQuestItemsIcon.Value;
+            if (!dailyIcon && !handInIcon)
             {
-                var availableForStart = traderQuests.Where(q => q.QuestStatus == EQuestStatus.AvailableForStart);
-                var availableDailyForStart = availableForStart.Where(q => q is DailyQuest);
-                if (availableForStart.Count() - availableDailyForStart.Count() == 0)
+                return;
+            }
+
+            int generation = (HandInIndex.IconGeneration * 4) + (dailyIcon ? 1 : 0) + (handInIcon ? 2 : 0);
+            int avatarId = __instance.GetInstanceID();
+            if (Applied.TryGetValue(avatarId, out IconCache cached) && cached.Generation == generation)
+            {
+                // Vanilla turns the normal "available" icon back on every refresh.
+                if (cached.ShowDaily)
                 {
                     __instance._availableToStartQuestsIcon.SetActive(false);
-                    showDailyIcon = availableDailyForStart.Any();
                 }
-                else
+
+                return;
+            }
+
+            var traderQuests = ____questController.Quests.GetQuests(____traderInfo.Id);
+
+            // Differentiate between daily and non-daily quests available for start.
+            // The daily icon only shows when every startable quest is a daily.
+            bool showDailyIcon = false;
+            if (dailyIcon)
+            {
+                bool anyStartable = false;
+                bool anyNonDaily = false;
+                foreach (Quest quest in traderQuests)
                 {
-                    showDailyIcon = false;
+                    if (quest.QuestStatus != EQuestStatus.AvailableForStart)
+                    {
+                        continue;
+                    }
+
+                    anyStartable = true;
+                    if (quest is not DailyQuest)
+                    {
+                        anyNonDaily = true;
+                        break;
+                    }
+                }
+
+                if (anyStartable && !anyNonDaily)
+                {
+                    __instance._availableToStartQuestsIcon.SetActive(false);
+                    showDailyIcon = true;
                 }
             }
 
@@ -109,13 +156,22 @@ public static class TraderAvatarPatches
                 operationalQuestsIcon.gameObject.SetActive(showDailyIcon);
             }
 
-            // Show quests that have turn-ins available
-            bool handInsAvailable = Settings.HandOverQuestItemsIcon.Value && QuestHandInAvailable(traderQuests, ____questController.InventoryController.Inventory);
+            // Show quests that have turn-ins available. Every trader avatar refreshes together,
+            // so the stash is indexed once and reused for the rest of the burst.
+            bool handInsAvailable = false;
+            if (handInIcon)
+            {
+                HandInIndex.Ensure(____questController.InventoryController);
+                handInsAvailable = QuestHandInAvailable(traderQuests, ____questController.InventoryController.Inventory);
+            }
+
             Transform handInQuestsIcon = __instance.transform.Find("QuestsIcons/AvailableHandInQuests");
             if (handInQuestsIcon != null)
             {
                 handInQuestsIcon.gameObject.SetActive(handInsAvailable);
             }
+
+            Applied[avatarId] = new IconCache { Generation = generation, ShowDaily = showDailyIcon };
         }
     }
 
@@ -133,6 +189,11 @@ public static class TraderAvatarPatches
             if (inventory == null)
             {
                 return;
+            }
+
+            if (Settings.QuestHandOverQuestItemsIcon.Value && inventory.Stash.Owner is InventoryController controller)
+            {
+                HandInIndex.Ensure(controller);
             }
 
             var iconTransform = ____lockedIcon.transform.parent.Find("AvailableHandInIcon");
@@ -174,7 +235,8 @@ public static class TraderAvatarPatches
         {
             var result = await __result;
 
-            // The status possibly didn't change, but it will still cause the trader avatar to update
+            // Partial handovers do not change quest status, but the icons still need a refresh.
+            // The removed item was already applied to the cache by the inventory event.
             if (result.Succeed)
             {
                 quest.CallOnStatusChangedEvent(quest, false);
@@ -182,17 +244,203 @@ public static class TraderAvatarPatches
         }
     }
 
+    /// <summary>
+    /// Counts of item templates the player is holding. Built once, then each add or remove adjusts the
+    /// item from that event. A turn-in does not walk the stash again.
+    /// </summary>
+    private static class HandInIndex
+    {
+        private static InventoryController _controller;
+        private static bool _valid;
+
+        public static int IconGeneration { get; private set; }
+
+        private static readonly Dictionary<MongoID, int> Templates = [];
+        private static readonly Dictionary<MongoID, int> FirTemplates = [];
+        private static readonly Dictionary<ECurrencyType, int> Money = [];
+        private static readonly Dictionary<Condition, bool> DeepResults = [];
+
+        public static void Ensure(InventoryController controller)
+        {
+            if (controller == null)
+            {
+                return;
+            }
+
+            if (_controller != controller)
+            {
+                Unbind();
+                _controller = controller;
+                _controller.AddItemEvent += OnItemAdded;
+                _controller.RemoveItemEvent += OnItemRemoved;
+                _valid = false;
+            }
+
+            if (_valid)
+            {
+                return;
+            }
+
+            Templates.Clear();
+            FirTemplates.Clear();
+            Money.Clear();
+            DeepResults.Clear();
+
+            foreach (Item item in controller.Inventory.GetPlayerItems(EPlayerItems.NonQuestItemsExceptHideoutStashes))
+            {
+                Adjust(item, 1);
+            }
+
+            _valid = true;
+            IconGeneration++;
+        }
+
+        public static void InvalidateIcons()
+        {
+            IconGeneration++;
+        }
+
+        public static bool HasTemplate(MongoID templateId, bool foundInRaid)
+        {
+            Dictionary<MongoID, int> counts = foundInRaid ? FirTemplates : Templates;
+            return counts.TryGetValue(templateId, out int count) && count > 0;
+        }
+
+        public static bool HasCurrency(ECurrencyType currency)
+        {
+            return Money.TryGetValue(currency, out int amount) && amount > 0;
+        }
+
+        public static bool Deep(Condition condition, Func<bool> evaluate)
+        {
+            if (DeepResults.TryGetValue(condition, out bool available))
+            {
+                return available;
+            }
+
+            available = evaluate();
+            DeepResults[condition] = available;
+            return available;
+        }
+
+        private static void OnItemAdded(AddItemEventArgs eventArgs)
+        {
+            if (_valid && eventArgs.Status == CommandStatus.Succeed)
+            {
+                Adjust(eventArgs.Item, 1);
+                DeepResults.Clear();
+                IconGeneration++;
+            }
+        }
+
+        private static void OnItemRemoved(RemoveItemEventArgs eventArgs)
+        {
+            if (_valid && eventArgs.Status == CommandStatus.Succeed)
+            {
+                Adjust(eventArgs.Item, -1);
+                DeepResults.Clear();
+                IconGeneration++;
+            }
+        }
+
+        private static void Adjust(Item item, int sign)
+        {
+            if (item == null)
+            {
+                return;
+            }
+
+            int delta = item.StackObjectsCount > 0 ? item.StackObjectsCount * sign : sign;
+            AddCount(Templates, item.TemplateId, delta);
+            if (item.SpawnedInSession)
+            {
+                AddCount(FirTemplates, item.TemplateId, delta);
+            }
+
+            // Custom currencies are MoneyTemplate but are not in the game's currency table.
+            // GetCurrencyTypeById throws for those, and that exception was aborting the trader screen.
+            if (Singleton<ItemFactory>.Instance.ItemTemplates.TryGetValue(item.TemplateId, out ItemTemplate template) &&
+                template is MoneyTemplate &&
+                TryGetCurrency(item.TemplateId, out ECurrencyType currency))
+            {
+                Money.TryGetValue(currency, out int amount);
+                int updated = amount + delta;
+                if (updated > 0)
+                {
+                    Money[currency] = updated;
+                }
+                else
+                {
+                    Money.Remove(currency);
+                }
+            }
+        }
+
+        public static bool TryGetCurrency(MongoID templateId, out ECurrencyType currency)
+        {
+            try
+            {
+                currency = CurrencyUtil.GetCurrencyTypeById(templateId);
+                return true;
+            }
+            catch (KeyNotFoundException)
+            {
+                currency = default;
+                return false;
+            }
+        }
+
+        private static void AddCount(Dictionary<MongoID, int> counts, MongoID templateId, int delta)
+        {
+            counts.TryGetValue(templateId, out int count);
+            int updated = count + delta;
+            if (updated > 0)
+            {
+                counts[templateId] = updated;
+            }
+            else
+            {
+                counts.Remove(templateId);
+            }
+        }
+
+        private static void Unbind()
+        {
+            if (_controller == null)
+            {
+                return;
+            }
+
+            _controller.AddItemEvent -= OnItemAdded;
+            _controller.RemoveItemEvent -= OnItemRemoved;
+            _controller = null;
+            _valid = false;
+        }
+    }
+
     private static bool QuestHandInAvailable(IEnumerable<Quest> quests, Inventory inventory)
     {
-        var inProgressQuests = quests.Where(q => q.QuestStatus == EQuestStatus.Started);
-        foreach (var quest in inProgressQuests)
+        foreach (Quest quest in quests)
         {
-            if (quest.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out var finishConditions))
+            if (quest.QuestStatus != EQuestStatus.Started)
             {
-                var childConditions = ConditionalObjectivesView<QuestObjectiveView>.GetChildConditions(finishConditions);
-                var conditions = finishConditions.Where(c => !childConditions.Contains(c) && quest.CheckVisibilityStatus(c) && !quest.IsConditionDone(c));
+                continue;
+            }
 
-                if (conditions.Any(c => ConditionHandInAvailable(c, inventory)))
+            if (!quest.Conditions.TryGetValue(EQuestStatus.AvailableForFinish, out var finishConditions))
+            {
+                continue;
+            }
+
+            var childConditions = ConditionalObjectivesView<QuestObjectiveView>.GetChildConditions(finishConditions);
+            foreach (Condition condition in finishConditions)
+            {
+                if (childConditions.Contains(condition) || !quest.CheckVisibilityStatus(condition) || quest.IsConditionDone(condition))
+                {
+                    continue;
+                }
+
+                if (ConditionHandInAvailable(condition, inventory))
                 {
                     return true;
                 }
@@ -206,32 +454,50 @@ public static class TraderAvatarPatches
     {
         if (condition is ConditionHandoverItem conditionHandoverItem)
         {
-            var targetItem = conditionHandoverItem.target.FirstOrDefault();
-            if (string.IsNullOrEmpty(targetItem))
+            if (conditionHandoverItem.target == null || conditionHandoverItem.target.Length == 0 || string.IsNullOrEmpty(conditionHandoverItem.target[0]))
             {
                 return false;
             }
 
-            if (!Singleton<ItemFactory>.Instance.ItemTemplates.TryGetValue(targetItem, out var template))
+            if (!Singleton<ItemFactory>.Instance.ItemTemplates.TryGetValue(conditionHandoverItem.target[0], out var template))
             {
                 return false;
             }
 
             if (template is MoneyTemplate)
             {
-                var sums = InventoryExtension.GetMoneySums(inventory.Stash.Grid.ContainedItems.Keys);
-                ECurrencyType currencyTypeById = CurrencyUtil.GetCurrencyTypeById(conditionHandoverItem.target[0]);
-                return sums[currencyTypeById] > 0;
+                return HandInIndex.TryGetCurrency(conditionHandoverItem.target[0], out ECurrencyType currencyTypeById) &&
+                    HandInIndex.HasCurrency(currencyTypeById);
             }
-            else
+
+            // Dogtag level and durability filters cannot be answered from a template set.
+            float dogtagLevel = conditionHandoverItem.dogtagLevel;
+            float minDurability = conditionHandoverItem.minDurability;
+            float maxDurability = conditionHandoverItem.maxDurability;
+            if (dogtagLevel > 0f || minDurability > 0f || (maxDurability > 0f && maxDurability < 100f))
             {
-                return QuestController.GetItemsForCondition(inventory, conditionHandoverItem).Any();
+                return HandInIndex.Deep(condition, () => QuestController.GetItemsForCondition(inventory, conditionHandoverItem).Any());
             }
+
+            bool foundInRaid = conditionHandoverItem.onlyFoundInRaid;
+            foreach (string target in conditionHandoverItem.target)
+            {
+                if (!string.IsNullOrEmpty(target) && HandInIndex.HasTemplate(target, foundInRaid))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
-        else if (condition is ConditionWeaponAssembly conditionWeaponAssembly)
+
+        if (condition is ConditionWeaponAssembly conditionWeaponAssembly)
         {
-            int count = Inventory.GetWeaponAssembly(inventory.GetPlayerItems(EPlayerItems.NonQuestItemsExceptHideoutStashes), conditionWeaponAssembly).Count;
-            return count >= conditionWeaponAssembly.value;
+            return HandInIndex.Deep(condition, () =>
+            {
+                int count = Inventory.GetWeaponAssembly(inventory.GetPlayerItems(EPlayerItems.NonQuestItemsExceptHideoutStashes), conditionWeaponAssembly).Count;
+                return count >= conditionWeaponAssembly.value;
+            });
         }
 
         return false;
