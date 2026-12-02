@@ -284,11 +284,13 @@ public static class MultiSelectPatches
                 OperationResult operation = moveToSortingTable ?
                     itemUiContext.QuickMoveToSortingTable(selectedItemContext, itemController, false /*simulate*/) :
                     itemUiContext.QuickFindAppropriatePlace(selectedItemContext, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
-                if (operation.Succeeded && itemController.CanExecute(operation.Value))
+                if (operation.Succeeded)
                 {
                     operations.Push(operation);
                 }
-                else
+
+                // Operations can succeed but then not be allowed to execute for various reasons
+                if (operation.Failed || !itemController.CanExecute(operation.Value))
                 {
                     succeeded = false;
                     break;
@@ -301,11 +303,13 @@ public static class MultiSelectPatches
                     operation = moveToSortingTable ?
                         itemUiContext.QuickMoveToSortingTable(selectedItemContext, itemController, false /*simulate*/) :
                         itemUiContext.QuickFindAppropriatePlace(selectedItemContext, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
-                    if (operation.Succeeded && itemController.CanExecute(operation.Value))
+                    if (operation.Succeeded)
                     {
                         operations.Push(operation);
                     }
-                    else
+
+                    // Operations can succeed but then not be allowed to execute for various reasons
+                    if (operation.Failed || !itemController.CanExecute(operation.Value))
                     {
                         succeeded = false;
                         break;
