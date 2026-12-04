@@ -30,6 +30,8 @@ public class NetworkTransactionWatcher : IDisposable
     }
 
     private Callback _innerCallback;
+    private bool _started;
+    private bool _disposed;
     private readonly TaskCompletionSource _source = new();
 
     public Task Task => _source.Task;
@@ -38,30 +40,43 @@ public class NetworkTransactionWatcher : IDisposable
     {
         _innerCallback = callback;
         callback = Callback;
+        _started = true;
     }
 
     public bool Started()
     {
-        return _innerCallback != null;
+        return _started;
     }
 
     public void Dispose()
     {
-        if (Watchers.Count > 0)
+        if (_disposed || _started || Watchers.Count == 0)
         {
-            var watcher = Watchers.Pop();
-            if (watcher != this)
-            {
-                throw new InvalidOperationException("NetworkTransactionWatcher disposed out of order");
-            }
-
-            _source.TrySetCanceled();
+            return;
         }
+
+        if (Watchers.Peek() != this)
+        {
+            throw new InvalidOperationException("NetworkTransactionWatcher disposed out of order");
+        }
+
+        Watchers.Pop();
+        _disposed = true;
+        _source.TrySetCanceled();
     }
 
     private void Callback(IResult result)
     {
-        _innerCallback?.Invoke(result);
+        try
+        {
+            _innerCallback?.Invoke(result);
+        }
+        catch
+        {
+            _source.TrySetCanceled();
+            throw;
+        }
+
         _source.TryComplete();
     }
 
