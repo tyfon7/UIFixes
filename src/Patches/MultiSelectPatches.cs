@@ -700,14 +700,34 @@ public static class MultiSelectPatches
         }
 
         [PatchPrefix]
-        public static void Prefix()
+        public static bool Prefix(Item item, ref OperationResult<MoveResult> __result, bool __runOriginal, out bool __state)
         {
+            __state = false;
+            if (!__runOriginal)
+            {
+                return false;
+            }
+
+            // Move needs a source address. A world item's address can have no parent item.
+            if (item is { CurrentAddress: null })
+            {
+                __result = new NoPossibleActionsError(item);
+                return false;
+            }
+
+            __state = true;
             RememberPinOperationsPatch.Enabled = true;
+            return true;
         }
 
         [PatchPostfix]
-        public static void Postfix(OperationResult<MoveResult> __result, bool simulate)
+        public static void Postfix(OperationResult<MoveResult> __result, bool simulate, bool __state)
         {
+            if (!__state)
+            {
+                return;
+            }
+
             if (!simulate && __result.Failed)
             {
                 while (MovePinOperations.Count > 0)
