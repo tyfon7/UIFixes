@@ -1790,12 +1790,20 @@ public static class MultiSelectPatches
 
     private static void HidePreviews()
     {
-        foreach (Image preview in Previews)
+        try
         {
-            UnityEngine.Object.Destroy(preview.gameObject);
+            foreach (Image preview in Previews)
+            {
+                if (preview != null)
+                {
+                    UnityEngine.Object.Destroy(preview.gameObject);
+                }
+            }
         }
-
-        Previews.Clear();
+        finally
+        {
+            Previews.Clear();
+        }
     }
 
     private static GridItemAddress GetTargetGridAddress(
