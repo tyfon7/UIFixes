@@ -1792,7 +1792,10 @@ public static class MultiSelectPatches
     {
         foreach (Image preview in Previews)
         {
-            UnityEngine.Object.Destroy(preview.gameObject);
+            if (preview != null)
+            {
+                UnityEngine.Object.Destroy(preview.gameObject);
+            }
         }
 
         Previews.Clear();
