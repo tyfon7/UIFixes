@@ -29,6 +29,8 @@ public class NetworkTransactionWatcher : IDisposable
     }
 
     private Callback _innerCallback;
+    private bool _started;
+    private bool _disposed;
     private readonly TaskCompletionSource _source = new();
 
     public Il2CppTasks.Task Task => _source.Task;
@@ -36,33 +38,45 @@ public class NetworkTransactionWatcher : IDisposable
     protected void Watch(ref Callback callback)
     {
         _innerCallback = callback;
-
-        Action<IResult> newCallback = result =>
-        {
-            _innerCallback?.Invoke(result);
-            _source.TryComplete();
-        };
-
-        callback = newCallback;
+        callback = Callback;
+        _started = true;
     }
 
     public bool Started()
     {
-        return _innerCallback != null;
+        return _started;
     }
 
     public void Dispose()
     {
-        if (Watchers.Count > 0)
+        if (_disposed || _started || Watchers.Count == 0)
         {
-            var watcher = Watchers.Pop();
-            if (watcher != this)
-            {
-                throw new InvalidOperationException("NetworkTransactionWatcher disposed out of order");
-            }
-
-            _source.TrySetCanceled();
+            return;
         }
+
+        if (Watchers.Peek() != this)
+        {
+            throw new InvalidOperationException("NetworkTransactionWatcher disposed out of order");
+        }
+
+        Watchers.Pop();
+        _disposed = true;
+        _source.TrySetCanceled();
+    }
+
+    private void Callback(IResult result)
+    {
+        try
+        {
+            _innerCallback?.Invoke(result);
+        }
+        catch
+        {
+            _source.TrySetCanceled();
+            throw;
+        }
+
+        _source.TryComplete();
     }
 
     public class NetworkTransactionPatch : ModulePatch

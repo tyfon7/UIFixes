@@ -146,9 +146,6 @@ public static class TradingAutoSwitchPatches
         }
     }
 
-    private static string LastTraderId = null;
-    private static ETraderMode LastTraderMode = ETraderMode.Trade;
-
     public class RestoreTraderPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -157,18 +154,25 @@ public static class TradingAutoSwitchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(TraderScreenController controller)
+        public static void Prefix(TraderScreensGroup __instance, TraderScreenController controller)
         {
-            // controller.Trader is null when first opening the trader screen, it's set when returning to it as a previous screen
-            if (controller.Trader == null && Settings.RememberLastTrader.Value && !string.IsNullOrEmpty(LastTraderId))
+            var data = __instance.GetComponent<LastTraderTabData>();
+            if (data == null)
             {
-                controller.Trader = controller.TradersList.Single(t => t.Id == LastTraderId);
+                return;
             }
 
-            if (controller.Trader == null && !Settings.RememberLastTrader.Value)
+            // If the setting is off destroy the data
+            if (!Settings.RememberLastTrader.Value)
             {
-                // First opening screen and setting is off, clear the last tab as well
-                LastTraderMode = ETraderMode.Trade;
+                UnityEngine.Object.DestroyImmediate(data);
+                return;
+            }
+
+            // controller.Trader is null when first opening the trader screen, it's already set when returning to it as a previous screen
+            if (controller.Trader == null && !string.IsNullOrEmpty(data.LastTraderId))
+            {
+                controller.Trader = controller.TradersList.FirstOrDefault(t => t.Id == data.LastTraderId);
             }
         }
     }
@@ -184,9 +188,15 @@ public static class TradingAutoSwitchPatches
         [PatchPrefix]
         public static void Postfix(TraderScreensGroup __instance, ref ETraderMode ____traderMode)
         {
-            if (LastTraderMode != ETraderMode.Trade)
+            var data = __instance.GetComponent<LastTraderTabData>();
+            if (data == null)
             {
-                ____traderMode = LastTraderMode;
+                return;
+            }
+
+            if (data.LastTraderMode != ETraderMode.Trade)
+            {
+                ____traderMode = data.LastTraderMode;
                 __instance.SetMode(____traderMode);
             }
         }
@@ -202,8 +212,20 @@ public static class TradingAutoSwitchPatches
         [PatchPrefix]
         public static void Prefix(TraderScreensGroup __instance, ETraderMode ____traderMode)
         {
-            LastTraderId = __instance.Trader.Id;
-            LastTraderMode = ____traderMode;
+            if (!Settings.RememberLastTrader.Value)
+            {
+                return;
+            }
+
+            var data = __instance.GetOrAddComponent<LastTraderTabData>();
+            data.LastTraderId = __instance.Trader.Id;
+            data.LastTraderMode = ____traderMode;
         }
+    }
+
+    public class LastTraderTabData : MonoBehaviour
+    {
+        public string LastTraderId { get; set; }
+        public ETraderMode LastTraderMode { get; set; }
     }
 }

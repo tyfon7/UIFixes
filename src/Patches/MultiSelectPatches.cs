@@ -36,8 +36,10 @@ public static class MultiSelectPatches
     private static bool FindVerticalFirst = false;
 
     // Prevents QuickFind from attempting a merge
-    private static bool DisableMerge = false;
-    private static bool IgnoreItemParent = false;
+    public static bool DisableMerge = false;
+
+    // Prevents quick moves from considering the current container
+    public static bool IgnoreItemParent = false;
 
     private static bool DisableMagnify = false; // Causes issues during multi drag
 
@@ -285,14 +287,36 @@ public static class MultiSelectPatches
                 OperationResult operation = moveToSortingTable ?
                     itemUiContext.QuickMoveToSortingTable(item.Context, itemController, false /*simulate*/) :
                     itemUiContext.QuickFindAppropriatePlace(item.Context, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
-                if (operation.Succeeded && itemController.CanExecute(operation.Value))
+                if (operation.Succeeded)
                 {
                     operations.Push(operation);
                 }
-                else
+
+                // Operations can succeed but then not be allowed to execute for various reasons
+                if (operation.Failed || !itemController.CanExecute(operation.Value))
                 {
                     succeeded = false;
                     break;
+                }
+
+                // Check for partial stack move, move the rest
+                if (operation.Value is TransferResult transferResult && transferResult.Item.StackObjectsCount > 0)
+                {
+
+                    operation = moveToSortingTable ?
+                        itemUiContext.QuickMoveToSortingTable(selectedItemContext, itemController, false /*simulate*/) :
+                        itemUiContext.QuickFindAppropriatePlace(selectedItemContext, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
+                    if (operation.Succeeded)
+                    {
+                        operations.Push(operation);
+                    }
+
+                    // Operations can succeed but then not be allowed to execute for various reasons
+                    if (operation.Failed || !itemController.CanExecute(operation.Value))
+                    {
+                        succeeded = false;
+                        break;
+                    }
                 }
 
                 if (operation.Value is IDestroyResult destroyResult && destroyResult.ItemsDestroyRequired)
@@ -693,14 +717,34 @@ public static class MultiSelectPatches
         }
 
         [PatchPrefix]
-        public static void Prefix()
+        public static bool Prefix(Item item, ref OperationResult<MoveResult> __result, bool __runOriginal, out bool __state)
         {
+            __state = false;
+            if (!__runOriginal)
+            {
+                return false;
+            }
+
+            // Move needs a source address. A world item's address can have no parent item.
+            if (item is { CurrentAddress: null })
+            {
+                __result = new NoPossibleActionsError(item);
+                return false;
+            }
+
+            __state = true;
             RememberPinOperationsPatch.Enabled = true;
+            return true;
         }
 
         [PatchPostfix]
-        public static void Postfix(OperationResult<MoveResult> __result, bool simulate)
+        public static void Postfix(OperationResult<MoveResult> __result, bool simulate, bool __state)
         {
+            if (!__state)
+            {
+                return;
+            }
+
             if (!simulate && __result.Failed)
             {
                 while (MovePinOperations.Count > 0)
@@ -1884,7 +1928,10 @@ public static class MultiSelectPatches
     {
         foreach (Image preview in Previews)
         {
-            UnityEngine.Object.Destroy(preview.gameObject);
+            if (preview != null)
+            {
+                UnityEngine.Object.Destroy(preview.gameObject);
+            }
         }
 
         Previews.Clear();
