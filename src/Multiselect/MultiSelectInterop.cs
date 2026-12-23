@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using BepInEx;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
@@ -121,8 +121,8 @@ namespace UIFixesInterop
         {
             if (!UIFixesLoaded.HasValue)
             {
-                bool present = Chainloader.PluginInfos.TryGetValue("com.tyfon.uifixes", out PluginInfo pluginInfo);
-                UIFixesLoaded = present && pluginInfo.Metadata.Version >= RequiredVersion;
+                bool present = IL2CPPChainloader.Instance.Plugins.TryGetValue("com.tyfon.uifixes", out PluginInfo pluginInfo);
+                UIFixesLoaded = present && pluginInfo.Metadata.Version.CompareTo(RequiredVersion) >= 0;
 
                 if (UIFixesLoaded.Value)
                 {

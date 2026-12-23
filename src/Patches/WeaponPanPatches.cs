@@ -4,7 +4,7 @@ using EFT.UI;
 using EFT.UI.Screens;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -153,7 +153,9 @@ public static class WeaponPanPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(WeaponModdingScreen), nameof(WeaponModdingScreen.ShouldLockCursor));
+            return AccessTools.DeclaredMethod(
+                typeof(ItemObserveScreen<WeaponModdingScreen.WeaponModdingScreenController, WeaponModdingScreen>),
+                nameof(WeaponModdingScreen.ShouldLockCursor));
         }
 
         [PatchPostfix]

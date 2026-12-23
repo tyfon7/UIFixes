@@ -1,7 +1,8 @@
 using System.Reflection;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.InteropTypes;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -38,7 +39,11 @@ public static class TextboxPatches
                 return true;
             }
 
-            __instance.Press = InputManager.UpdateInputMatrix[0, (int)__instance.Press];
+            var matrix = InputManager.UpdateInputMatrix.TryCast<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<ECommand>>>();
+            if (matrix != null)
+            {
+                __instance.Press = (EKeyPress)matrix[0][(int)__instance.Press];
+            }
             return false;
         }
     }

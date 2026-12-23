@@ -7,7 +7,7 @@ using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -30,11 +30,12 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
-            list.Insert(list.IndexOf(EItemInfoButton.Repair), EItemInfoButton.UnloadAmmo);
-            __result = list;
+            var list = __result.ToManagedList();
+            int repairIndex = list.IndexOf(EItemInfoButton.Repair);
+            list.Insert(repairIndex < 0 ? list.Count : repairIndex, EItemInfoButton.UnloadAmmo);
+            __result = list.ToIl2CppList();
         }
     }
 
@@ -47,11 +48,12 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
-            list.Insert(list.IndexOf(EItemInfoButton.Fold), EItemInfoButton.UnloadAmmo);
-            __result = list;
+            var list = __result.ToManagedList();
+            int foldIndex = list.IndexOf(EItemInfoButton.Fold);
+            list.Insert(foldIndex < 0 ? list.Count : foldIndex, EItemInfoButton.UnloadAmmo);
+            __result = list.ToIl2CppList();
         }
     }
 
@@ -67,14 +69,14 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Task<IResult> __result)
+        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (ItemUiContext.Instance.ContextType != EItemUiContextType.ScavengerInventoryScreen)
             {
                 return true;
             }
 
-            if (magazine.Owner == __instance || magazine.Owner is not InventoryController ownerInventoryController)
+            if (Il2CppHelpers.Same(magazine.Owner, __instance) || magazine.Owner is not InventoryController ownerInventoryController)
             {
                 return true;
             }
@@ -91,7 +93,8 @@ public static class UnloadAmmoPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController)).Single();
+            return AccessTools.GetDeclaredConstructors(typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController))
+                .Single(constructor => !constructor.IsStatic && constructor.GetParameters().All(parameter => parameter.ParameterType.Name != "IntPtr"));
         }
 
         [PatchPrefix]

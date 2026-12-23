@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -8,7 +9,7 @@ using EFT;
 using EFT.HandBook;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -30,7 +31,7 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(RagFair __instance, RagfairSearch[] searches, ref string __state)
+        public static void Prefix(RagFair __instance, Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<RagfairSearch> searches, ref string __state)
         {
             if (!Settings.EnableSlotSearch.Value)
             {
@@ -62,7 +63,14 @@ public static class FleaSlotSearchPatches
                     };
                     __instance._handbook.StructuredItems.AddVirtual(__state, dummyNode);
                 }
-                searches[searches.IndexOf(search)] = new(EFilterType.LinkedSearch, __state, search.Add);
+                for (int i = 0; i < searches.Length; i++)
+                {
+                    if (searches[i] == search)
+                    {
+                        searches[i] = new(EFilterType.LinkedSearch, __state, search.Add);
+                        break;
+                    }
+                }
             }
         }
 
@@ -100,29 +108,67 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(EftClientBackendSession __instance, ref Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
+        public static bool Prefix(EftClientBackendSession __instance, ref Il2CppSystem.Threading.Tasks.Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Il2CppSystem.Collections.Generic.Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
         {
             if (string.IsNullOrEmpty(linkedSearchId) || !linkedSearchId.Contains(":"))
             {
                 return true;
             }
 
-            var completionSource = new TaskCompletionSource<Result<OffersList>>();
+            var completionSource = new Il2CppSystem.Threading.Tasks.TaskCompletionSource<Result<OffersList>>();
 
-            __instance.method_5(new SendRequest
+            __instance.Send<OffersList>(new SendRequest
             {
                 Url = __instance._backendUrls.RagFair + "/uifixes/ragfair/find",
                 ParseInBackground = true,
-                Params = new GetOffersRequestParams<int, int, int, int, int, int, int, int, int, int, int, bool, bool, int, bool, bool, string, string, string, Dictionary<string, int>, int, int, int>(page, limit, sortType, direction ? 1 : 0, currency, priceFrom, priceTo, quantityFrom, quantityTo, conditionFrom, conditionTo, oneHourExpiration, removeBartering, offerOwnerType, onlyFunctional, updateOfferCount, handbookId, linkedSearchId, neededSearchId, buildItems, buildCount, 18, 11),
+                Params = CreateFindParams(page, limit, sortType, direction, currency, priceFrom, priceTo, quantityFrom, quantityTo, conditionFrom, conditionTo, oneHourExpiration, removeBartering, offerOwnerType, onlyFunctional, handbookId, linkedSearchId, neededSearchId, buildItems, buildCount, updateOfferCount),
                 Retries = new byte?(1)
-            }, delegate (Result<OffersList> result)
-            {
-                completionSource.SetFromRequestResult<Result<OffersList>>(result);
-            });
+            }, (Callback<OffersList>)(Action<Result<OffersList>>)(result => completionSource.SetFromRequestResult<Result<OffersList>>(result)));
 
             __result = completionSource.Task;
 
             return false;
+        }
+
+        private static Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object> CreateFindParams(int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Il2CppSystem.Collections.Generic.Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
+        {
+            var parameters = new Il2CppSystem.Collections.Generic.Dictionary<string, Il2CppSystem.Object>();
+            parameters["page"] = Box(page);
+            parameters["limit"] = Box(limit);
+            parameters["sortType"] = Box(sortType);
+            parameters["sortDirection"] = Box(direction ? 1 : 0);
+            parameters["currency"] = Box(currency);
+            parameters["priceFrom"] = Box(priceFrom);
+            parameters["priceTo"] = Box(priceTo);
+            parameters["quantityFrom"] = Box(quantityFrom);
+            parameters["quantityTo"] = Box(quantityTo);
+            parameters["conditionFrom"] = Box(conditionFrom);
+            parameters["conditionTo"] = Box(conditionTo);
+            parameters["oneHourExpiration"] = Box(oneHourExpiration);
+            parameters["removeBartering"] = Box(removeBartering);
+            parameters["offerOwnerType"] = Box(offerOwnerType);
+            parameters["onlyFunctional"] = Box(onlyFunctional);
+            parameters["updateOfferCount"] = Box(updateOfferCount);
+            parameters["handbookId"] = handbookId;
+            parameters["linkedSearchId"] = linkedSearchId;
+            parameters["neededSearchId"] = neededSearchId;
+            parameters["buildItems"] = buildItems;
+            parameters["buildCount"] = Box(buildCount);
+            return parameters;
+        }
+
+        private static unsafe Il2CppSystem.Object Box(int value)
+        {
+            int local = value;
+            System.IntPtr boxed = Il2CppInterop.Runtime.IL2CPP.il2cpp_value_box(Il2CppInterop.Runtime.Il2CppClassPointerStore<Il2CppSystem.Int32>.NativeClassPtr, (System.IntPtr)(&local));
+            return new Il2CppSystem.Object(boxed);
+        }
+
+        private static unsafe Il2CppSystem.Object Box(bool value)
+        {
+            bool local = value;
+            System.IntPtr boxed = Il2CppInterop.Runtime.IL2CPP.il2cpp_value_box(Il2CppInterop.Runtime.Il2CppClassPointerStore<Il2CppSystem.Boolean>.NativeClassPtr, (System.IntPtr)(&local));
+            return new Il2CppSystem.Object(boxed);
         }
     }
 

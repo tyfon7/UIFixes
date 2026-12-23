@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using ChatShared;
+using Comfort.Common;
 using EFT;
 using EFT.UI;
 using EFT.UI.Chat;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -41,16 +43,16 @@ public static class MailPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.UpdateReadMessages));
+            return AccessTools.Method(typeof(ChatScreen), nameof(ChatScreen.DialogueSelected));
         }
 
         // Must be prefix because it fires events whose handlers will set Dialog.New to 0
         [PatchPrefix]
-        public static void Prefix(SocialNetwork __instance)
+        public static void Prefix(ChatScreen __instance, UpdatableChatDialogue dialogue)
         {
-            if (__instance.SelectedDialogue != null)
+            if (dialogue != null)
             {
-                __instance.AddDialogueToReadQueue(__instance.SelectedDialogue); // Adds it to list of dialogs to be marked read when the timer goes
+                __instance._social.AddDialogueToReadQueue(dialogue); // Adds it to list of dialogs to be marked read when the timer goes
             }
         }
     }
@@ -59,17 +61,17 @@ public static class MailPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ChatScreen), nameof(ChatScreen.method_9));
+            return AccessTools.Method(typeof(ChatScreen), nameof(ChatScreen.Update));
         }
 
         [PatchPrefix]
-        public static void Prefix(ref DateTime ____lastResponse)
+        public static void Prefix(ChatScreen __instance)
         {
             // The target method is hardcoded to 80 seconds. Rather than try to change that, just lie to it about when it last sent
-            DateTime dateTime = ____lastResponse.AddSeconds(Settings.MailReadQueueTime.Value);
-            if (DateTimeExtensions.UtcNow > dateTime)
+            DateTime dateTime = __instance._lastResponse.ToManaged().AddSeconds(Settings.MailReadQueueTime.Value);
+            if (DateTimeExtensions.UtcNow.ToManaged() > dateTime)
             {
-                ____lastResponse = new DateTime(0);
+                __instance._lastResponse = new DateTime(0).ToIl2Cpp();
             }
         }
     }
@@ -100,9 +102,9 @@ public static class MailPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(MenuTaskBar __instance, KeyValuePair<UpdatableChatDialogue, DialogueChatMessage> pair, SocialNetwork ____social)
+        public static void Postfix(MenuTaskBar __instance, Il2CppSystem.Collections.Generic.KeyValuePair<UpdatableChatDialogue, DialogueChatMessage> pair)
         {
-            if (!____social.CanReadDialogue(pair.Key))
+            if (!__instance._social.CanReadDialogue(pair.Key))
             {
                 return;
             }
@@ -123,9 +125,9 @@ public static class MailPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(DialogueView __instance, DialogueChatMessage message, bool ____selected, UpdatableChatDialogue ____dialogue)
+        public static void Prefix(DialogueView __instance, DialogueChatMessage message)
         {
-            if (____selected)
+            if (__instance._selected)
             {
                 return;
             }
@@ -133,40 +135,37 @@ public static class MailPatches
             // Normally it won't increment new if it has rewards
             if (message.HasRewards)
             {
-                __instance.NewMessagesCount = ____dialogue.New;
+                __instance.NewMessagesCount = __instance._dialogue.New;
             }
         }
     }
 
     public class UpdateCountsAfterTransferPatch : ModulePatch
     {
-        private static FieldInfo DialogueViewDialogueField;
-
         protected override MethodBase GetTargetMethod()
         {
-            DialogueViewDialogueField = AccessTools.Field(typeof(DialogueView), "_dialogue");
             return AccessTools.DeclaredMethod(typeof(TransferItemsScreen), nameof(TransferItemsScreen.Close));
         }
 
         [PatchPostfix]
-        public static async void Postfix(IEnumerable<DialogueChatMessage> ____messages, ItemUiContext ____itemUiContext)
+        public static async void Postfix(TransferItemsScreen __instance)
         {
-            if (____messages == null || !____messages.Any())
+            if (__instance._messages == null || !__instance._messages.Any())
             {
                 return;
             }
 
-            var dialogue = GetDialogFromMessage(____messages.First(), ____itemUiContext.Session.SocialNetwork);
+            var dialogue = GetDialogFromMessage(__instance._messages.First(), __instance._itemUiContext.Session.SocialNetwork);
             if (dialogue == null)
             {
                 return;
             }
 
             // Need to flush any moves
-            await ____itemUiContext.ClientSession.FlushOperationQueue();
+            await __instance._itemUiContext.ClientSession.FlushOperationQueue().AsManaged();
 
             // count messages that no longer have rewards
-            var claimed = ____messages.Count(m => !m.DisplayRewardStatus);
+            var claimed = __instance._messages.Count(m => !m.DisplayRewardStatus);
 
             // Update dialog
             dialogue.AttachmentsNew -= claimed;
@@ -180,7 +179,7 @@ public static class MailPatches
             // If the chat screen is already open, I have to use UI to reach into it to update the attachment count
             var dialoguesContainer = MonoBehaviourSingleton<CommonUI>.Instance.ChatScreen.transform.Find("DialoguesPart").GetComponent<DialoguesContainer>();
             var dialogueViews = dialoguesContainer.GetComponentsInChildren<DialogueView>();
-            var dialogueView = dialogueViews?.FirstOrDefault(dv => DialogueViewDialogueField.GetValue(dv) == dialogue);
+            var dialogueView = dialogueViews?.FirstOrDefault(dv => dv._dialogue == dialogue);
             if (dialogueView != null)
             {
                 dialogueView.NewAttachmentsMessagesCount = dialogue.AttachmentsNew;
@@ -216,157 +215,67 @@ public static class MailPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(MenuTaskBar), nameof(MenuTaskBar.DialogueSelectedHandler));
+            return AccessTools.Method(typeof(ChatScreen), nameof(ChatScreen.DialogueSelected));
         }
 
         [PatchPrefix]
-        public static bool Prefix(MenuTaskBar __instance, UpdatableChatDialogue dialogue)
+        public static void Prefix(UpdatableChatDialogue dialogue)
         {
             if (dialogue != null)
             {
                 dialogue.New = 0;
             }
 
-            __instance.SetNewMessagesCount();
-            return false;
+            MonoBehaviourSingleton<PreloaderUI>.Instance.MenuTaskBar.SetNewMessagesCount();
         }
     }
 
     public class DialogueViewSelectedPatch : ModulePatch
     {
-        private static MethodInfo SetNewAttachmentsMessagesCountMethod;
-
         protected override MethodBase GetTargetMethod()
         {
-            SetNewAttachmentsMessagesCountMethod = AccessTools.Property(typeof(DialogueView), nameof(DialogueView.NewAttachmentsMessagesCount)).SetMethod;
             return AccessTools.Method(typeof(DialogueView), nameof(DialogueView.SelectView));
         }
 
-        // Skipping the following:
-        // ldarg.0
-        // ldc.i4.0
-        // call instance void EFT.UI.Chat.DialogueView::set_Int32_1(int32)
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
+        [PatchPrefix]
+        public static void Prefix(DialogueView __instance, ref int __state)
         {
-            CodeInstruction loadThisInstruction = null;
-            CodeInstruction loadZeroInstruction = null;
+            __state = GetNewAttachmentsMessagesCount(__instance);
+        }
 
-            bool skipped = false;
-            foreach (var instruction in instructions)
+        [PatchPostfix]
+        public static void Postfix(DialogueView __instance, int __state)
+        {
+            if (__instance._dialogue != null && __instance._dialogue.AttachmentsNew > 0)
             {
-                if (skipped)
-                {
-                    yield return instruction;
-                    continue;
-                }
-
-                if (instruction.IsLdarg(0))
-                {
-                    loadThisInstruction = instruction;
-                    continue;
-                }
-
-                if (loadThisInstruction != null && instruction.LoadsConstant(0))
-                {
-                    loadZeroInstruction = instruction;
-                    continue;
-                }
-
-                if (loadZeroInstruction != null && instruction.Calls(SetNewAttachmentsMessagesCountMethod))
-                {
-                    skipped = true;
-                    continue;
-                }
-
-                // Wasn't the block
-                if (loadThisInstruction != null)
-                {
-                    yield return loadThisInstruction;
-                    loadThisInstruction = null;
-                }
-
-                if (loadZeroInstruction != null)
-                {
-                    yield return loadZeroInstruction;
-                    loadZeroInstruction = null;
-                }
-
-                yield return instruction;
+                __instance.NewAttachmentsMessagesCount = __state > 0 ? __state : __instance._dialogue.AttachmentsNew;
             }
         }
     }
 
     public class SocialNetworkDisplayPatch : ModulePatch
     {
-        private static FieldInfo AttachmentsField;
-
         protected override MethodBase GetTargetMethod()
         {
-            AttachmentsField = AccessTools.Field(typeof(UpdatableChatDialogue), nameof(UpdatableChatDialogue.AttachmentsNew));
             return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.DisplayMessage), [typeof(DialogueChatMessage), typeof(UpdatableChatDialogue)]);
         }
 
+        [PatchPrefix]
+        public static void Prefix(UpdatableChatDialogue dialogue, ref int __state)
+        {
+            __state = dialogue.AttachmentsNew;
+        }
+
         [PatchPostfix]
-        public static void Postfix(DialogueChatMessage message, UpdatableChatDialogue dialogue)
+        public static void Postfix(DialogueChatMessage message, UpdatableChatDialogue dialogue, int __state)
         {
             if (message.HasRewards)
             {
                 dialogue.HasMessagesWithRewards = true;
-            }
-        }
-
-        // Skipping the following:
-        // ldarg.2
-        // ldc.i4.0
-        // stfld int32 UpdatableChatDialogue::AttachmentsNew
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        {
-            CodeInstruction loadArgInstruction = null;
-            CodeInstruction loadZeroInstruction = null;
-
-            bool skipped = false;
-            foreach (var instruction in instructions)
-            {
-                if (skipped)
+                if (dialogue.AttachmentsNew == 0 && __state > 0)
                 {
-                    yield return instruction;
-                    continue;
+                    dialogue.AttachmentsNew = __state;
                 }
-
-                if (instruction.IsLdarg(2))
-                {
-                    loadArgInstruction = instruction;
-                    continue;
-                }
-
-                if (loadArgInstruction != null && instruction.LoadsConstant(0))
-                {
-                    loadZeroInstruction = instruction;
-                    continue;
-                }
-
-                if (loadZeroInstruction != null && instruction.StoresField(AttachmentsField))
-                {
-                    skipped = true;
-                    continue;
-                }
-
-                // Wasn't the block
-                if (loadArgInstruction != null)
-                {
-                    yield return loadArgInstruction;
-                    loadArgInstruction = null;
-                }
-
-                if (loadZeroInstruction != null)
-                {
-                    yield return loadZeroInstruction;
-                    loadZeroInstruction = null;
-                }
-
-                yield return instruction;
             }
         }
     }
@@ -377,7 +286,7 @@ public static class MailPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(UpdatableChatDialogue), nameof(UpdatableChatDialogue.CG_UpdateDialogMessages));
+            return AccessTools.Method(typeof(UpdatableChatDialogue), nameof(UpdatableChatDialogue.UpdateDialogMessages));
         }
 
         [PatchPrefix]
@@ -410,17 +319,27 @@ public static class MailPatches
         // Can handle the 0 attachments case because HasMessagesWithRewards will be false, so in that case can set AttachmentsNew to 0
         // Leaves problematic case of HasMessagesWithRewards = true, but some have expired since the server cleaned up, so count will be off
         [PatchPostfix]
-        public static void Postfix(DialogueView __instance, UpdatableChatDialogue ____dialogue)
+        public static void Postfix(DialogueView __instance)
         {
-            __instance.R().UI.AddDisposable(____dialogue.OnDialogueAttachmentsChanged.Bind(() =>
+            __instance.R().UI.AddDisposable(__instance._dialogue.OnDialogueAttachmentsChanged.Bind(() =>
             {
-                if (____dialogue.MessagesLoaded && !____dialogue.HasMessagesWithRewards && ____dialogue.AttachmentsNew > 0)
+                if (__instance._dialogue.MessagesLoaded && !__instance._dialogue.HasMessagesWithRewards && __instance._dialogue.AttachmentsNew > 0)
                 {
-                    ____dialogue.AttachmentsNew = 0;
+                    __instance._dialogue.AttachmentsNew = 0;
                     __instance.NewAttachmentsMessagesCount = 0;
                     MonoBehaviourSingleton<PreloaderUI>.Instance.MenuTaskBar.SetNewMessagesCount();
                 }
             }));
         }
+    }
+
+    private static int GetNewAttachmentsMessagesCount(DialogueView dialogueView)
+    {
+        if (dialogueView._newAttachmentsMessagesCount != null && int.TryParse(dialogueView._newAttachmentsMessagesCount.text, out int count))
+        {
+            return count;
+        }
+
+        return dialogueView._dialogue?.AttachmentsNew ?? 0;
     }
 }

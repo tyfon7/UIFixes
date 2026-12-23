@@ -1,8 +1,7 @@
 ﻿using System.Reflection;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -26,11 +25,11 @@ public static class RememberRepairerPatches
         [PatchPostfix]
         public static void Postfix(RepairerParametersPanel __instance)
         {
-            __instance.R().UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(index => PlayerPrefs.SetInt(PlayerPrefKey, index)));
+            __instance.R().UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(index => Prefs.SetInt(PlayerPrefKey, index)));
 
-            if (PlayerPrefs.HasKey(PlayerPrefKey))
+            if (Prefs.HasKey(PlayerPrefKey))
             {
-                __instance._tradersDropDown.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey));
+                __instance._tradersDropDown.UpdateValue(Prefs.GetInt(PlayerPrefKey));
             }
         }
     }
@@ -45,7 +44,7 @@ public static class RememberRepairerPatches
         [PatchPostfix]
         public static void Postfix(RepairerParametersPanel __instance)
         {
-            __instance._conditionSlider.CG_Awake(); // like clicking >>, aka select max value
+            __instance._conditionSlider._maximumSliderValueButton.onClick.Invoke(); // like clicking >>, aka select max value
         }
     }
 }

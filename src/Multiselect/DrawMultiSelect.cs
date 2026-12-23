@@ -14,6 +14,9 @@ namespace UIFixes;
 
 public class DrawMultiSelect : MonoBehaviour
 {
+    public DrawMultiSelect(System.IntPtr pointer) : base(pointer)
+    {
+    }
     private Texture2D _selectTexture;
 
     private Vector3 _selectOrigin;
@@ -193,11 +196,11 @@ public class DrawMultiSelect : MonoBehaviour
             position = Input.mousePosition
         };
 
-        List<RaycastResult> results = [];
+        var results = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
         _preloaderRaycaster.Raycast(eventData, results); // preload objects are on top, so check that first
         _localRaycaster.Raycast(eventData, results);
 
-        return results.FirstOrDefault().gameObject;
+        return results.Count > 0 ? results[0].gameObject : null;
     }
 
     private bool IsClickable(GameObject mouseTarget)
@@ -276,12 +279,12 @@ public class DrawMultiSelect : MonoBehaviour
         float widthMargin = 0.1f * (itemRect.xMax - itemRect.xMin);
         float heightMargin = 0.1f * (itemRect.yMax - itemRect.yMin);
 
-        List<RaycastResult> raycastResults = [];
+        var raycastResults = new Il2CppSystem.Collections.Generic.List<RaycastResult>();
 
         // Lower left
         eventData.position = new Vector2(itemRect.xMin + widthMargin, itemRect.yMin + heightMargin);
         raycaster.Raycast(eventData, raycastResults);
-        if (raycastResults.Any() && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
+        if (raycastResults.Count > 0 && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
         {
             return false;
         }
@@ -290,7 +293,7 @@ public class DrawMultiSelect : MonoBehaviour
         raycastResults.Clear();
         eventData.position = new Vector2(itemRect.xMin + widthMargin, itemRect.yMax - heightMargin);
         raycaster.Raycast(eventData, raycastResults);
-        if (raycastResults.Any() && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
+        if (raycastResults.Count > 0 && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
         {
             return false;
         }
@@ -299,7 +302,7 @@ public class DrawMultiSelect : MonoBehaviour
         raycastResults.Clear();
         eventData.position = new Vector2(itemRect.xMax - widthMargin, itemRect.yMax - heightMargin);
         raycaster.Raycast(eventData, raycastResults);
-        if (raycastResults.Any() && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
+        if (raycastResults.Count > 0 && !raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform))
         {
             return false;
         }
@@ -308,7 +311,7 @@ public class DrawMultiSelect : MonoBehaviour
         raycastResults.Clear();
         eventData.position = new Vector2(itemRect.xMax - widthMargin, itemRect.yMin + heightMargin);
         raycaster.Raycast(eventData, raycastResults);
-        return !raycastResults.Any() || raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform);
+        return raycastResults.Count == 0 || raycastResults[0].gameObject.transform.IsDescendantOf(itemTransform);
     }
 }
 

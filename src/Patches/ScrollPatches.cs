@@ -8,7 +8,7 @@ using EFT.UI.Chat;
 using EFT.UI.Ragfair;
 using EFT.UI.Utilities.LightScroller;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -132,33 +132,11 @@ public static class ScrollPatches
         return false;
     }
 
-    private static IEnumerable<CodeInstruction> RemovePageUpDownHandling(IEnumerable<CodeInstruction> instructions)
-    {
-        foreach (var instruction in instructions)
-        {
-            if (instruction.LoadsConstant((int)KeyCode.PageUp))
-            {
-                yield return new CodeInstruction(instruction)
-                {
-                    operand = 0
-                };
-            }
-            else if (instruction.LoadsConstant((int)KeyCode.PageDown))
-            {
-                yield return new CodeInstruction(instruction)
-                {
-                    operand = 0
-                };
-            }
-            else
-            {
-                yield return instruction;
-            }
-        }
-    }
-
     public class KeyScrollListener : MonoBehaviour
     {
+        public KeyScrollListener(System.IntPtr pointer) : base(pointer)
+        {
+        }
         private ScrollRect _scrollRect;
 
         public UnityEvent OnKeyScroll;
@@ -183,26 +161,26 @@ public static class ScrollPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(SimpleStashPanel), nameof(SimpleStashPanel.Update));
+            return AccessTools.Method(typeof(SimpleStashPanel), nameof(SimpleStashPanel.Show));
         }
 
-        [PatchPrefix]
-        public static void Prefix(SimpleStashPanel __instance, ScrollRect ____stashScroll, ItemUiContext ____itemUiContext)
+        [PatchPostfix]
+        public static void Postfix(SimpleStashPanel __instance)
         {
             // Ignore Trading screen, that is handled separately
-            if (____itemUiContext?.ContextType == EItemUiContextType.TraderScreen)
+            if (__instance._itemUiContext?.ContextType == EItemUiContextType.TraderScreen)
             {
                 return;
             }
 
             // For some reason, sometimes SimpleStashPanel doesn't have a reference to its own ScrollRect? 
-            HandleInput(____stashScroll ?? __instance.GetComponentInChildren<ScrollRect>());
-        }
+            ScrollRect scrollRect = __instance._stashScroll ?? __instance.GetComponentInChildren<ScrollRect>();
+            if (scrollRect == null)
+            {
+                return;
+            }
 
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        {
-            return Settings.RebindPageUpDown.Value ? RemovePageUpDownHandling(instructions) : instructions;
+            scrollRect.GetOrAddComponent<KeyScrollListener>();
         }
     }
 
@@ -218,12 +196,6 @@ public static class ScrollPatches
         {
             HandleInput(__instance.TradeMode == ETradeMode.Purchase ? __instance._traderScroll : __instance._stashScroll);
         }
-
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        {
-            return Settings.RebindPageUpDown.Value ? RemovePageUpDownHandling(instructions) : instructions;
-        }
     }
 
     public class EnhanceFleaScrollingPatch : ModulePatch
@@ -237,12 +209,6 @@ public static class ScrollPatches
         public static void Prefix(OfferViewList __instance)
         {
             HandleInput(__instance._scroller);
-        }
-
-        [PatchTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            return Settings.RebindPageUpDown.Value ? RemovePageUpDownHandling(instructions) : instructions;
         }
     }
 
@@ -277,12 +243,6 @@ public static class ScrollPatches
         public static void Prefix(MessagesContainer __instance)
         {
             HandleInput(__instance._scroller);
-        }
-
-        [PatchTranspiler]
-        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
-        {
-            return Settings.RebindPageUpDown.Value ? RemovePageUpDownHandling(instructions) : instructions;
         }
     }
 
@@ -333,6 +293,9 @@ public static class ScrollPatches
 
     public class KeyScroller : MonoBehaviour
     {
+        public KeyScroller(System.IntPtr pointer) : base(pointer)
+        {
+        }
         ScrollRect _scrollRect;
 
         public void Init(ScrollRect scrollRect)
@@ -365,7 +328,7 @@ public static class ScrollPatches
 
             Toggle toggle = __instance.GetComponent<Toggle>();
             toggle.onValueChanged.AddListener(OnTaskSelected);
-            __instance.R().UI.AddDisposable(() => toggle.onValueChanged.RemoveListener(OnTaskSelected));
+            __instance.R().UI.AddManagedDisposable(() => toggle.onValueChanged.RemoveListener(OnTaskSelected));
 
             if (quest.Id == LastQuestId)
             {

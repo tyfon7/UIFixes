@@ -53,7 +53,7 @@ public class MultiSelect
     public static void Toggle(GridItemView itemView, bool secondary = false)
     {
         var dictionary = secondary ? SecondaryItems : SelectedItems;
-        MultiSelectItemContext itemContext = dictionary.FirstOrDefault(x => x.Value == itemView).Key;
+        MultiSelectItemContext itemContext = dictionary.FirstOrDefault(x => Il2CppHelpers.Same(x.Value, itemView)).Key;
         if (itemContext != null)
         {
             Deselect(itemContext, secondary);
@@ -88,7 +88,7 @@ public class MultiSelect
     {
         var dictionary = secondary ? SecondaryItems : SelectedItems;
 
-        if (itemView.IsSelectable() && !SelectedItems.Any(x => x.Key.Item == itemView.Item) && !SecondaryItems.Any(x => x.Key.Item == itemView.Item))
+        if (itemView.IsSelectable() && !SelectedItems.Any(x => Il2CppHelpers.Same(x.Key.Item, itemView.Item)) && !SecondaryItems.Any(x => Il2CppHelpers.Same(x.Key.Item, itemView.Item)))
         {
             MultiSelectItemContext itemContext = new(itemView.ItemContext, itemView.ItemRotation);
 
@@ -122,18 +122,20 @@ public class MultiSelect
 
         dictionary.Remove(itemContext);
         itemContext.Dispose();
+        HideDragCountFromOpenViews();
     }
 
     public static void Deselect(GridItemView itemView, bool secondary = false)
     {
         var dictionary = secondary ? SecondaryItems : SelectedItems;
 
-        MultiSelectItemContext itemContext = dictionary.FirstOrDefault(x => x.Value == itemView).Key;
+        MultiSelectItemContext itemContext = dictionary.FirstOrDefault(x => Il2CppHelpers.Same(x.Value, itemView)).Key;
         if (itemContext != null)
         {
             dictionary.Remove(itemContext);
             itemContext.Dispose();
             HideSelection(itemView);
+            HideDragCountFromOpenViews();
         }
     }
 
@@ -141,7 +143,7 @@ public class MultiSelect
     {
         CombineSecondary();
 
-        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => x.Value == itemView).Key;
+        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => Il2CppHelpers.Same(x.Value, itemView)).Key;
         if (itemContext != null)
         {
             SelectedItems[itemContext] = null;
@@ -158,7 +160,7 @@ public class MultiSelect
 
         CombineSecondary();
 
-        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => x.Key.Item == itemView.Item).Key;
+        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => Il2CppHelpers.Same(x.Key.Item, itemView.Item)).Key;
         if (itemContext != null)
         {
             // Refresh the context. Note that the address might still be old
@@ -169,7 +171,7 @@ public class MultiSelect
 
     public static void OnItemLocked(Item item)
     {
-        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => x.Key.Item == item).Key;
+        MultiSelectItemContext itemContext = SelectedItems.FirstOrDefault(x => Il2CppHelpers.Same(x.Key.Item, item)).Key;
         if (itemContext != null)
         {
             Deselect(itemContext);
@@ -187,7 +189,7 @@ public class MultiSelect
 
         CombineSecondary();
 
-        MultiSelectItemContext oldItemContext = SelectedItems.FirstOrDefault(x => x.Key.Item == eventArgs.Item).Key;
+        MultiSelectItemContext oldItemContext = SelectedItems.FirstOrDefault(x => Il2CppHelpers.Same(x.Key.Item, eventArgs.Item)).Key;
         if (oldItemContext != null)
         {
             MultiSelectItemContext newContext = oldItemContext.Refresh();
@@ -204,7 +206,7 @@ public class MultiSelect
     public static bool IsSelected(GridItemView itemView, bool secondary = false)
     {
         var dictionary = secondary ? SecondaryItems : SelectedItems;
-        return dictionary.Any(x => x.Key.Item == itemView.Item);
+        return dictionary.Any(x => Il2CppHelpers.Same(x.Key.Item, itemView.Item));
     }
 
     public static void Prune()
@@ -214,6 +216,25 @@ public class MultiSelect
             if (entry.Value == null)
             {
                 Deselect(entry.Key);
+            }
+        }
+    }
+
+    public static void PruneMissing()
+    {
+        foreach (var entry in SelectedItems.ToList())
+        {
+            if (entry.Key?.Item == null || entry.Key.Item.CurrentAddress == null)
+            {
+                Deselect(entry.Key);
+            }
+        }
+
+        foreach (var entry in SecondaryItems.ToList())
+        {
+            if (entry.Key?.Item == null || entry.Key.Item.CurrentAddress == null)
+            {
+                Deselect(entry.Key, true);
             }
         }
     }
@@ -266,7 +287,7 @@ public class MultiSelect
 
     public static int Count
     {
-        get { return SelectedItems.Count; }
+        get { return SelectedItems.Count(entry => entry.Key?.Item != null && entry.Key.Item.CurrentAddress != null); }
     }
 
     public static int SecondaryCount
@@ -286,14 +307,26 @@ public class MultiSelect
         static int GridOrder(LocationInGrid loc) => 100 * loc.y + loc.x;
 
         var result = SelectedItems.Keys
-            .Where(ic => first == null || ic.Item != first.Item)
-            .OrderByDescending(ic => ic.ItemAddress is GridItemAddress)
-            .ThenByDescending(ic => first != null && first.ItemAddress.Container.ParentItem == ic.ItemAddress.Container.ParentItem)
-            .ThenBy(ic => ic.ItemAddress is GridItemAddress selectedGridAddress ? GridOrder(MultiGrid.GetGridLocation(selectedGridAddress)) : 0);
+            .Where(ic => first == null || !Il2CppHelpers.Same(ic.Item, first.Item))
+            .OrderByDescending(ic => Il2CppHelpers.AsGridAddress(ic.ItemAddress) != null)
+            .ThenByDescending(ic => first != null && Il2CppHelpers.Same(first.ItemAddress.Container.ParentItem, ic.ItemAddress.Container.ParentItem))
+            .ThenBy(ic =>
+            {
+                GridItemAddress selectedGridAddress = Il2CppHelpers.AsGridAddress(ic.ItemAddress);
+                return selectedGridAddress != null ? GridOrder(MultiGrid.GetGridLocation(selectedGridAddress)) : 0;
+            });
+
+        if (first != null)
+        {
+            foreach (MultiSelectItemContext selectedContext in SelectedItems.Keys)
+            {
+                selectedContext.UpdateDragContext(first);
+            }
+        }
 
         if (first != null && prepend)
         {
-            MultiSelectItemContext multiSelectItemContext = SelectedItems.Keys.FirstOrDefault(c => c.Item == first.Item);
+            MultiSelectItemContext multiSelectItemContext = SelectedItems.Keys.FirstOrDefault(c => Il2CppHelpers.Same(c.Item, first.Item));
             if (multiSelectItemContext != null)
             {
                 multiSelectItemContext.UpdateDragContext(first);
@@ -306,9 +339,11 @@ public class MultiSelect
 
     public static void ShowDragCount(DraggedItemView draggedItemView)
     {
+        HideDragCount(draggedItemView);
+
         if (draggedItemView != null && Count > 1)
         {
-            GameObject textOverlay = new("MultiSelectText", [typeof(RectTransform), typeof(TextMeshProUGUI)]);
+            GameObject textOverlay = new("MultiSelectText", Il2CppHelpers.ComponentTypes(typeof(RectTransform), typeof(TextMeshProUGUI)));
             textOverlay.transform.SetParent(draggedItemView.transform, false);
             textOverlay.transform.SetAsLastSibling();
             textOverlay.SetActive(true);
@@ -316,12 +351,59 @@ public class MultiSelect
             RectTransform overlayRect = textOverlay.GetComponent<RectTransform>();
             overlayRect.anchorMin = Vector2.zero;
             overlayRect.anchorMax = Vector2.one;
-            overlayRect.anchoredPosition = new Vector2(0.5f, 0.5f);
+            overlayRect.offsetMin = Vector2.zero;
+            overlayRect.offsetMax = Vector2.zero;
+            overlayRect.anchoredPosition = Vector2.zero;
 
             TextMeshProUGUI text = textOverlay.GetComponent<TextMeshProUGUI>();
-            text.text = MultiSelect.Count.ToString();
+            text.text = Count.ToString();
             text.fontSize = 36;
-            text.alignment = TextAlignmentOptions.Baseline;
+            text.alignment = TextAlignmentOptions.Center;
+            text.raycastTarget = false;
+        }
+    }
+
+    public static void HideDragCount(DraggedItemView draggedItemView)
+    {
+        if (draggedItemView == null)
+        {
+            HideDragCountFromOpenViews();
+            return;
+        }
+
+        DestroyDragCountChildren(draggedItemView.transform);
+    }
+
+    public static void HideDragCountFromOpenViews()
+    {
+        if (Count > 1)
+        {
+            return;
+        }
+
+        HideAllDragCounts();
+    }
+
+    public static void HideAllDragCounts()
+    {
+        foreach (var draggedItemView in Resources.FindObjectsOfTypeAll<DraggedItemView>())
+        {
+            if (draggedItemView != null)
+            {
+                DestroyDragCountChildren(draggedItemView.transform);
+            }
+        }
+    }
+
+    private static void DestroyDragCountChildren(Transform parent)
+    {
+        for (int i = parent.childCount - 1; i >= 0; i--)
+        {
+            Transform child = parent.GetChild(i);
+            if (child != null && child.name == "MultiSelectText")
+            {
+                UnityEngine.Object.Destroy(child.gameObject);
+            }
         }
     }
 
@@ -359,14 +441,14 @@ public class MultiSelect
         }
 
         bool createdContext = false;
-        if (sourceContext.Item != itemContext.Item)
+        if (!Il2CppHelpers.Same(sourceContext.Item, itemContext.Item))
         {
             // Actual context went away and we're looking at inventory/stash context
             sourceContext = sourceContext.CreateChild(itemContext.Item);
             createdContext = true;
         }
 
-        var contextInteractions = itemUiContext.GetItemContextInteractions(sourceContext, null);
+        var contextInteractions = itemUiContext.GetItemContextInteractions(sourceContext);
         var result = contextInteractions.IsInteractionAvailable(interaction);
 
         if (createdContext)
@@ -495,7 +577,7 @@ public class MultiSelect
         ApplyAll(itemUiContext, EItemInfoButton.Uninstall, context => itemUiContext.Uninstall(context), allOrNothing);
     }
 
-    private static void ApplyAll(ItemUiContext itemUiContext, EItemInfoButton interaction, Func<MultiSelectItemContext, Task> action, bool allOrNothing)
+    private static void ApplyAll(ItemUiContext itemUiContext, EItemInfoButton interaction, Func<MultiSelectItemContext, object> action, bool allOrNothing)
     {
         if (!allOrNothing || InteractionCount(interaction, itemUiContext) == Count)
         {
@@ -613,7 +695,23 @@ public class MultiSelect
 }
 
 // Specific type of TaskSerializer because Unity can't understand generics
-public class MultiSelectItemContextTaskSerializer : TaskSerializer<MultiSelectItemContext> { }
+public class MultiSelectItemContextTaskSerializer : TaskSerializerBase
+{
+    public MultiSelectItemContextTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+    public Task Initialize(IEnumerable<MultiSelectItemContext> items, Action<MultiSelectItemContext> action, Func<MultiSelectItemContext, bool> canContinue = null)
+    {
+        return StartSerial(items, action, canContinue);
+    }
+
+    public Task Initialize(IEnumerable<MultiSelectItemContext> items, Func<MultiSelectItemContext, object> func, Func<MultiSelectItemContext, bool> canContinue = null)
+    {
+        return StartSerial(items, func, canContinue);
+    }
+
+    public void LateUpdate() => Tick();
+    public void OnDisable() => Cancel();
+}
 
 public static class MultiSelectExtensions
 {

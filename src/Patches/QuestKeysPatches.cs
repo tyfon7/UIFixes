@@ -4,7 +4,7 @@ using EFT;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -28,10 +28,10 @@ public static class QuestKeysPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(DefaultUIButton ____button)
+        public static void Postfix(QuestView __instance)
         {
-            var listener = ____button.GetOrAddComponent<ButtonListener>();
-            listener.Button = ____button;
+            var listener = __instance._button.GetOrAddComponent<ButtonListener>();
+            listener.Button = __instance._button;
         }
     }
 
@@ -52,6 +52,9 @@ public static class QuestKeysPatches
                 return false;
             }
 
+            // Trader avatar icons are cached until quest status actually changes.
+            TraderAvatarPatches.NotifyQuestStatusChanged();
+
             if (ItemUiContext.Instance != null)
             {
                 RecentQuestStatuses[quest.Template.Id] = quest.QuestStatus;
@@ -64,6 +67,9 @@ public static class QuestKeysPatches
 
     private class ButtonListener : MonoBehaviour
     {
+        public ButtonListener(System.IntPtr pointer) : base(pointer)
+        {
+        }
         public DefaultUIButton Button { get; set; }
 
         public void Update()

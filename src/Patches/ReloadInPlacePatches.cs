@@ -1,36 +1,29 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Text;
 using AnimationSystem;
 using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
+using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
 
 public static class ReloadInPlacePatches
 {
-    private static bool IsReloading = false;
-    private static Magazine FoundMagazine = null;
-    private static ItemAddress FoundAddress = null;
-
     public static void Enable()
     {
-        // These patch ItemUiContext.ReloadWeapon, which is called from the context menu Reload
+        // ReloadWeapon's mag-spot lambdas share native bodies, so swap-in-place is applied on ReloadWeapon itself
         new ReloadInPlacePatch().Enable();
-        new ReloadInPlaceFindMagPatch().Enable();
-        new ReloadInPlaceFindSpotPatch().Enable();
-        new AlwaysSwapPatch().Enable();
 
         // This patches the firearmsController code when you hit R in raid with an external magazine class
         new SwapIfNoSpacePatch().Enable();
-        //new InsertMagDebugPatch().Enable();
     }
 
     public class ReloadInPlacePatch : ModulePatch
@@ -41,95 +34,108 @@ public static class ReloadInPlacePatches
         }
 
         [PatchPrefix]
-        public static void Prefix()
+        public static bool Prefix(ItemUiContext __instance, Weapon weapon, Il2CppSystem.Collections.Generic.IEnumerable<CompoundItem> collections)
         {
-            IsReloading = Settings.SwapMags.Value;
-        }
+            if (!Settings.SwapMags.Value && !Settings.AlwaysSwapMags.Value)
+            {
+                return true;
+            }
 
-        [PatchPostfix]
-        public static void Postfix()
-        {
-            IsReloading = false;
-            FoundMagazine = null;
-            FoundAddress = null;
+            ReloadWeaponInPlace(__instance, weapon, collections);
+            return false;
         }
     }
 
-    public class ReloadInPlaceFindMagPatch : ModulePatch
+    private static void ReloadWeaponInPlace(ItemUiContext context, Weapon weapon, Il2CppSystem.Collections.Generic.IEnumerable<CompoundItem> collections)
     {
-        protected override MethodBase GetTargetMethod()
+        if (weapon.IsUnderBarrelDeviceActive)
         {
-            return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.FindSuitableMagazine));
+            return;
         }
 
-        [PatchPostfix]
-        public static void Postfix(Magazine __result)
+        Slot magazineSlot = weapon.GetMagazineSlot();
+        ItemAddress magSlotAddress = magazineSlot.CreateItemAddress();
+        if (context.TryExamineMalfunction(weapon))
         {
-            if (__result != null && IsReloading)
-            {
-                FoundMagazine = __result;
-                FoundAddress = FoundMagazine.Parent;
-            }
+            return;
         }
+
+        Magazine foundMagazine = context.FindSuitableMagazine(magazineSlot, collections);
+        if (foundMagazine == null)
+        {
+            NotificationManager.DisplayWarningNotification("Can't find any non-empty magazine".Localized(), ENotificationDurationType.Default);
+            return;
+        }
+
+        if (foundMagazine.PinLockState == EItemPinLockState.Locked)
+        {
+            NotificationManager.DisplaySingletonWarningNotification(new ItemManipulator.ItemManuallyLockedError(foundMagazine).GetLocalizedDescription(), ENotificationDurationType.Default);
+            return;
+        }
+
+        Magazine currentMagazine = weapon.GetCurrentMagazine();
+        if (currentMagazine != null && !context._itemController.Examined(currentMagazine))
+        {
+            NotificationManager.DisplaySingletonWarningNotification("Attached magazine is not examined.".Localized(), ENotificationDurationType.Default);
+            return;
+        }
+
+        if (currentMagazine != null)
+        {
+            ItemAddress foundAddress = foundMagazine.Parent;
+            GridItemAddress gridItemAddress = FindPlaceForMagazine(context, currentMagazine, foundMagazine, foundAddress);
+            if (gridItemAddress != null)
+            {
+                context._itemController.TryRunNetworkTransaction(ItemManipulator.Swap(currentMagazine, gridItemAddress, foundMagazine, magSlotAddress, context._itemController, true), null);
+                return;
+            }
+
+            if (!Plugin.InRaid())
+            {
+                NotificationManager.DisplayWarningNotification("Can't find a place for item".Localized(), ENotificationDurationType.Default);
+                return;
+            }
+
+            context._itemController.ThrowItem(currentMagazine, false, (Callback)(Action<IResult>)(result =>
+            {
+                context._itemController.TryRunNetworkTransaction(ItemManipulator.Move(foundMagazine, magSlotAddress, context._itemController, true), null);
+            }));
+            return;
+        }
+
+        context._itemController.TryRunNetworkTransaction(ItemManipulator.Move(foundMagazine, magSlotAddress, context._itemController, true), null);
     }
 
-    public class ReloadInPlaceFindSpotPatch : ModulePatch
+    private static GridItemAddress FindPlaceForMagazine(ItemUiContext context, Magazine currentMagazine, Magazine foundMagazine, ItemAddress foundAddress)
     {
-        protected override MethodBase GetTargetMethod()
+        var candidates = new List<GridItemAddress>();
+        foreach (Grid grid in InventoryEquipmentExtension.GetPrioritizedGridsForUnloadedObject(context._equipment, true))
         {
-            return AccessTools.Method(typeof(ItemUiContext.CG_ReloadWeapon), nameof(ItemUiContext.CG_ReloadWeapon.method_0));
+            OperationResult<RemoveResult> removed = default;
+            bool temporarilyRemoved = false;
+            if (Settings.SwapMags.Value && grid.Contains(foundMagazine))
+            {
+                removed = ItemManipulator.Remove(foundMagazine, grid.ParentItem.Owner as ItemController, false);
+                temporarilyRemoved = removed.Succeeded;
+            }
+
+            GridItemAddress address = grid.FindLocationForItem(currentMagazine);
+
+            if (temporarilyRemoved)
+            {
+                removed.Value.RollBack();
+            }
+
+            if (address != null)
+            {
+                candidates.Add(address);
+            }
         }
 
-        [PatchPrefix]
-        public static void Prefix(Grid grid, ref OperationResult<RemoveResult> __state)
-        {
-            if (!Settings.SwapMags.Value)
-            {
-                return;
-            }
-
-            if (grid.Contains(FoundMagazine))
-            {
-                __state = ItemManipulator.Remove(FoundMagazine, grid.ParentItem.Owner as ItemController, false);
-            }
-        }
-
-        [PatchPostfix]
-        public static void Postfix(OperationResult<RemoveResult> __state)
-        {
-            if (!Settings.SwapMags.Value || __state.Value == null)
-            {
-                return;
-            }
-
-            if (__state.Succeeded)
-            {
-                __state.Value.RollBack();
-            }
-        }
-    }
-
-    public class AlwaysSwapPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ItemUiContext.CG_Class2919), nameof(ItemUiContext.CG_Class2919.method_5));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(GridItemAddress g, ref int __result)
-        {
-            if (!Settings.AlwaysSwapMags.Value)
-            {
-                return;
-            }
-
-            if (!g.Equals(FoundAddress))
-            {
-                // Addresses that aren't the found address get massive value increase so found address is sorted first
-                __result += 1000;
-            }
-        }
+        return candidates
+            .OrderByDescending(address => Settings.AlwaysSwapMags.Value && foundAddress is GridItemAddress foundGridAddress && Il2CppHelpers.Same(address.Grid, foundGridAddress.Grid) && Il2CppHelpers.SameLocation(address.LocationInGrid, foundGridAddress.LocationInGrid))
+            .ThenBy(address => address.Grid.GridWidth * address.Grid.GridHeight)
+            .FirstOrDefault();
     }
 
     public class SwapIfNoSpacePatch : ModulePatch
@@ -197,7 +203,7 @@ public static class ReloadInPlacePatches
                 return true;
             }
 
-            itemAddress = controller.Inventory.Equipment.GetPrioritizedGridsForUnloadedObject(false)
+            itemAddress = InventoryEquipmentExtension.GetPrioritizedGridsForUnloadedObject(controller.Inventory.Equipment, false)
                 .Select(grid => grid.FindLocationForItem(currentMagazine))
                 .Where(address => address != null)
                 .OrderByDescending(address => Settings.AlwaysSwapMags.Value && address.Equals(magAddress)) // Prioritize swapping if desired
@@ -217,40 +223,6 @@ public static class ReloadInPlacePatches
                 ItemManipulator.Swap(currentMagazine, itemAddress, magazine, __instance.Weapon.GetMagazineSlot().CreateItemAddress(), controller, true),
                 callback);
             return false;
-        }
-    }
-
-    // Dumps the animator parameters, lol. Desparate times and all that
-    public class InsertMagDebugPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.DeclaredMethod(typeof(Player.FirearmController.InsertMagOperation), nameof(Player.FirearmController.InsertMagOperation.Start));
-        }
-
-        [PatchPrefix]
-        public static void Prefix(Player.FirearmController.InsertMagOperation __instance)
-        {
-            StringBuilder sb = new();
-            if (__instance.FirearmsAnimator.Animator is UnityAnimatorWrapper animator)
-            {
-                for (int i = 0; i < animator.parameterCount; i++)
-                {
-                    AnimatorParameterInfo paramInfo = animator.GetParameter(i);
-                    string name = animator.GetParameterName(paramInfo.nameHash);
-                    string value = paramInfo.type switch
-                    {
-                        AnimatorControllerParameterType.Bool => animator.GetBool(paramInfo.nameHash).ToString(),
-                        AnimatorControllerParameterType.Float => animator.GetFloat(paramInfo.nameHash).ToString(),
-                        AnimatorControllerParameterType.Int => animator.GetInteger(paramInfo.nameHash).ToString(),
-                        _ => "Unknown",
-                    };
-
-                    sb.AppendLine($"{name} ({paramInfo.type}) = {value}");
-                }
-
-                Plugin.Instance.Logger.LogInfo(sb.ToString());
-            }
         }
     }
 }

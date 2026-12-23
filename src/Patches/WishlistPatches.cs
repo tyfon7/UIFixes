@@ -8,7 +8,8 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -18,7 +19,6 @@ public static class WishlistPatches
 
     public static void Enable()
     {
-        new IsInWishlistPatch().Enable();
         new AreaDatasPatch().Enable();
         new RequirementsPatch().Enable();
 
@@ -26,49 +26,14 @@ public static class WishlistPatches
         new ItemSpecificationWishlistPatch().Enable();
         new TraderPurchaseWishlistItemPatch().Enable();
         new GridItemViewWishlistPatch().Enable();
+        new WishlistGridViewShowPatch().Enable();
     }
 
-    public class IsInWishlistPatch : ModulePatch
+    public static class IsInWishlistPatch
     {
         public static Item ItemToCheck = null;
 
         private static bool? FiRRequired;
-
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(WishlistManager), nameof(WishlistManager.IsInWishlist));
-        }
-
-        [PatchPrefix]
-        public static void Prefix()
-        {
-            InPatch = true;
-        }
-
-        [PatchPostfix]
-        public static void Postfix(WishlistManager __instance, ref EWishlistGroup group, ref bool __result)
-        {
-            InPatch = false;
-
-            var itemToCheck = ItemToCheck;
-            ItemToCheck = null;
-
-            if (!Settings.AutoWishlistCheckFiR.Value || itemToCheck == null || group != EWishlistGroup.Hideout)
-            {
-                return;
-            }
-
-            // If its in this dictionary, it's manually wishlisted
-            if (__instance._userItems.ContainsKey(itemToCheck.TemplateId))
-            {
-                return;
-            }
-
-            if (IsFiRRequired() && !itemToCheck.SpawnedInSession)
-            {
-                __result = false;
-            }
-        }
 
         private static bool IsFiRRequired()
         {
@@ -102,6 +67,28 @@ public static class WishlistPatches
 
             return FiRRequired.Value;
         }
+
+        public static bool ShouldHideNonFir(WishlistManager wishlist, Item item)
+        {
+            if (!Settings.AutoWishlistCheckFiR.Value || item == null || wishlist == null)
+            {
+                return false;
+            }
+
+            if (wishlist._userItems.ContainsKey(item.TemplateId))
+            {
+                return false;
+            }
+
+            bool inWishlist = wishlist.IsInWishlist(item.TemplateId, true, out EWishlistGroup group);
+
+            if (!inWishlist || group != EWishlistGroup.Hideout)
+            {
+                return false;
+            }
+
+            return IsFiRRequired() && !item.SpawnedInSession;
+        }
     }
 
     public class AreaDatasPatch : ModulePatch
@@ -112,14 +99,14 @@ public static class WishlistPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref List<AreaData> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.List<AreaData> __result)
         {
             if (!InPatch || Settings.AutoWishlistUpgrades.Value != AutoWishlistBehavior.Visible)
             {
                 return;
             }
 
-            __result = [.. __result.Where(IsVisible)];
+            __result = __result.Where(IsVisible).ToIl2CppList();
         }
 
         // This logic copied from AreaWorldPanel.SetInfo(), which determines if the area icon is rendered in the hideout world
@@ -187,12 +174,20 @@ public static class WishlistPatches
         public static void Prefix(ItemContext itemContext)
         {
             IsInWishlistPatch.ItemToCheck = itemContext.Item;
+            InPatch = true;
         }
 
         [PatchPostfix]
-        public static void Postfix()
+        public static void Postfix(ItemSpecificationPanel __instance)
         {
+            var item = IsInWishlistPatch.ItemToCheck;
             IsInWishlistPatch.ItemToCheck = null;
+            InPatch = false;
+
+            if (item != null && __instance._wishlistIcon != null && IsInWishlistPatch.ShouldHideNonFir(__instance._wishlist, item))
+            {
+                __instance._wishlistIcon.gameObject.SetActive(false);
+            }
         }
     }
 
@@ -204,9 +199,10 @@ public static class WishlistPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(Item item)
+        public static bool Prefix(TraderDealScreen __instance, Item item)
         {
             IsInWishlistPatch.ItemToCheck = item;
+            return !IsInWishlistPatch.ShouldHideNonFir(__instance._itemUiContext?.WishlistManager, item);
         }
 
         [PatchPostfix]
@@ -227,12 +223,45 @@ public static class WishlistPatches
         public static void Prefix(Item item)
         {
             IsInWishlistPatch.ItemToCheck = item;
+            InPatch = true;
         }
 
         [PatchPostfix]
-        public static void Postfix()
+        public static void Postfix(GridItemView __instance)
         {
+            var item = IsInWishlistPatch.ItemToCheck;
             IsInWishlistPatch.ItemToCheck = null;
+            InPatch = false;
+
+            if (item != null && __instance._wishlistView != null && IsInWishlistPatch.ShouldHideNonFir(__instance._wishlistManager, item))
+            {
+                __instance._wishlistView.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    public class WishlistGridViewShowPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(UI.DragAndDrop.ItemViews.WishlistGridView), nameof(UI.DragAndDrop.ItemViews.WishlistGridView.Show));
+        }
+
+        [PatchPrefix]
+        public static void Prefix()
+        {
+            InPatch = true;
+        }
+
+        [PatchPostfix]
+        public static void Postfix(UI.DragAndDrop.ItemViews.WishlistGridView __instance, WishlistManager manager)
+        {
+            InPatch = false;
+            var item = IsInWishlistPatch.ItemToCheck;
+            if (item != null && IsInWishlistPatch.ShouldHideNonFir(manager, item))
+            {
+                __instance.gameObject.SetActive(false);
+            }
         }
     }
 }

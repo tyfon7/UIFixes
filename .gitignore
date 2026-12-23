@@ -402,3 +402,8 @@ FodyWeavers.xsd
 
 # AI stuff
 .claude/
+
+# Local reverse-engineering helpers and study dumps
+/tools/
+/refs/
+Shared.props.user

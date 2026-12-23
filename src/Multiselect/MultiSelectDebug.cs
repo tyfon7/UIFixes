@@ -9,6 +9,9 @@ namespace UIFixes;
 
 public class MultiSelectDebug : MonoBehaviour
 {
+    public MultiSelectDebug(System.IntPtr pointer) : base(pointer)
+    {
+    }
     private GUIStyle _guiStyle;
     private Rect _guiRect = new(20, 70, 0, 0);
 
@@ -77,7 +80,8 @@ public class MultiSelectDebug : MonoBehaviour
         }
 
         ItemAddress address = itemContext is DragItemContext dragItemContext ? dragItemContext.ItemAddress : itemContext.Item.CurrentAddress;
-        LocationInGrid location = address is GridItemAddress gridAddress ? gridAddress.LocationInGrid : null;
+        GridItemAddress gridAddress = Il2CppHelpers.AsGridAddress(address);
+        LocationInGrid location = gridAddress?.LocationInGrid;
         string locationString = location != null ? $"({location.x}, {location.y})" : "(slot)";
 
         return $"x{itemContext.Item.StackObjectsCount} {(address != null ? address.Container.ID : "")} {locationString} {itemContext.Item.Name.Localized()}";

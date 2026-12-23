@@ -1,15 +1,8 @@
 <Project>
   <PropertyGroup>
-    <Version>6.0.5</Version>
-    <SPTPath>$(MSBuildThisFileDirectory)..\..\..\..\SPT\4.1</SPTPath>
-    <FikaPath>$(MSBuildThisFileDirectory)..\..\..\..\SPT\Fika</FikaPath>
-    <AssemblySearchPaths>
-      $(SPTPath)\EscapeFromTarkov_Data\Managed;
-      $(SPTPath)\BepInEx\plugins\spt;
-      $(SPTPath)\BepInEx\plugins\spt\ConfigurationManager;
-      $(FikaPath);
-      $(AssemblySearchPaths)
-    </AssemblySearchPaths>
+    <Version>7.0.0</Version>
+    <SPTPath Condition="'$(SPTPath)' == ''">$(MSBuildThisFileDirectory)..\SPT_5.0</SPTPath>
+    <FikaPath Condition="'$(FikaPath)' == ''">$(MSBuildThisFileDirectory)refs</FikaPath>
   </PropertyGroup>
 
   <Import Project="Shared.props.user" Condition="Exists('Shared.props.user')" />
@@ -23,26 +16,16 @@
     </DeployTarget>
   </ItemGroup>
 
-  <Target Name="SPTClientDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Client'">
-    <Exec
-      Command='
-        xcopy /F /Y "$(TargetPath)" "%(DeployTarget.Path)\BepInEx\plugins\"
-
-        if $(ConfigurationName) == Debug (
-          xcopy /F /Y "$(ProjectDir)$(OutDir)$(TargetName).pdb" "%(DeployTarget.Path)\BepInEx\plugins\"
-        )'
-    />
+  <Target Name="SPTClientDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Client' AND Exists('$(SPTPath)')">
+    <MakeDir Directories="%(DeployTarget.Path)\BepInEx\plugins\UIFixes" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="%(DeployTarget.Path)\BepInEx\plugins\UIFixes" />
+    <Copy SourceFiles="$(ProjectDir)$(OutDir)$(TargetName).pdb" DestinationFolder="%(DeployTarget.Path)\BepInEx\plugins\UIFixes" Condition="'$(ConfigurationName)'=='Debug' AND Exists('$(ProjectDir)$(OutDir)$(TargetName).pdb')" />
   </Target>
 
-  <Target Name="SPTServerDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Server'">
-    <Exec
-      Command='
-        xcopy /F /Y "$(TargetPath)" "%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)\"
-
-        if $(ConfigurationName) == Debug (
-          xcopy /F /Y "$(ProjectDir)$(OutDir)$(TargetName).pdb" "%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)\"
-        )'
-    />
+  <Target Name="SPTServerDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Server' AND Exists('$(SPTPath)')">
+    <MakeDir Directories="%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)" />
+    <Copy SourceFiles="$(ProjectDir)$(OutDir)$(TargetName).pdb" DestinationFolder="%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)" Condition="'$(ConfigurationName)'=='Debug' AND Exists('$(ProjectDir)$(OutDir)$(TargetName).pdb')" />
   </Target>
 
 </Project>

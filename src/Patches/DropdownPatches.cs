@@ -3,12 +3,14 @@ using System.Linq;
 using System.Reflection;
 using Comfort.Common;
 using Diz.LanguageExtensions;
+using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
+using EFT.Hideout;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -24,7 +26,11 @@ public static class DropdownPatches
         new ModdingScreenListenClosePatch().Enable();
 
         new SlotViewClickOpenPatch().Enable();
-        new ItemSelectionCellClickOpenPatch().Enable();
+        new ItemSelectionCellShowPatch().Enable();
+        new ItemSelectionCellShowHandlerPatch().Enable();
+        new ItemSelectionCellShowItemsPatch().Enable();
+        new FuelSelectionCellClickOpenPatch().Enable();
+        new FuelSelectionCellShowPatch().Enable();
 
         new EmptySlotRemovePointerDownPatch().Enable();
         new EmptySlotInteractablePatch().Enable();
@@ -111,21 +117,82 @@ public static class DropdownPatches
         }
     }
 
-    public class ItemSelectionCellClickOpenPatch : ModulePatch
+    public class ItemSelectionCellShowPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemSelectionCell), nameof(ItemSelectionCell.Awake));
+            return AccessTools.Method(typeof(ItemSelectionCell), nameof(ItemSelectionCell.Show), [typeof(Item), typeof(Il2CppSystem.Func<Item, bool>), typeof(Il2CppSystem.Action<Item>)]);
         }
 
         [PatchPostfix]
         public static void Postfix(ItemSelectionCell __instance)
         {
-            __instance.GetOrAddComponent<ClickHandler>().Init(() =>
-            {
-                Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ButtonOver);
-                __instance.DropdownButtonClickHandler();
-            });
+            AttachDropdownClick(__instance);
+        }
+    }
+
+    public class ItemSelectionCellShowHandlerPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemSelectionCell), nameof(ItemSelectionCell.Show), [typeof(Item), typeof(ItemSelectionCell.IItemSelectionHandler)]);
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ItemSelectionCell __instance)
+        {
+            AttachDropdownClick(__instance);
+        }
+    }
+
+    public class ItemSelectionCellShowItemsPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemSelectionCell), nameof(ItemSelectionCell.Show), [typeof(Item), typeof(Il2CppSystem.Func<Item, bool>), typeof(Il2CppSystem.Action<Item>), typeof(Il2CppSystem.Collections.Generic.IEnumerable<MongoID>)]);
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ItemSelectionCell __instance)
+        {
+            AttachDropdownClick(__instance);
+        }
+    }
+
+    private static void AttachDropdownClick(ItemSelectionCell cell)
+    {
+        cell.GetOrAddComponent<ClickHandler>().Init(() =>
+        {
+            Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ButtonOver);
+            cell.DropdownButtonClickHandler();
+        });
+    }
+
+    public class FuelSelectionCellClickOpenPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FuelSelectionCell), nameof(FuelSelectionCell.Awake));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(FuelSelectionCell __instance)
+        {
+            AttachDropdownClick(__instance);
+        }
+    }
+
+    public class FuelSelectionCellShowPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FuelSelectionCell), nameof(FuelSelectionCell.Show), [typeof(Item), typeof(IConsumer), typeof(Il2CppSystem.Func<Item, bool>), typeof(Il2CppSystem.Action<Item>)]);
+        }
+
+        [PatchPostfix]
+        public static void Postfix(FuelSelectionCell __instance)
+        {
+            AttachDropdownClick(__instance);
         }
     }
 
@@ -153,9 +220,9 @@ public static class DropdownPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(bool value, ref bool ____interactable)
+        public static bool Prefix(EmptyItemView __instance, bool value)
         {
-            ____interactable = value;
+            __instance._interactable = value;
             return false;
         }
     }
@@ -168,16 +235,16 @@ public static class DropdownPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(EmptyItemView __instance, ref bool ____interactable, ModdingSelectableItemContext ____itemContext)
+        public static void Postfix(EmptyItemView __instance)
         {
             // initialize _interactable since BSG can't be bothered to
-            ____interactable = true;
+            __instance._interactable = true;
 
             __instance.GetOrAddComponent<ClickHandler>().Init(() =>
             {
                 if (__instance.Interactable) // normal behavior
                 {
-                    ____itemContext?.ToggleSelection();
+                    __instance._itemContext?.ToggleSelection();
                 }
                 else // Patched behavior
                 {
@@ -247,6 +314,9 @@ public static class DropdownPatches
 
     private class ClickHandler : MonoBehaviour, IPointerClickHandler
     {
+        public ClickHandler(System.IntPtr pointer) : base(pointer)
+        {
+        }
         private Action _onClick;
 
         public void Init(Action onClick)

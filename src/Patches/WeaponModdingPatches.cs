@@ -2,15 +2,19 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
 using EFT.Hideout;
+using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.Injection;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -23,10 +27,16 @@ public static class WeaponModdingPatches
     {
         new LastResizePatch().Enable();
         new MoveBeforeResizePatch().Enable();
-        new MoveBeforeUnfoldPatch().Enable();
+        new FoldItemMovePatch().Enable();
+        new FoldStockMovePatch().Enable();
+        new FoldInteractiveMovePatch().Enable();
+        new FoldOperationMovePatch().Enable();
+        new FoldResultExecuteMovePatch().Enable();
+        new TransferItemsFromPresetFoldPatch().Enable();
         new MoveOperationRollbackPatch().Enable();
         new SwapOperationRollbackPatch().Enable();
-        new MoveBeforeNetworkTransactionPatch().Enable();
+        new GridViewMoveBeforeNetworkTransactionPatch().Enable();
+        new TryRunNetworkTransactionMovePatch().Enable();
 
         new SwapModsPatch().Enable();
 
@@ -38,7 +48,6 @@ public static class WeaponModdingPatches
         new CanApplyPatch().Enable();
         new LockedStatePatch().Enable();
         new ArmorSlotAcceptRaidPatch().Enable();
-        new ModRaidModdablePatch().Enable();
         new EmptyVitalPartsPatch().Enable();
 
         new InAssemblePatch().Enable();
@@ -48,7 +57,7 @@ public static class WeaponModdingPatches
         new DisassembleAllPatch().Enable();
 
         new FindItemBodyPatch().Enable();
-        new AssembleTooltipPatch().Enable();
+        new AssembleTooltipBindPatch().Enable();
     }
 
     public class ResizeData
@@ -123,36 +132,130 @@ public static class WeaponModdingPatches
         }
     }
 
-    public class MoveBeforeUnfoldPatch : ModulePatch
+    // Fold is inlined into FoldItem, so run the patched Fold wrapper first to make room
+    public class FoldItemMovePatch : ModulePatch
     {
-        private static bool InPatch = false;
-
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Fold));
+            return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.FoldItem));
         }
 
-        [PatchPostfix]
-        public static void Postfix(FoldableComponent foldable, bool folded, bool simulate, ref OperationResult<FoldResult> __result)
+        [PatchPrefix]
+        public static void Prefix(Item item)
         {
-            if (__result.Succeeded || InPatch || __result.Error is not ItemManipulator.ResizeError)
+            PrepareFoldMove(item);
+        }
+    }
+
+    public class FoldStockMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.TranslateCommand));
+        }
+
+        [PatchPrefix]
+        public static void Prefix(FirearmHandsInputTranslator __instance, ECommand command)
+        {
+            if (command != ECommand.FoldStock)
             {
                 return;
             }
 
-            if (foldable.Item.Owner is not InventoryController inventoryController)
+            PrepareFoldMove(__instance._controller?.Item);
+        }
+    }
+
+    private static void PrepareFoldMove(Item item)
+    {
+        if (item == null || !ItemManipulator.CanFold(item, out var foldable))
+        {
+            return;
+        }
+
+        if (foldable.Item.Owner is not InventoryController inventoryController)
+        {
+            ItemManipulator.Fold(foldable, !foldable.Folded, true);
+            return;
+        }
+
+        OperationResult<FoldResult> result = ItemManipulator.Fold(foldable, !foldable.Folded, true);
+        if (result.Succeeded || result.Error is not ItemManipulator.ResizeError)
+        {
+            return;
+        }
+
+        TryMoving(foldable.Item, inventoryController, true, ref result, () => ItemManipulator.Fold(foldable, !foldable.Folded, true));
+    }
+
+    public class FoldInteractiveMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemContextInteractionsSwitcher), nameof(ItemContextInteractionsSwitcher.IsInteractive));
+        }
+
+        [PatchPrefix]
+        public static void Prefix(ItemContextInteractionsSwitcher __instance, EItemInfoButton button)
+        {
+            if (button == EItemInfoButton.Fold || button == EItemInfoButton.Unfold)
+            {
+                PrepareFoldMove(__instance._item);
+            }
+        }
+    }
+
+    public class FoldOperationMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FoldOperationDescriptor), nameof(FoldOperationDescriptor.ToInventoryOperation));
+        }
+
+        [PatchPrefix]
+        public static void Prefix(FoldOperationDescriptor __instance, IPlayer player)
+        {
+            var found = player.FindItemById(__instance.ItemId, false, true);
+            if (found.Succeeded)
+            {
+                PrepareFoldMove(found.Value);
+            }
+        }
+    }
+
+    public class FoldResultExecuteMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FoldResult), nameof(FoldResult.Execute));
+        }
+
+        [PatchPrefix]
+        public static void Prefix(FoldResult __instance)
+        {
+            PrepareFoldMove(__instance.Foldable?.Item);
+        }
+    }
+
+    public class TransferItemsFromPresetFoldPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.TransferItemsFromPreset));
+        }
+
+        [PatchPrefix]
+        public static void Prefix(Item presetItem, Il2CppSystem.Collections.Generic.IEnumerable<Item> foundItems)
+        {
+            if (presetItem is not Weapon || foundItems == null)
             {
                 return;
             }
 
-            try
+            foreach (Item foundItem in foundItems)
             {
-                InPatch = true;
-                TryMoving(foldable.Item, inventoryController, simulate, ref __result, () => ItemManipulator.Fold(foldable, folded, simulate));
-            }
-            finally
-            {
-                InPatch = false;
+                PrepareFoldMove(foundItem);
+                break;
             }
         }
     }
@@ -258,17 +361,17 @@ public static class WeaponModdingPatches
         }
     }
 
-    public class MoveBeforeNetworkTransactionPatch : ModulePatch
+    public class GridViewMoveBeforeNetworkTransactionPatch : ModulePatch
     {
         private static bool InPatch = false;
 
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemController), nameof(ItemController.RunNetworkTransaction));
+            return AccessTools.Method(typeof(GridView), nameof(GridView.Method_Private_Task_IOperationResult_0));
         }
 
         [PatchPrefix]
-        public static bool Prefix(ItemController __instance, IOperationResult operationResult, Callback callback)
+        public static bool Prefix(GridView __instance, IOperationResult operationResult, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (InPatch)
             {
@@ -281,43 +384,95 @@ public static class WeaponModdingPatches
                 return true;
             }
 
-            InPatch = true;
+            __result = RunExtraMoveThenGridTransaction(__instance, operationResult, extraOperation).ToIl2CppTask();
+            return false;
+        }
 
-            __instance.RunNetworkTransaction(extraOperation, extraResult =>
+        private static async Task RunExtraMoveThenGridTransaction(GridView gridView, IOperationResult operationResult, MoveResult extraOperation)
+        {
+            InPatch = true;
+            try
             {
+                var extraSource = new TaskCompletionSource<IResult>();
+                gridView._itemController.RunNetworkTransaction(extraOperation, (Callback)(Action<IResult>)(result => extraSource.TrySetResult(result)));
+                var extraResult = await extraSource.Task;
                 if (extraResult.Failed)
                 {
-                    InPatch = false;
-                    callback?.Invoke(extraResult);
-
                     return;
                 }
 
-                ItemUiContext.Instance.WaitOneFrame(() => __instance.RunNetworkTransaction(operationResult, result =>
-                {
-                    InPatch = false;
-                    callback?.Invoke(result);
+                await Task.Yield();
+                await gridView.Method_Private_Task_IOperationResult_0(operationResult).AsManaged();
+                RefreshModdingScreens();
+            }
+            finally
+            {
+                InPatch = false;
+            }
+        }
+    }
 
-                    // No real elegant way to do this, but if one of these screens is active, refresh the weapon
-                    // This is necessary because those screens make changes and don't wait for network results, 
-                    // and with this compound operation that's needed
-                    var moddingScreen = Singleton<CommonUI>.Instance.WeaponModdingScreen;
-                    if (moddingScreen != null && moddingScreen.isActiveAndEnabled)
-                    {
-                        moddingScreen.WeaponUpdate();
-                        return;
-                    }
+    public class TryRunNetworkTransactionMovePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemController), nameof(ItemController.TryRunNetworkTransaction));
+        }
 
-                    var editBuildScreen = Singleton<CommonUI>.Instance.EditBuildScreen;
-                    if (editBuildScreen != null && editBuildScreen.isActiveAndEnabled)
-                    {
-                        moddingScreen.WeaponUpdate();
-                        return;
-                    }
-                }));
-            });
+        [PatchPrefix]
+        public static bool Prefix(ItemController __instance, OperationResult operationResult, Callback callback, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
+        {
+            if (!operationResult.Succeeded)
+            {
+                return true;
+            }
 
+            MoveResult extraOperation = operationResult.Value.GetExtraMoveOperation();
+            if (extraOperation == null)
+            {
+                return true;
+            }
+
+            __result = RunExtraMoveThenTransaction(__instance, operationResult.Value, extraOperation, callback).ToIl2CppTask();
             return false;
+        }
+
+        private static async Task<IResult> RunExtraMoveThenTransaction(ItemController controller, IOperationResult operationResult, MoveResult extraOperation, Callback callback)
+        {
+            var extraSource = new TaskCompletionSource<IResult>();
+            controller.RunNetworkTransaction(extraOperation, (Callback)(Action<IResult>)(result => extraSource.TrySetResult(result)));
+            var extraResult = await extraSource.Task;
+            if (extraResult.Failed)
+            {
+                callback?.Invoke(extraResult);
+                return extraResult;
+            }
+
+            await Task.Yield();
+            var resultSource = new TaskCompletionSource<IResult>();
+            controller.RunNetworkTransaction(operationResult, (Callback)(Action<IResult>)(result =>
+            {
+                callback?.Invoke(result);
+                resultSource.TrySetResult(result);
+                RefreshModdingScreens();
+            }));
+            return await resultSource.Task;
+        }
+    }
+
+    private static void RefreshModdingScreens()
+    {
+        var moddingScreen = Singleton<CommonUI>.Instance.WeaponModdingScreen;
+        if (moddingScreen != null && moddingScreen.isActiveAndEnabled)
+        {
+            moddingScreen.WeaponUpdate();
+            return;
+        }
+
+        var editBuildScreen = Singleton<CommonUI>.Instance.EditBuildScreen;
+        if (editBuildScreen != null && editBuildScreen.isActiveAndEnabled)
+        {
+            moddingScreen?.WeaponUpdate();
         }
     }
 
@@ -408,7 +563,7 @@ public static class WeaponModdingPatches
 
         // Enable context menu on normally unmoddable slots, maybe keep them gray
         [PatchPostfix]
-        public static void Postfix(ModSlotView __instance, ref bool ____locked, CanvasGroup ____canvasGroup, ItemController ___ItemController)
+        public static void Postfix(ModSlotView __instance)
         {
             if (__instance.Slot.Locked)
             {
@@ -423,9 +578,9 @@ public static class WeaponModdingPatches
             }
 
             // Keep it grayed out and warning text if its not draggable, even if context menu is enabled
-            if (CanModify(__instance.Slot.ContainedItem, ___ItemController as InventoryController, out _))
+            if (CanModify(__instance.Slot.ContainedItem, __instance.ItemController as InventoryController, out _))
             {
-                ____locked = false;
+                __instance._locked = false;
                 __instance._canvasGroup.alpha = 1f;
             }
 
@@ -553,6 +708,16 @@ public static class WeaponModdingPatches
 
         private class VitalPartInHandsError : InventoryError
         {
+            public VitalPartInHandsError(System.IntPtr pointer) : base(pointer)
+            {
+            }
+
+            public VitalPartInHandsError() : base(ClassInjector.DerivedConstructorPointer<VitalPartInHandsError>())
+            {
+                ClassInjector.DerivedConstructorBody(this);
+                ClassInjector.InvokeBaseConstructor<InventoryError>(this);
+            }
+
             public override string GetLocalizedDescription()
             {
                 return ToString().Localized();
@@ -566,6 +731,16 @@ public static class WeaponModdingPatches
 
         private class ArmorPlatesInRaidError : InventoryError
         {
+            public ArmorPlatesInRaidError(System.IntPtr pointer) : base(pointer)
+            {
+            }
+
+            public ArmorPlatesInRaidError() : base(ClassInjector.DerivedConstructorPointer<ArmorPlatesInRaidError>())
+            {
+                ClassInjector.DerivedConstructorBody(this);
+                ClassInjector.InvokeBaseConstructor<InventoryError>(this);
+            }
+
             public override string GetLocalizedDescription()
             {
                 return ToString().Localized();
@@ -621,10 +796,17 @@ public static class WeaponModdingPatches
         [PatchPostfix]
         public static void Postfix(CompoundItem __instance, ItemController itemController, Item item, ref OperationResult __result)
         {
+            bool successOverride = SuccessOverride;
             SuccessOverride = false;
 
             if (__result.Succeeded)
             {
+                return;
+            }
+
+            if (successOverride && __result.Error is NotRaidModdableError)
+            {
+                __result = default;
                 return;
             }
 
@@ -662,11 +844,11 @@ public static class WeaponModdingPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Slot slot, ref KeyValuePair<EModLockedState, ModSlotView.TooltipData> __result, ItemController ____itemController)
+        public static void Postfix(ItemSpecificationPanel __instance, Slot slot, ref Il2CppSystem.Collections.Generic.KeyValuePair<EModLockedState, ModSlotView.TooltipData> __result)
         {
             if (__result.Value.Error == "<color=red>" + "Raid lock".Localized() + "</color>")
             {
-                if (CanModify(slot, ____itemController as InventoryController, out string error))
+                if (CanModify(slot, __instance._itemController as InventoryController, out string error))
                 {
                     __result = new(EModLockedState.Unlocked, new()
                     {
@@ -706,20 +888,6 @@ public static class WeaponModdingPatches
         }
     }
 
-    public class ModRaidModdablePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Property(typeof(Mod), nameof(Mod.RaidModdable)).GetMethod;
-        }
-
-        [PatchPostfix]
-        public static void Postfix(ref bool __result)
-        {
-            __result = __result || CanApplyPatch.SuccessOverride;
-        }
-    }
-
     public class EmptyVitalPartsPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -728,11 +896,11 @@ public static class WeaponModdingPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ref IEnumerable<Slot> __result)
+        public static bool Prefix(ref Il2CppSystem.Collections.Generic.IEnumerable<Slot> __result)
         {
             if (CanApplyPatch.SuccessOverride)
             {
-                __result = [];
+                __result = new Il2CppSystem.Collections.Generic.List<Slot>();
                 return false;
             }
 
@@ -811,19 +979,22 @@ public static class WeaponModdingPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(WeaponAssembler), nameof(WeaponAssembler.CheckIfAlreadyBuilt));
+            return AccessTools.Method(typeof(WeaponAssembler), nameof(WeaponAssembler.IsSameBuild));
         }
 
         [PatchPrefix]
-        public static bool Prefix(IEnumerable<Item> installedMods, Weapon assemblingWeapon, ref bool __result)
+        public static bool Prefix(CompoundItem first, CompoundItem second, bool ignoreMagazines, ref bool __result)
         {
-            if (assemblingWeapon == null || installedMods == null)
+            Weapon weapon = first as Weapon;
+            Weapon assemblingWeapon = second as Weapon;
+            if (assemblingWeapon == null || weapon == null)
             {
                 __result = false;
                 return false;
             }
 
-            int installedCount = installedMods.Count();
+            var installedMods = WeaponAssembler.GetInstalledMods(weapon);
+            int installedCount = installedMods.Count;
 
             var currentMods = assemblingWeapon.AllSlots.Select(slot => slot.ContainedItem).OfType<Mod>();
             if (installedCount != currentMods.Count())
@@ -856,7 +1027,7 @@ public static class WeaponModdingPatches
 
         // BSG's implemention uses a lazy-eval linq that doesn't see mods that are nested once the higher level mod is removed
         [PatchPrefix]
-        public static bool Prefix(ItemUiContext __instance, ItemContext itemContext, bool simulate, ref List<OperationResult> __result, ItemController ____itemController)
+        public static bool Prefix(ItemUiContext __instance, ItemContext itemContext, bool simulate, ref Il2CppSystem.Collections.Generic.List<OperationResult> __result)
         {
             if (!Settings.FullyDisassemble.Value)
             {
@@ -870,10 +1041,10 @@ public static class WeaponModdingPatches
             }
 
             List<OperationResult> operations = [];
-            foreach (Mod mod in weapon.Mods.Where(__instance.CG_DisassembleOperationsList).ToArray()) // ToArray copies the list so it's set
+            foreach (Mod mod in weapon.Mods.Where(__instance._DisassembleOperationsList_b__59_0).ToArray()) // ToArray copies the list so it's set
             {
                 ItemContext itemContextAbstractClass = itemContext.CreateChild(mod);
-                OperationResult operation = __instance.QuickFindAppropriatePlace(itemContextAbstractClass, ____itemController, !Plugin.InRaid(), false, false);
+                OperationResult operation = __instance.QuickFindAppropriatePlace(itemContextAbstractClass, __instance._itemController, !Plugin.InRaid(), false, false);
                 if (operation.Succeeded)
                 {
                     operations.Add(operation);
@@ -882,10 +1053,10 @@ public static class WeaponModdingPatches
 
             if (simulate)
             {
-                operations.RollBack();
+                operations.ToIl2CppList().RollBack();
             }
 
-            __result = operations;
+            __result = operations.ToIl2CppList();
             return false;
         }
     }
@@ -933,25 +1104,26 @@ public static class WeaponModdingPatches
         }
     }
 
-    // The assemble button is disabled if the weapon is already built. But they forgot a tooltip for the success case, so it shows a nonsensical error.
-    public class AssembleTooltipPatch : ModulePatch
+    public class AssembleTooltipBindPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.PropertyGetter(typeof(EditBuildScreen), nameof(EditBuildScreen.AssembleHoverErrorText));
+            return AccessTools.Method(typeof(EditBuildScreen), nameof(EditBuildScreen._get_DisplayAssembleButton_b__58_0));
         }
 
         [PatchPostfix]
-        public static void Postfix(ref string __result, Item ___Item, ItemContext ____itemContext, Item ____itemBody)
+        public static void Postfix(EditBuildScreen __instance, bool __0, bool __1)
         {
-            List<Mod> installedMods = WeaponAssembler.GetInstalledMods(____itemBody as Weapon);
-
-            // Due to when this is called, Item may not be set yet, but I can still grab it through the parent class's context
-            var item = ___Item ?? ____itemContext.Item;
-
-            if (WeaponAssembler.CheckIfAlreadyBuilt(installedMods, item as Weapon))
+            if (__0)
             {
-                __result = "Weapon has been built"; // This localized string is used as a notification on success, seems good enough for this too
+                return;
+            }
+
+            var installedWeapon = __instance._itemBody as Weapon;
+            var item = __instance.Item ?? __instance._itemContext.Item;
+            if (WeaponAssembler.CheckIfAlreadyBuilt(installedWeapon, item as Weapon))
+            {
+                __instance._assembleHoverArea.SetMessageText("Weapon has been built", false);
             }
         }
     }

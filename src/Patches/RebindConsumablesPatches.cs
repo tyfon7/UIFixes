@@ -7,7 +7,7 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -25,7 +25,7 @@ public static class RebindConsumablesPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Discard), [typeof(Item), typeof(ItemController), typeof(bool)]);
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Discard), [typeof(Item), typeof(ItemController), typeof(bool), typeof(bool)]);
         }
 
         [PatchPostfix]

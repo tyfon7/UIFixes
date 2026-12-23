@@ -6,7 +6,7 @@ using Diz.Utils;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -119,7 +119,7 @@ public static class ReorderGridsPatches
                 GridMaps.Add(compoundItem.TemplateId, map);
             }
 
-            compoundItem.Grids = [.. sortedPairs.Select(pair => pair.Key)];
+            compoundItem.Grids = sortedPairs.Select(pair => pair.Key).ToIl2CppReferenceArray();
             __instance._presetGridViews = orderedGridViews;
 
             compoundItem.SetReordered(true);
@@ -132,7 +132,8 @@ public static class ReorderGridsPatches
         {
             RectTransform parentView = __instance.RectTransform();
             Vector2 parentPosition = parentView.pivot.y == 1 ? parentView.position : new Vector2(parentView.position.x, parentView.position.y + parentView.sizeDelta.y);
-            Vector2 gridSize = new(64f * parentView.lossyScale.x, 64f * parentView.lossyScale.y);
+            float cellPitch = Il2CppHelpers.CellSize + 1f;
+            Vector2 gridSize = new(cellPitch * parentView.lossyScale.x, cellPitch * parentView.lossyScale.y);
 
             int CalculateCoords(KeyValuePair<Grid, GridView> pair)
             {

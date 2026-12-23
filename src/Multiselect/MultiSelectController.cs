@@ -28,4 +28,15 @@ public static class MultiSelectController
     }
 }
 
-public class ItemTaskSerializer : TaskSerializer<Item> { }
+public class ItemTaskSerializer : TaskSerializerBase
+{
+    public ItemTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+    public Task Initialize(IEnumerable<Item> items, Func<Item, object> func, Func<Item, bool> canContinue = null)
+    {
+        return StartSerial(items, func, canContinue);
+    }
+
+    public void LateUpdate() => Tick();
+    public void OnDisable() => Cancel();
+}

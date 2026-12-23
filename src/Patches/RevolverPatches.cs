@@ -8,7 +8,7 @@ using Diz.LanguageExtensions;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -83,7 +83,7 @@ public static class RevolverPatches
             Magazine magazine,
             int loadCount,
             bool ignoreRestrictions,
-            ref Task<IResult> __result)
+            ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (InPatch || loadCount < 1 || magazine is not CylinderMagazine cylinder)
             {
@@ -102,31 +102,42 @@ public static class RevolverPatches
             Task task;
             if (loadCount > 1)
             {
-                var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<LoadTaskSerializer>();
+                var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<CylinderLoadTaskSerializer>();
 
                 // Pass in loadCount - 1 symbolically, in reality this will only ever load 1 at a time
                 task = taskSerializer.Initialize(
                     Enumerable.Range(0, loadCount),
-                    i => __instance.LoadMagazine(ammo, magazine, loadCount - i, ignoreRestrictions));
+                    i => __instance.LoadMagazine(ammo, magazine, loadCount - i, ignoreRestrictions).AsManaged());
             }
             else
             {
                 // BSG doesn't handle 1 bullet correctly, and will have already moved the stack into the magazine
                 task = ammo.Parent.Container.ParentItem == magazine
                     ? Task.CompletedTask
-                    : __instance.LoadMagazine(ammo, magazine, 1, ignoreRestrictions);
+                    : __instance.LoadMagazine(ammo, magazine, 1, ignoreRestrictions).AsManaged();
             }
 
             __result = task.ContinueWith(t =>
             {
                 InPatch = false;
                 return SuccessfulResult.New;
-            });
+            }).ToIl2CppTask();
 
             return false;
         }
 
-        private class LoadTaskSerializer : TaskSerializer<int, IResult> { }
+        private class CylinderLoadTaskSerializer : TaskSerializerBase
+        {
+            public CylinderLoadTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+            public Task Initialize(IEnumerable<int> items, Func<int, object> func, Func<int, IResult, bool> canContinue = null)
+            {
+                return StartSerial(items, func, canContinue);
+            }
+
+            public void LateUpdate() => Tick();
+            public void OnDisable() => Cancel();
+        }
     }
 
     public class UnloadCylinderPatch : ModulePatch
@@ -137,7 +148,7 @@ public static class RevolverPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Task<IResult> __result)
+        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (magazine is not CylinderMagazine cylinder)
             {
@@ -149,11 +160,22 @@ public static class RevolverPatches
                 cylinder.Camoras,
                 c => UnloadCamora(__instance, c, equipmentBlocked));
 
-            __result = Task.FromResult(SuccessfulResult.New);
+            __result = Task.FromResult(SuccessfulResult.New).ToIl2CppTask();
             return false;
         }
 
-        private class UnloadCamorasTaskSerializer : TaskSerializer<Slot, IResult> { }
+        private class UnloadCamorasTaskSerializer : TaskSerializerBase
+        {
+            public UnloadCamorasTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+            public Task Initialize(IEnumerable<Slot> items, Func<Slot, object> func, Func<Slot, IResult, bool> canContinue = null)
+            {
+                return StartSerial(items, func, canContinue);
+            }
+
+            public void LateUpdate() => Tick();
+            public void OnDisable() => Cancel();
+        }
 
         private static async Task<IResult> UnloadCamora(InventoryController inventoryController, Slot camora, bool equipmentBlocked)
         {
@@ -176,14 +198,14 @@ public static class RevolverPatches
             var operation = ItemManipulator.QuickFindAppropriatePlace(
                 ammoItem,
                 inventoryController,
-                destinations,
+                destinations.ToIl2CppList(),
                 ItemManipulator.EMoveItemOrder.UnloadAmmo,
                 true);
 
             IResult result;
             if (!operation.Failed)
             {
-                result = await inventoryController.TryRunNetworkTransaction(operation);
+                result = await inventoryController.TryRunNetworkTransaction(operation).AsManaged();
                 Singleton<GUISounds>.Instance.PlayItemSound(ammoItem.ItemSound, EInventorySoundType.drop, false);
             }
             else

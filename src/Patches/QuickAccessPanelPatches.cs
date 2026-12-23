@@ -9,7 +9,7 @@ using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.UI.Settings;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,40 +20,15 @@ public static class QuickAccessPanelPatches
 {
     public static void Enable()
     {
-        new FixWeaponBindsDisplayPatch().Enable();
         new BoundItemViewTextPatch().Enable();
+        new BoundSlotViewTextPatch().Enable();
+        new FastAccessGrenadeItemViewTextPatch().Enable();
         new BindPanelTextPatch().Enable();
         new RotationPatch().Enable();
 
         new FixVisibilityPatch().Enable();
         new TranslateCommandHackPatch().Enable();
         new LeaveHideoutPatch().Enable();
-    }
-
-    // Fix the displayed keybinds being hardcoded to "1", "2", "3"
-    public class FixWeaponBindsDisplayPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ControlSettingsGroup), nameof(ControlSettingsGroup.GetBoundItemNames));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(ControlSettingsGroup __instance, EBoundItem boundItem, ref string __result)
-        {
-            switch (boundItem)
-            {
-                case EBoundItem.Item1:
-                    __result = __instance.GetKeyName(EGameKey.SecondaryWeapon);
-                    break;
-                case EBoundItem.Item2:
-                    __result = __instance.GetKeyName(EGameKey.PrimaryWeaponFirst);
-                    break;
-                case EBoundItem.Item3:
-                    __result = __instance.GetKeyName(EGameKey.PrimaryWeaponSecond);
-                    break;
-            }
-        }
     }
 
     // Shorten the keybind on the quickbar
@@ -66,6 +41,48 @@ public static class QuickAccessPanelPatches
 
         [PatchPostfix]
         public static void Postfix(BoundItemView __instance, ItemUiContext itemUiContext)
+        {
+            if (__instance.HotKey == null || __instance.HotKey.text == null)
+            {
+                return;
+            }
+
+            ApplyWeaponBindName(__instance.HotKey, __instance.BoundIndex);
+            var bindPanel = __instance.HotKey.transform.parent.gameObject;
+            ShortenText(bindPanel, __instance.HotKey, itemUiContext);
+        }
+    }
+
+    public class BoundSlotViewTextPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(BoundSlotView), nameof(BoundSlotView.Show));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(BoundSlotView __instance, ItemUiContext itemUiContext)
+        {
+            if (__instance.HotKey == null || __instance.HotKey.text == null)
+            {
+                return;
+            }
+
+            ApplyWeaponBindName(__instance.HotKey, __instance.BoundIndex);
+            var bindPanel = __instance.HotKey.transform.parent.gameObject;
+            ShortenText(bindPanel, __instance.HotKey, itemUiContext);
+        }
+    }
+
+    public class FastAccessGrenadeItemViewTextPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FastAccessGrenadeItemView), nameof(FastAccessGrenadeItemView.Show));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(FastAccessGrenadeItemView __instance, ItemUiContext itemUiContext)
         {
             if (__instance.HotKey == null || __instance.HotKey.text == null)
             {
@@ -86,10 +103,33 @@ public static class QuickAccessPanelPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(BindPanel __instance)
+        public static void Postfix(BindPanel __instance, EBoundItem slotName)
         {
+            ApplyWeaponBindName(__instance._hotKey, slotName);
             // Required because there's some kind of late adjustment that screws with the offset
             ShortenText(__instance.gameObject, __instance._hotKey, ItemUiContext.Instance);
+        }
+    }
+
+    private static void ApplyWeaponBindName(TextMeshProUGUI hotkey, EBoundItem boundItem)
+    {
+        if (hotkey == null)
+        {
+            return;
+        }
+
+        var settings = Singleton<SettingsManager>.Instance.Control.Settings;
+        switch (boundItem)
+        {
+            case EBoundItem.Item1:
+                hotkey.text = settings.GetKeyName(EGameKey.SecondaryWeapon, false);
+                break;
+            case EBoundItem.Item2:
+                hotkey.text = settings.GetKeyName(EGameKey.PrimaryWeaponFirst, false);
+                break;
+            case EBoundItem.Item3:
+                hotkey.text = settings.GetKeyName(EGameKey.PrimaryWeaponSecond, false);
+                break;
         }
     }
 
@@ -141,9 +181,9 @@ public static class QuickAccessPanelPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(QuickSlotItemView __instance, Image ___MainImage)
+        public static void Postfix(QuickSlotItemView __instance)
         {
-            if (__instance.IconScale == null)
+            if (!__instance.IconScale.HasValue)
             {
                 return;
             }
@@ -152,12 +192,13 @@ public static class QuickAccessPanelPatches
             IntVec2 cellSize = __instance.Item.CalculateCellSize();
             if (cellSize.X == cellSize.Y)
             {
-                Transform transform = ___MainImage.transform;
+                Transform transform = __instance.MainImage.transform;
                 transform.localRotation = Quaternion.identity;
 
-                Vector3 size = ___MainImage.rectTransform.rect.size;
-                float xScale = __instance.IconScale.Value.x / Mathf.Abs(size.x);
-                float yScale = __instance.IconScale.Value.y / Mathf.Abs(size.y);
+                Vector3 size = __instance.MainImage.rectTransform.rect.size;
+                Vector2 iconScale = __instance.IconScale.Value;
+                float xScale = iconScale.x / Mathf.Abs(size.x);
+                float yScale = iconScale.y / Mathf.Abs(size.y);
                 transform.localScale = Vector3.one * Mathf.Min(xScale, yScale);
             }
         }
@@ -224,7 +265,7 @@ public static class QuickAccessPanelPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.UnSubscribe));
+            return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.CloseAction));
         }
 
         // Upon entering the hideout (in first person), the quickbar is disabled. BSG never re-enables it!

@@ -1,11 +1,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Reflection.Emit;
 using EFT;
 using EFT.CameraControl;
-using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -19,8 +18,7 @@ public static class VariableScopeFixPatches
         {
             new FirearmsUpdateModsPatch().Enable();
             new FirearmsValidateScopeSmoothZoomPatch().Enable();
-            new PlayerCameraLateUpdateTranspiler().Enable();
-            new OpticRetriceUpdateTransformPatch().Enable();
+            new PlayerCameraLateUpdatePatch().Enable();
         }
     }
 
@@ -36,17 +34,23 @@ public static class VariableScopeFixPatches
         {
             if (__instance.Player != null && !__instance.Player.IsYourPlayer)
             {
-                __instance._tacticalComboVisualControllers = [.. __instance._weaponHierarchy.GetComponentsInChildrenActiveIgnoreFirstLevel<TacticalComboVisualController>()];
-                __instance._sightModVisualControllers = [.. __instance._weaponHierarchy.GetComponentsInChildrenActiveIgnoreFirstLevel<SightModVisualControllers>()];
-                __instance._launcherViauslControllers = [.. __instance._weaponHierarchy.GetComponentsInChildrenActiveIgnoreFirstLevel<LauncherViauslController>()];
-                __instance._bipodViewController = __instance._weaponHierarchy.GetComponentsInChildrenActiveIgnoreFirstLevel<BipodViewController>().FirstOrDefault();
+                __instance._tacticalComboVisualControllers = ToIl2CppArray(__instance._weaponHierarchy.GetComponentsInChildren<TacticalComboVisualController>(false));
+                __instance._sightModVisualControllers = ToIl2CppArray(__instance._weaponHierarchy.GetComponentsInChildren<SightModVisualControllers>(false));
+                __instance._launcherViauslControllers = ToIl2CppArray(__instance._weaponHierarchy.GetComponentsInChildren<LauncherViauslController>(false));
+                __instance._bipodViewController = __instance._weaponHierarchy.GetComponentsInChildren<BipodViewController>(false).FirstOrDefault();
 
                 return false;
             }
 
             return true;
         }
+
+        private static Il2CppReferenceArray<T> ToIl2CppArray<T>(IEnumerable<T> items) where T : Object
+        {
+            return items.ToIl2CppReferenceArray();
+        }
     }
+
     public class FirearmsValidateScopeSmoothZoomPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -61,36 +65,17 @@ public static class VariableScopeFixPatches
         }
     }
 
-    public class PlayerCameraLateUpdateTranspiler : ModulePatch
+    public class PlayerCameraLateUpdatePatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
             return typeof(PlayerCameraController).GetMethod(nameof(PlayerCameraController.LateUpdate));
         }
 
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        {
-            List<CodeInstruction> newInstructions = [.. instructions];
-            for (int i = 11; i < newInstructions.Count; i++)
-            {
-                newInstructions[i].opcode = OpCodes.Ret;
-            }
-            return newInstructions;
-        }
-    }
-
-    public class OpticRetriceUpdateTransformPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return typeof(OpticRetrice).GetMethod(nameof(OpticRetrice.UpdateTransform));
-        }
-
         [PatchPrefix]
-        public static bool Prefix(OpticRetrice __instance, OpticSight opticSight)
+        public static bool Prefix(PlayerCameraController __instance)
         {
-            return opticSight.ScopeData != null && opticSight.ScopeData.Reticle != null && __instance.Renderer != null;
+            return __instance.Player == null || __instance.Player.IsYourPlayer;
         }
     }
 }

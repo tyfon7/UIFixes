@@ -7,7 +7,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -32,12 +32,11 @@ public static class FilterOutOfStockPatches
     {
         get
         {
-            return !PlayerPrefs.HasKey(PlayerPrefKey) || PlayerPrefs.GetInt(PlayerPrefKey) == 1;
+            return !Prefs.HasKey(PlayerPrefKey) || Prefs.GetInt(PlayerPrefKey) == 1;
         }
         set
         {
-            PlayerPrefs.SetInt(PlayerPrefKey, value ? 1 : 0);
-            PlayerPrefs.Save();
+            Prefs.SetInt(PlayerPrefKey, value ? 1 : 0);
         }
     }
 
@@ -49,9 +48,9 @@ public static class FilterOutOfStockPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(TraderDealScreen __instance, DefaultUIButton ____updateAssort, TradingGridView ____traderGridView)
+        public static void Postfix(TraderDealScreen __instance)
         {
-            OutOfStockPanel = new GameObject("OutOfStockPanel", [typeof(RectTransform)]);
+            OutOfStockPanel = new GameObject("OutOfStockPanel", Il2CppHelpers.ComponentTypes(typeof(RectTransform)));
             OutOfStockPanel.transform.SetParent(__instance.transform.Find("Left Person/Possessions Grid"), false);
             OutOfStockPanel.transform.SetAsLastSibling();
             OutOfStockPanel.SetActive(true);
@@ -76,7 +75,7 @@ public static class FilterOutOfStockPatches
             check.RectTransform().sizeDelta = new Vector2(13f, 12f);
             check.gameObject.SetActive(ShowOutOfStockItems);
 
-            LocalizedText text = UnityEngine.Object.Instantiate(____updateAssort.transform.Find("TextWhite").GetComponent<LocalizedText>(), OutOfStockPanel.transform, false);
+            LocalizedText text = UnityEngine.Object.Instantiate(__instance._updateAssort.transform.Find("TextWhite").GetComponent<LocalizedText>(), OutOfStockPanel.transform, false);
             text._stringCase = EStringCase.Upper;
             text.LocalizationKey = "OUT OF STOCK";
 
@@ -95,8 +94,8 @@ public static class FilterOutOfStockPatches
                 check.gameObject.SetActive(ShowOutOfStockItems);
 
                 Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ButtonOver);
-                ____traderGridView.ApplyFilterAndRefresh(); // Refreshes the grid
-                ____traderGridView.InvokeFilterChanged(); // Resets scrolling position, which has the necessary side effect of refreshing what the scrollview is masking
+                __instance._traderGridView.ApplyFilterAndRefresh(); // Refreshes the grid
+                __instance._traderGridView.InvokeFilterChanged(); // Resets scrolling position, which has the necessary side effect of refreshing what the scrollview is masking
             });
         }
     }
@@ -111,7 +110,10 @@ public static class FilterOutOfStockPatches
         [PatchPostfix]
         public static void Postfix()
         {
-            OutOfStockPanel.SetActive(Settings.ShowOutOfStockCheckbox.Value);
+            if (OutOfStockPanel != null)
+            {
+                OutOfStockPanel.SetActive(Settings.ShowOutOfStockCheckbox.Value);
+            }
         }
     }
 
@@ -123,14 +125,14 @@ public static class FilterOutOfStockPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<Item> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerable<Item> __result)
         {
-            if (ShowOutOfStockItems)
+            if (ShowOutOfStockItems || __result == null)
             {
                 return;
             }
 
-            __result = __result.Where(item => item.StackObjectsCount > 0);
+            __result = __result.ToManagedList().Where(item => item.StackObjectsCount > 0).ToIl2CppList();
         }
     }
 }

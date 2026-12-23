@@ -8,7 +8,8 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.Injection;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -34,7 +35,7 @@ public static class BarrelOnlyPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ItemController __instance, Weapon weapon, Ammo ammo, int ammoCount, ref Task<IResult> __result)
+        public static bool Prefix(ItemController __instance, Weapon weapon, Ammo ammo, int ammoCount, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (InPatch || ammoCount < 1)
             {
@@ -58,24 +59,35 @@ public static class BarrelOnlyPatches
                 // Pass in loadCount - 1 symbolically, in reality this will only ever load 1 at a time
                 task = taskSerializer.Initialize(
                     Enumerable.Range(0, ammoCount),
-                    i => __instance.LoadMultiBarrelWeapon(weapon, ammo, ammoCount - i));
+                    i => __instance.LoadMultiBarrelWeapon(weapon, ammo, ammoCount - i).AsManaged());
             }
             else
             {
                 // BSG doesn't handle 1 bullet correctly, and will have already moved the stack into the weapon
-                task = ammo.Parent.Container.ParentItem == weapon ? Task.CompletedTask : __instance.LoadMultiBarrelWeapon(weapon, ammo, 1);
+                task = ammo.Parent.Container.ParentItem == weapon ? Task.CompletedTask : __instance.LoadMultiBarrelWeapon(weapon, ammo, 1).AsManaged();
             }
 
             __result = task.ContinueWith(t =>
             {
                 InPatch = false;
                 return SuccessfulResult.New;
-            });
+            }).ToIl2CppTask();
 
             return false;
         }
 
-        private class LoadTaskSerializer : TaskSerializer<int, IResult> { }
+        private class LoadTaskSerializer : TaskSerializerBase
+        {
+            public LoadTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+            public Task Initialize(IEnumerable<int> items, Func<int, object> func, Func<int, IResult, bool> canContinue = null)
+            {
+                return StartSerial(items, func, canContinue);
+            }
+
+            public void LateUpdate() => Tick();
+            public void OnDisable() => Cancel();
+        }
     }
 
     public class LoadAmmoIsActivePatch : ModulePatch
@@ -168,19 +180,27 @@ public static class BarrelOnlyPatches
             }
 
             subInteractionsWrapper.SetSubInteractions(new BarrelLoadAmmoInteractions(weapon, __instance.ItemUiContext));
+            ContextMenuPatches.PositionContextMenuFlyout(subInteractionsWrapper);
             return false;
         }
 
-        public class BarrelLoadAmmoInteractions : ContextInteractions<BarrelLoadAmmoInteractions.EMagInteraction>
+        public class BarrelLoadAmmoInteractions : ContextInteractions<EItemInfoButton>
         {
+            public BarrelLoadAmmoInteractions(System.IntPtr pointer) : base(pointer)
+            {
+            }
+
             public override bool HasIcons => false;
 
             private readonly bool _foundAny = false;
             private readonly Weapon _weapon;
             private readonly ItemUiContext _itemUiContext;
 
-            public BarrelLoadAmmoInteractions(Weapon weapon, ItemUiContext itemUiContext) : base(itemUiContext)
+            public BarrelLoadAmmoInteractions(Weapon weapon, ItemUiContext itemUiContext)
+                : base(ClassInjector.DerivedConstructorPointer<BarrelLoadAmmoInteractions>())
             {
+                ClassInjector.DerivedConstructorBody(this);
+                ClassInjector.InvokeBaseConstructor<ContextInteractions<EItemInfoButton>>(this, itemUiContext);
                 _weapon = weapon;
                 _itemUiContext = itemUiContext;
 
@@ -190,7 +210,12 @@ public static class BarrelOnlyPatches
                     string nameKey = ammoTemplateId + " Name";
                     string text = string.Format("<b><color=#C6C4B2>{0}</color> <color=#ADB8BC>({1})</color></b>", nameKey.Localized(), count);
 
-                    base.method_2(ammoTemplateId, text, () => LoadAmmo(ammoTemplateId).HandleExceptions(), null);
+                    base.AddDynamicInteraction(ammoTemplateId, text, (Il2CppSystem.Action)(() => LoadAmmo(ammoTemplateId).HandleExceptions()), null, null, null);
+                }
+
+                if (!_foundAny)
+                {
+                    base.AddDynamicInteraction("UIFixesNoCompatibleAmmo", "InventoryError/NoCompatibleAmmo".Localized(), null, null, null, null);
                 }
             }
 
@@ -199,9 +224,8 @@ public static class BarrelOnlyPatches
             {
                 var inventory = _itemUiContext.R().Inventory;
 
-                List<Ammo> ammo = [];
-                inventory.Stash.GetAllAssembledItems(ammo);
-                inventory.Equipment.GetAllAssembledItems(ammo);
+                List<Ammo> ammo = inventory.Stash.GetAllAssembledItemsManaged<Ammo>();
+                ammo.AddRange(inventory.Equipment.GetAllAssembledItemsManaged<Ammo>());
 
                 Dictionary<string, int> results = [];
                 foreach (var ammoItem in ammo)
@@ -243,8 +267,7 @@ public static class BarrelOnlyPatches
 
             private async Task<bool> TryLoadFromContainer(CompoundItem container, string ammoTemplateId)
             {
-                List<Ammo> ammo = [];
-                container.GetAllAssembledItems(ammo);
+                List<Ammo> ammo = container.GetAllAssembledItemsManaged<Ammo>();
 
                 var matchingAmmo = ammo.Where(a => a.TemplateId == ammoTemplateId && _itemUiContext.IsAvailable(a))
                     .OrderBy(a => a.SpawnedInSession)
@@ -270,7 +293,7 @@ public static class BarrelOnlyPatches
                             return true;
                         }
 
-                        var result = await traderController.TryRunNetworkTransaction(operation);
+                        var result = await traderController.TryRunNetworkTransaction(operation).AsManaged();
                         if (result.Failed || _weapon.FreeChamberSlotsCount == 0)
                         {
                             return true;
@@ -281,23 +304,23 @@ public static class BarrelOnlyPatches
                 return false;
             }
 
-            public override void ExecuteInteractionInternal(EMagInteraction interaction)
+            public override Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> AllInteractions
+            {
+                get { return new Il2CppSystem.Collections.Generic.List<EItemInfoButton>(); }
+            }
+
+            public override void ExecuteInteractionInternal(EItemInfoButton interaction)
             {
             }
 
-            public override bool IsActive(EMagInteraction button)
+            public override bool IsActive(EItemInfoButton button)
             {
-                return button == BarrelLoadAmmoInteractions.EMagInteraction.NoCompatibleAmmo && !_foundAny;
+                return false;
             }
 
-            public override IResult IsInteractive(EMagInteraction button)
+            public override IResult IsInteractive(EItemInfoButton button)
             {
                 return new FailedResult("InventoryError/NoCompatibleAmmo", 0);
-            }
-
-            public enum EMagInteraction
-            {
-                NoCompatibleAmmo
             }
         }
     }
@@ -310,7 +333,7 @@ public static class BarrelOnlyPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ItemContext itemContext, ref Task __result, InventoryController ____inventoryController)
+        public static bool Prefix(ItemUiContext __instance, ItemContext itemContext, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (itemContext.Item is not Weapon weapon || weapon.ReloadMode != Weapon.EReloadMode.OnlyBarrel)
             {
@@ -322,7 +345,7 @@ public static class BarrelOnlyPatches
             var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<UnloadChambersTaskSerializer>();
             __result = taskSerializer.Initialize(
                 weapon.Chambers,
-                c => UnloadChamber(c, ____inventoryController, equipmentBlocked));
+                c => UnloadChamber(c, __instance._inventoryController, equipmentBlocked)).ToIl2CppTask();
 
             return false;
         }
@@ -348,20 +371,31 @@ public static class BarrelOnlyPatches
             var operation = ItemManipulator.QuickFindAppropriatePlace(
                 ammoItem,
                 inventoryController,
-                destinations,
+                destinations.ToIl2CppList(),
                 ItemManipulator.EMoveItemOrder.UnloadAmmo,
                 true);
 
 
             if (!operation.Failed)
             {
-                await inventoryController.TryRunNetworkTransaction(operation);
+                await inventoryController.TryRunNetworkTransaction(operation).AsManaged();
                 Singleton<GUISounds>.Instance.PlayItemSound(ammoItem.ItemSound, EInventorySoundType.drop, false);
             }
 
             return;
         }
 
-        private class UnloadChambersTaskSerializer : TaskSerializer<Slot> { }
+        private class UnloadChambersTaskSerializer : TaskSerializerBase
+        {
+            public UnloadChambersTaskSerializer(System.IntPtr pointer) : base(pointer) { }
+
+            public Task Initialize(IEnumerable<Slot> items, Func<Slot, object> func, Func<Slot, bool> canContinue = null)
+            {
+                return StartSerial(items, func, canContinue);
+            }
+
+            public void LateUpdate() => Tick();
+            public void OnDisable() => Cancel();
+        }
     }
 }

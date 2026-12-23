@@ -2,8 +2,7 @@
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -13,33 +12,24 @@ public static class AddOfferRememberAutoselectPatches
 
     public static void Enable()
     {
-        new RememberAutoselectPatch().Enable();
         new RestoreAutoselectPatch().Enable();
 
         Settings.RememberAutoselectSimilar.Subscribe(enabled =>
         {
             if (!enabled)
             {
-                PlayerPrefs.DeleteKey(PlayerPrefKey);
-                PlayerPrefs.Save();
+                Prefs.DeleteKey(PlayerPrefKey);
             }
         });
     }
 
-    public class RememberAutoselectPatch : ModulePatch
+    public static class RememberAutoselectPatch
     {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(AddOfferWindow), nameof(AddOfferWindow.AutoSelectSimilarChanged));
-        }
-
-        [PatchPostfix]
         public static void Postfix(bool value)
         {
             if (Settings.RememberAutoselectSimilar.Value)
             {
-                PlayerPrefs.SetInt(PlayerPrefKey, value ? 1 : 0);
-                PlayerPrefs.Save();
+                Prefs.SetInt(PlayerPrefKey, value ? 1 : 0);
             }
         }
     }
@@ -52,13 +42,18 @@ public static class AddOfferRememberAutoselectPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(UpdatableToggle ____autoSelectSimilar)
+        public static void Prefix(AddOfferWindow __instance)
         {
-            if (Settings.RememberAutoselectSimilar.Value && PlayerPrefs.HasKey(PlayerPrefKey))
+            if (Settings.RememberAutoselectSimilar.Value && Prefs.HasKey(PlayerPrefKey))
             {
-                ____autoSelectSimilar.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey) == 1);
-                PlayerPrefs.Save();
+                __instance._autoSelectSimilar.UpdateValue(Prefs.GetInt(PlayerPrefKey) == 1);
             }
+        }
+
+        [PatchPostfix]
+        public static void Postfix(AddOfferWindow __instance)
+        {
+            __instance._autoSelectSimilar.onValueChanged.AddListener(RememberAutoselectPatch.Postfix);
         }
     }
 }

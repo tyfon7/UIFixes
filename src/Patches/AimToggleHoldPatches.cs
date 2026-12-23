@@ -9,7 +9,8 @@ using EFT.Settings;
 using EFT.Settings.Game;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -18,10 +19,11 @@ public static class AimToggleHoldPatches
     public static void Enable()
     {
         new AddTwoKeyStatesPatch().Enable();
+        new AddThreeKeyStatesPatch().Enable();
         new AddOneKeyStatesPatch().Enable();
         new UpdateInputPatch().Enable();
 
-        new ForceTacticalModePatch().Enable();
+        new ForceTacticalTranslatePatch().Enable();
         new ToggleInteractionPatch().Enable();
 
         Settings.ToggleOrHoldAim.SettingChanged += OnSettingChanged;
@@ -36,7 +38,8 @@ public static class AimToggleHoldPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(ToggleInputKeyCombination)).Single();
+            return AccessTools.GetDeclaredConstructors(typeof(ToggleInputKeyCombination))
+                .Single(constructor => constructor.GetParameters().Length == 4);
         }
 
         [PatchPostfix]
@@ -47,13 +50,27 @@ public static class AimToggleHoldPatches
                 return;
             }
 
-            __instance.States =
-            [
-                .. __instance.States,
-                new ToggleHoldIdleState(__instance),
-                new ToggleHoldClickOrHoldState(__instance),
-                new ToggleHoldHoldState(__instance)
-            ];
+            __instance.States = AppendToggleHoldStates(__instance);
+        }
+    }
+
+    public class AddThreeKeyStatesPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.GetDeclaredConstructors(typeof(ToggleInputKeyCombination))
+                .Single(constructor => constructor.GetParameters().Length == 5);
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ToggleInputKeyCombination __instance, EGameKey gameKey)
+        {
+            if (!ToggleHold.IsEnabled(gameKey))
+            {
+                return;
+            }
+
+            __instance.States = AppendToggleHoldStates(__instance);
         }
     }
 
@@ -61,7 +78,8 @@ public static class AimToggleHoldPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(InputKeyCombination)).Single();
+            return AccessTools.GetDeclaredConstructors(typeof(InputKeyCombination))
+                .Single(constructor => !constructor.IsStatic && constructor.GetParameters().All(parameter => parameter.ParameterType.Name != "IntPtr"));
         }
 
         [PatchPostfix]
@@ -72,14 +90,22 @@ public static class AimToggleHoldPatches
                 return;
             }
 
-            __instance.States =
-            [
-                .. __instance.States,
-                new ToggleHoldIdleState(__instance),
-                new ToggleHoldClickOrHoldState(__instance),
-                new ToggleHoldHoldState(__instance)
-            ];
+            __instance.States = AppendToggleHoldStates(__instance);
         }
+    }
+
+    private static Il2CppReferenceArray<InputKeyCombination.KeyCombinationState> AppendToggleHoldStates(ToggleInputKeyCombination instance)
+    {
+        var states = new List<InputKeyCombination.KeyCombinationState>();
+        foreach (var state in instance.States)
+        {
+            states.Add(state);
+        }
+
+        states.Add(new ToggleHoldIdleState(instance));
+        states.Add(new ToggleHoldClickOrHoldState(instance));
+        states.Add(new ToggleHoldHoldState(instance));
+        return states.ToIl2CppReferenceArray();
     }
 
     public class UpdateInputPatch : ModulePatch
@@ -90,12 +116,12 @@ public static class AimToggleHoldPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(InputKeyCombination __instance, ref List<IGameKey> inputKeys)
+        public static void Prefix(InputKeyCombination __instance, ref Il2CppSystem.Collections.Generic.List<IGameKey> inputKeys)
         {
             // BSG implemented tactical as an entirely new abomination, so I have to disable the "release tactical" 
             if (__instance.GameKey == EGameKey.ReleaseTactical && ToggleHold.IsEnabled(EGameKey.Tactical))
             {
-                inputKeys = [];
+                inputKeys = new Il2CppSystem.Collections.Generic.List<IGameKey>();
 
                 // Force BSG's tactical mode to "press"
                 Singleton<SettingsManager>.Instance.Game.Settings.TacticalInputMode.SetValue(GameSettingsGroup.ETacticalInputMode.Press);
@@ -112,20 +138,20 @@ public static class AimToggleHoldPatches
         }
     }
 
-    // If using toggle/hold tactical, need to force the "tactical device mode" to be press.
-    public class ForceTacticalModePatch : ModulePatch
+    // set_IsPressTacticalInteraction is inlined into TranslateCommand
+    public class ForceTacticalTranslatePatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Property(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.IsPressTacticalInteraction)).SetMethod;
+            return AccessTools.Method(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.TranslateCommand));
         }
 
         [PatchPrefix]
-        public static void Prefix(ref bool value)
+        public static void Prefix()
         {
             if (ToggleHold.IsEnabled(EGameKey.Tactical))
             {
-                value = true;
+                Singleton<SettingsManager>.Instance.Game.Settings.TacticalInputMode.SetValue(GameSettingsGroup.ETacticalInputMode.Press);
             }
         }
     }
@@ -140,9 +166,9 @@ public static class AimToggleHoldPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(ref ECommand command, GamePlayerOwner ____owner)
+        public static void Prefix(ActionPanel __instance, ref ECommand command)
         {
-            if (command == ECommand.BeginInteracting && ____owner != null && ____owner.Player.CurrentManagedState is PlantPlayerState)
+            if (command == ECommand.BeginInteracting && __instance._owner != null && __instance._owner.Player.CurrentManagedState is PlantPlayerState)
             {
                 command = ECommand.EndInteracting;
             }

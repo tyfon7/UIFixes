@@ -6,7 +6,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,6 +18,7 @@ public static class GridHighlightPatches
     {
         new NoFitOutlinePatch().Enable();
         new HideNoFitOutlinePatch().Enable();
+        new HideNoFitOutlineOnPreparePatch().Enable();
         new SilencePixelPerfectSpriteScalerPatch().Enable();
     }
 
@@ -31,7 +32,7 @@ public static class GridHighlightPatches
         }
 
         [PatchPostfix]
-        public static void PatchPostfix(GridView __instance, DragItemContext itemContext, bool preview, Color ___InvalidOperationColor)
+        public static void PatchPostfix(GridView __instance, DragItemContext itemContext, bool preview)
         {
             if (!Settings.NoFitBorder.Value || preview)
             {
@@ -39,7 +40,7 @@ public static class GridHighlightPatches
             }
 
             var border = __instance.transform.Find("NoFitBorder")?.gameObject;
-            if (!__instance._highlightPanel.IsActive() || __instance._highlightPanel.color != ___InvalidOperationColor)
+            if (!__instance._highlightPanel.IsActive() || __instance._highlightPanel.color != GridView.InvalidOperationColor)
             {
                 if (border != null)
                 {
@@ -73,6 +74,7 @@ public static class GridHighlightPatches
 
             IntVec2 xycellSizeStruct = itemContext.Item.CalculateRotatedSize(itemContext.ItemRotation);
             LocationInGrid locationInGrid = __instance.CalculateItemLocation(itemContext);
+            float cellSize = Il2CppHelpers.CellSize;
 
             int minX = locationInGrid.x;
             int minY = locationInGrid.y;
@@ -95,8 +97,8 @@ public static class GridHighlightPatches
             borderRect.anchorMax = new Vector2(0f, 1f);
             borderRect.localPosition = Vector3.zero;
 
-            borderRect.anchoredPosition = new Vector2(minX * 63, -minY * 63);
-            borderRect.sizeDelta = new Vector2((maxX - minX) * 63, (maxY - minY) * 63);
+            borderRect.anchoredPosition = new Vector2(minX * cellSize, -minY * cellSize);
+            borderRect.sizeDelta = new Vector2((maxX - minX) * cellSize, (maxY - minY) * cellSize);
 
             border.GetComponent<Image>().color = Color.red;
             border.gameObject.SetActive(true);
@@ -125,19 +127,56 @@ public static class GridHighlightPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GridView), nameof(GridView.HideHighlightPanel));
+            // HideHighlightPanel shares a native body, so the postfix is skipped.
+            // DisableHighlight has its own body and is what drag-end actually calls.
+            return AccessTools.Method(typeof(GridView), nameof(GridView.DisableHighlight));
         }
 
         [PatchPostfix]
         public static void Postfix(GridView __instance)
         {
-            var border = __instance.transform.Find("NoFitBorder");
-            if (border == null)
-            {
-                return;
-            }
+            HideNoFitOutline(__instance);
+        }
+    }
 
+    public class HideNoFitOutlineOnPreparePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(GridView), "PrepareView");
+        }
+
+        [PatchPostfix]
+        public static void Postfix(GridView __instance)
+        {
+            HideNoFitOutline(__instance);
+        }
+    }
+
+    public static void HideNoFitOutline(GridView gridView)
+    {
+        if (gridView == null)
+        {
+            return;
+        }
+
+        var border = gridView.transform.Find("NoFitBorder");
+        if (border != null)
+        {
             border.gameObject.SetActive(false);
+        }
+
+        if (gridView._highlightPanel != null)
+        {
+            gridView._highlightPanel.gameObject.SetActive(false);
+        }
+    }
+
+    public static void HideAllNoFitOutlines()
+    {
+        foreach (GridView gridView in Resources.FindObjectsOfTypeAll<GridView>())
+        {
+            HideNoFitOutline(gridView);
         }
     }
 
@@ -148,32 +187,12 @@ public static class GridHighlightPatches
             return AccessTools.Method(typeof(PixelPerfectSpriteScaler), nameof(PixelPerfectSpriteScaler.Awake));
         }
 
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
+        [PatchPrefix]
+        public static bool Prefix(PixelPerfectSpriteScaler __instance)
         {
-            bool skipping = false;
-            foreach (var instruction in instructions)
-            {
-                // Stop skipping when it hits ret
-                if (skipping && instruction.opcode == OpCodes.Ret)
-                {
-                    skipping = false;
-                }
-
-                if (skipping)
-                {
-                    continue;
-                }
-
-                // Start skipping when it calls ldstr
-                if (instruction.opcode == OpCodes.Ldstr)
-                {
-                    skipping = true;
-                    continue;
-                }
-
-                yield return instruction;
-            }
+            __instance._image = __instance.GetComponent<UnityEngine.UI.Image>();
+            __instance._rectTransform = __instance.GetComponent<RectTransform>();
+            return false;
         }
     }
 }

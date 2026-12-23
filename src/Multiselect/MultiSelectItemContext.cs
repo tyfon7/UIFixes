@@ -1,11 +1,19 @@
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.Injection;
 
 namespace UIFixes;
 
 public class MultiSelectItemContext : DragItemContext
 {
-    public MultiSelectItemContext(ItemContext itemContext, ItemRotation rotation) : base(itemContext, rotation)
+    public MultiSelectItemContext(System.IntPtr pointer) : base(pointer)
     {
+    }
+
+    public MultiSelectItemContext(ItemContext itemContext, ItemRotation rotation)
+        : base(ClassInjector.DerivedConstructorPointer<MultiSelectItemContext>())
+    {
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<DragItemContext>(this, itemContext, rotation);
         // Adjust event handlers
         if (Source != null)
         {
@@ -18,12 +26,14 @@ public class MultiSelectItemContext : DragItemContext
 
     public MultiSelectItemContext Refresh()
     {
-        return Item == Source.Item ? new MultiSelectItemContext(Source, ItemRotation) : null;
+        return Il2CppHelpers.Same(Item, Source.Item) ? new MultiSelectItemContext(Source, ItemRotation) : null;
     }
 
     public void UpdateDragContext(DragItemContext itemContext)
     {
-        SetPosition(itemContext.CursorPosition, itemContext.ItemPosition);
+        // ItemPosition/CursorPosition getters share native bodies with unrelated methods.
+        // Read the backing fields so the drop cell matches the live drag.
+        SetPosition(itemContext._CursorPosition_k__BackingField, itemContext._ItemPosition_k__BackingField);
         ItemRotation = itemContext.ItemRotation;
     }
 

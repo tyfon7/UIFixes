@@ -5,7 +5,7 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -44,17 +44,17 @@ internal static class InspectWindowResizePatches
         }
 
         [PatchPostfix]
-        public static void Postfix(LayoutElement ____stretchableObject)
+        public static void Postfix(StretchArea __instance)
         {
-            if (!Settings.RememberInspectSize.Value || ____stretchableObject.GetComponent<ItemSpecificationPanel>() == null)
+            if (!Settings.RememberInspectSize.Value || __instance._stretchableObject.GetComponent<ItemSpecificationPanel>() == null)
             {
                 return;
             }
 
-            SavedPreferredWidth = ____stretchableObject.preferredWidth;
-            SavedPreferredHeight = ____stretchableObject.preferredHeight;
+            SavedPreferredWidth = __instance._stretchableObject.preferredWidth;
+            SavedPreferredHeight = __instance._stretchableObject.preferredHeight;
 
-            Button resizeButton = ____stretchableObject.transform.Find("Inner/Caption Panel/Restore")?.GetComponent<Button>();
+            Button resizeButton = __instance._stretchableObject.transform.Find("Inner/Caption Panel/Restore")?.GetComponent<Button>();
             if (resizeButton != null && !resizeButton.IsActive())
             {
                 resizeButton.gameObject.SetActive(true);
@@ -70,16 +70,16 @@ internal static class InspectWindowResizePatches
         }
 
         [PatchPrefix]
-        public static void Prefix(LayoutElement ____layoutElement)
+        public static void Prefix(ItemSpecificationPanel __instance)
         {
             if (Settings.RememberInspectSize.Value)
             {
-                RestoreSavedSize(____layoutElement);
+                RestoreSavedSize(__instance.GetComponent<LayoutElement>());
             }
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemSpecificationPanel __instance, LayoutElement ____layoutElement, ItemUiContext ____itemUiContext)
+        public static void Postfix(ItemSpecificationPanel __instance)
         {
             if (Settings.LockInspectPreviewSize.Value)
             {
@@ -93,7 +93,7 @@ internal static class InspectWindowResizePatches
             if (ButtonBackground == null)
             {
                 // Steal the background image fom gridwindow sort
-                ButtonBackground = ____itemUiContext._gridWindowTemplate._sortPanel._button.image;
+                ButtonBackground = __instance._itemUiContext._gridWindowTemplate._sortPanel._button.image;
             }
 
             Button closeButton = __instance.transform.Find("Inner/Caption Panel/Close Button")?.GetComponent<Button>();
@@ -101,7 +101,7 @@ internal static class InspectWindowResizePatches
             {
                 CreateRightButton(__instance, closeButton);
                 CreateLeftButton(__instance, closeButton);
-                CreateRestoreButton(__instance, ____layoutElement, closeButton);
+                CreateRestoreButton(__instance, __instance.GetComponent<LayoutElement>(), closeButton);
             }
         }
 
@@ -120,7 +120,7 @@ internal static class InspectWindowResizePatches
             background.sprite = ButtonBackground.sprite;
 
             Image restoreImage = restoreButton.transform.Find("X").GetComponent<Image>();
-            restoreImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.EffectiveDist);
+            restoreImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.EffectiveDist.ToIl2CppEnum());
             restoreImage.overrideSprite = null;
             restoreImage.SetNativeSize();
             restoreImage.transform.localScale = new Vector3(restoreImage.transform.localScale.x * 0.8f, restoreImage.transform.localScale.y * 0.8f, restoreImage.transform.localScale.z);
@@ -146,7 +146,7 @@ internal static class InspectWindowResizePatches
 
                 // I'm really not sure why this is necessary, but something in the layout gets borked trying to just restore the default size
                 // This recreates a lot of the children, but it works
-                inspectPanel.method_1();
+                inspectPanel.Refresh();
 
                 StretchDescription(inspectLayout);
             });
@@ -167,7 +167,7 @@ internal static class InspectWindowResizePatches
             background.sprite = ButtonBackground.sprite;
 
             Image leftImage = leftButton.transform.Find("X").GetComponent<Image>();
-            leftImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.RecoilBack);
+            leftImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.RecoilBack.ToIl2CppEnum());
             leftImage.overrideSprite = null;
             leftImage.SetNativeSize();
 
@@ -189,7 +189,7 @@ internal static class InspectWindowResizePatches
             background.sprite = ButtonBackground.sprite;
 
             Image rightImage = rightButton.transform.Find("X").GetComponent<Image>();
-            rightImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.RecoilBack);
+            rightImage.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(EItemAttributeId.RecoilBack.ToIl2CppEnum());
             rightImage.transform.Rotate(0f, 180f, 0f);
             rightImage.overrideSprite = null;
             rightImage.SetNativeSize();
@@ -250,9 +250,9 @@ internal static class InspectWindowResizePatches
         }
 
         [PatchPostfix]
-        public static void Postfix(List<InputNode> ____children)
+        public static void Postfix(ItemUiContext __instance)
         {
-            var inspectWindow = ____children.Last();
+            var inspectWindow = __instance._children.Last();
             if (inspectWindow != null)
             {
                 StretchDescription(inspectWindow.GetComponent<LayoutElement>());
@@ -293,7 +293,7 @@ internal static class InspectWindowResizePatches
         [PatchPostfix]
         public static void Postfix(CompactCharacteristicPanel __instance)
         {
-            __instance.R().UI.AddDisposable(Settings.StatFontSize.Bind(fontSize =>
+            __instance.R().UI.AddManagedDisposable(Settings.StatFontSize.Bind(fontSize =>
             {
                 __instance.NameText.fontSize = fontSize;
                 __instance.ValueText.fontSize = fontSize;
@@ -311,7 +311,7 @@ internal static class InspectWindowResizePatches
         [PatchPostfix]
         public static void Postfix(ItemInfoWindowLabels __instance)
         {
-            __instance.R().UI.AddDisposable(Settings.InspectDescriptionFontSize.Bind(fontSize =>
+            __instance.R().UI.AddManagedDisposable(Settings.InspectDescriptionFontSize.Bind(fontSize =>
             {
                 if (__instance._description != null)
                 {

@@ -7,7 +7,8 @@ using EFT.Builds;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -60,9 +61,9 @@ public static class InternalMagPatches
         }
 
         [PatchPostfix]
-        public static async Task Postfix(Task __result)
+        public static async void Postfix(Il2CppSystem.Threading.Tasks.Task __result)
         {
-            await __result;
+            await __result.AsManaged();
             InLoadAmmoByType = false;
         }
     }
@@ -75,13 +76,15 @@ public static class InternalMagPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Weapon __instance, ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(Weapon __instance, ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
+            var list = __result.ToManagedList();
+
             if (__instance.SupportsInternalReload || __instance.ReloadMode == Weapon.EReloadMode.OnlyBarrel)
             {
                 if (Settings.LoadAmmoOnInternalMags.Value && !Plugin.InRaid())
                 {
-                    __result = __result.Append(EItemInfoButton.LoadAmmo);
+                    list.Add(EItemInfoButton.LoadAmmo);
                 }
             }
 
@@ -90,9 +93,11 @@ public static class InternalMagPatches
             {
                 if (!Settings.ShowReloadOnInternalMags.Value)
                 {
-                    __result = __result.Where(b => b != EItemInfoButton.Reload && b != EItemInfoButton.Load);
+                    list.RemoveAll(b => b == EItemInfoButton.Reload || b == EItemInfoButton.Load);
                 }
             }
+
+            __result = list.ToIl2CppList();
         }
     }
 
@@ -134,7 +139,7 @@ public static class InternalMagPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemUiContext __instance, ItemContext itemContext, InventoryController ____inventoryController)
+        public static void Postfix(ItemUiContext __instance, ItemContext itemContext)
         {
             if (itemContext.Item is not Weapon weapon || !weapon.SupportsInternalReload)
             {
@@ -149,7 +154,7 @@ public static class InternalMagPatches
 
             var equipmentBlocked = itemContext.ViewType == EItemViewType.InventoryDuringMatching;
 
-            __instance.WaitOneFrame(() => BarrelOnlyPatches.UnloadAmmoPatch.UnloadChamber(chamber, ____inventoryController, equipmentBlocked).HandleExceptions());
+            __instance.WaitOneFrame(() => BarrelOnlyPatches.UnloadAmmoPatch.UnloadChamber(chamber, __instance._inventoryController, equipmentBlocked).HandleExceptions());
         }
     }
 }

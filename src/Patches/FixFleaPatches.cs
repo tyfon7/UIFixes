@@ -1,11 +1,13 @@
 ﻿using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using EFT;
 using EFT.HandBook;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -28,6 +30,7 @@ public static class FixFleaPatches
         new SearchFilterPatch().Enable();
         new SearchPatch().Enable();
         new SearchKeyPatch().Enable();
+        new SearchKeyRagfairPatch().Enable();
         new SearchKeyHandbookPatch().Enable();
     }
 
@@ -36,16 +39,18 @@ public static class FixFleaPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(CategoryView), nameof(CategoryView.PointerEnterHandler));
+            return AccessTools.DeclaredMethod(typeof(NodeBaseView), nameof(NodeBaseView.PointerEnterHandler));
         }
 
         [PatchPostfix]
-        public static void Postfix(Image ____toggleImage, Sprite ____closeSprite, bool ____categoryOpen)
+        public static void Postfix(NodeBaseView __instance)
         {
-            if (!____categoryOpen)
+            if (__instance is not CategoryView category || category._categoryOpen)
             {
-                ____toggleImage.sprite = ____closeSprite;
+                return;
             }
+
+            category._toggleImage.sprite = category._closeSprite;
         }
     }
 
@@ -57,11 +62,11 @@ public static class FixFleaPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Image ____toggleImage, Sprite ____openSprite, bool ____categoryOpen)
+        public static void Postfix(CategoryView __instance)
         {
-            if (____categoryOpen)
+            if (__instance._categoryOpen)
             {
-                ____toggleImage.sprite = ____openSprite;
+                __instance._toggleImage.sprite = __instance._openSprite;
             }
         }
     }
@@ -74,7 +79,7 @@ public static class FixFleaPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(OfferView __instance, GameObject ____expirationTimePanel)
+        public static void Postfix(OfferView __instance)
         {
             // Intercept clicks on the actions area
             var blocker = __instance.transform.Find("Actions").gameObject.GetOrAddComponent<Button>();
@@ -85,7 +90,7 @@ public static class FixFleaPatches
             minimizeButton.onClick.AddListener(() => __instance.OnPointerClick(null));
 
             // Stop expiration clock from dancing around
-            var timeLeft = ____expirationTimePanel.transform.Find("TimeLeft").GetComponent<HorizontalLayoutGroup>();
+            var timeLeft = __instance._expirationTimePanel.transform.Find("TimeLeft").GetComponent<HorizontalLayoutGroup>();
             timeLeft.childControlWidth = false;
         }
     }
@@ -98,9 +103,9 @@ public static class FixFleaPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Task __result)
+        public static void Postfix(Il2CppSystem.Threading.Tasks.Task __result)
         {
-            SearchFilterTask = __result;
+            SearchFilterTask = __result.AsManaged();
         }
     }
 
@@ -159,11 +164,38 @@ public static class FixFleaPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(BrowseCategoriesPanel), nameof(BrowseCategoriesPanel.Awake));
+            return AccessTools.Method(typeof(BrowseCategoriesPanel), nameof(BrowseCategoriesPanel.Show));
         }
 
         [PatchPostfix]
         public static void Postfix(BrowseCategoriesPanel __instance)
+        {
+            __instance.SearchInputField.GetOrAddComponent<SearchKeyListener>();
+        }
+    }
+
+    public class SearchKeyRagfairPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(RagfairCategoriesPanel), nameof(RagfairCategoriesPanel.Show), [
+                typeof(string),
+                typeof(RagFair),
+                typeof(Handbook),
+                typeof(HandbookNodes),
+                typeof(HandbookNodes),
+                typeof(HandbookNodes),
+                typeof(SimpleContextMenu),
+                typeof(EViewListType),
+                typeof(EWindowType),
+                typeof(Il2CppSystem.Action<NodeBaseView, string>),
+                typeof(Il2CppSystem.Action<NodeBaseView, string>),
+                typeof(Il2CppSystem.Action<string>)
+            ]);
+        }
+
+        [PatchPostfix]
+        public static void Postfix(RagfairCategoriesPanel __instance)
         {
             __instance.SearchInputField.GetOrAddComponent<SearchKeyListener>();
         }
@@ -175,13 +207,21 @@ public static class FixFleaPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(HandbookCategoriesPanel), nameof(HandbookCategoriesPanel.Awake));
+            return AccessTools.Method(typeof(HandbookCategoriesPanel), nameof(HandbookCategoriesPanel.Show), [
+                typeof(RagFair),
+                typeof(Handbook),
+                typeof(HandbookNodes),
+                typeof(HandbookNodes),
+                typeof(ItemUiContext),
+                typeof(Il2CppSystem.Action<NodeBaseView, string>),
+                typeof(Profile)
+            ]);
         }
 
         [PatchPostfix]
-        public static void Postfix(TMP_InputField ___SearchInputField)
+        public static void Postfix(HandbookCategoriesPanel __instance)
         {
-            ___SearchInputField.GetOrAddComponent<SearchKeyListener>();
+            __instance.SearchInputField.GetOrAddComponent<SearchKeyListener>();
         }
     }
 
@@ -193,11 +233,11 @@ public static class FixFleaPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref float ____maxVisibleHeight)
+        public static void Postfix(DropDownBox __instance)
         {
-            if (____maxVisibleHeight == 120f)
+            if (__instance._maxVisibleHeight == 120f)
             {
-                ____maxVisibleHeight = 150f;
+                __instance._maxVisibleHeight = 150f;
             }
         }
     }

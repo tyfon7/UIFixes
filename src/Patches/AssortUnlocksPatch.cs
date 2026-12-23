@@ -1,14 +1,14 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading.Tasks;
 using EFT;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using Newtonsoft.Json;
-using SPT.Common.Http;
-using SPT.Reflection.Patching;
+using SPTushonka.Common.Http;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -23,7 +23,7 @@ public class AssortUnlocksPatch : ModulePatch
     }
 
     [PatchPostfix]
-    public static void Postfix(OfferView __instance, HoverTooltipArea ____hoverTooltipArea)
+    public static void Postfix(OfferView __instance)
     {
         if (!Settings.ShowRequiredQuest.Value)
         {
@@ -37,20 +37,28 @@ public class AssortUnlocksPatch : ModulePatch
             Task<string> response = RequestHandler.GetJsonAsync("/uifixes/assortUnlocks");
             response.ContinueWith(task =>
             {
-                string json = task.Result;
-                if (!String.IsNullOrEmpty(json))
+                try
                 {
-                    try
+                    if (task.IsFaulted)
                     {
-                        AssortUnlocks = JsonConvert.DeserializeObject<Dictionary<string, string>>(json);
+                        Logger.LogError(task.Exception);
+                        return;
                     }
-                    catch (Exception ex)
+
+                    string json = task.Result;
+                    if (!String.IsNullOrEmpty(json))
                     {
-                        Logger.LogError(ex);
+                        AssortUnlocks = ParseUnlocks(json);
                     }
                 }
-
-                Loading = false;
+                catch (Exception ex)
+                {
+                    Logger.LogError(ex);
+                }
+                finally
+                {
+                    Loading = false;
+                }
             });
         }
 
@@ -58,8 +66,34 @@ public class AssortUnlocksPatch : ModulePatch
         {
             if (AssortUnlocks != null && AssortUnlocks.TryGetValue(__instance.Offer.Item.Id, out string questName))
             {
-                ____hoverTooltipArea.SetMessageText(____hoverTooltipArea.Message + " (" + questName.Localized() + ")", true);
+                __instance._hoverTooltipArea.SetMessageText(__instance._hoverTooltipArea.Message + " (" + questName.Localized() + ")", true);
             }
         }
+    }
+
+    // Parse with managed System.Text.Json. The game's IL2CPP Newtonsoft types cannot be touched from the thread pool.
+    private static Dictionary<string, string> ParseUnlocks(string json)
+    {
+        var unlocks = new Dictionary<string, string>();
+        using JsonDocument document = JsonDocument.Parse(json);
+        JsonElement root = document.RootElement;
+        if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("data", out JsonElement data) && data.ValueKind == JsonValueKind.Object)
+        {
+            root = data;
+        }
+
+        if (root.ValueKind != JsonValueKind.Object)
+        {
+            return unlocks;
+        }
+
+        foreach (JsonProperty property in root.EnumerateObject())
+        {
+            unlocks[property.Name] = property.Value.ValueKind == JsonValueKind.String
+                ? property.Value.GetString()
+                : property.Value.ToString();
+        }
+
+        return unlocks;
     }
 }

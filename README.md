@@ -1,6 +1,10 @@
 # UI Fixes
 
-Quality of life improvements and fixes for SPT
+Quality of life improvements and fixes for SPT 5.0
+
+This build targets SPT 5.0 / EFT 1.3.5.1 on Unity 6 IL2CPP with BepInEx 6. Client files go in `BepInEx/plugins/UIFixes`. The server mod goes in `SPT_Runtime/user/mods/Tyfon.UIFixes.Server`.
+
+See [CHANGELOG.md](CHANGELOG.md) for the 7.0.0 port notes.
 
 _Tarkov is full of annoyances, but we can fix them! Sometimes._
 

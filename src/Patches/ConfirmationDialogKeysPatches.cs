@@ -2,7 +2,7 @@
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +12,7 @@ public static class ConfirmDialogKeysPatches
 {
     public static void Enable()
     {
-        new DialogWindowPatch().Enable();
+        new DialogWindowShowPatch().Enable();
         new ItemUiContextWindowPatch().Enable();
         new ErrorScreenPatch().Enable();
         new AddOfferPatch().Enable();
@@ -23,35 +23,43 @@ public static class ConfirmDialogKeysPatches
         new ClickOutErrorScreenPatch().Enable();
     }
 
-    // Close dialogs with enter/space
-    // Note that this patch generates a warning from harmony, but it appears to be ok. Not sure how else to do this.
-    public class DialogWindowPatch : ModulePatch
+    // DialogWindow.Update is inlined into a Unity invoke thunk, so listen from a component attached on Show
+    public class DialogWindowShowPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(R.DialogWindow.Type, "Update");
+            return AccessTools.Method(typeof(DialogWindow<DialogWindowContext>), nameof(DialogWindow<DialogWindowContext>.Show), [typeof(string), typeof(bool), typeof(bool)]);
         }
 
         [PatchPostfix]
-        public static void Postfix(object __instance, bool ____availableToAccept)
+        public static void Postfix(DialogWindow<DialogWindowContext> __instance)
         {
-            var instance = new R.DialogWindow(__instance);
-
-            // Special case for StashSearchWindow
             if (__instance is StashSearchWindow)
             {
                 return;
             }
 
-            if (!____availableToAccept)
+            __instance.GetOrAddComponent<DialogWindowKeyListener>();
+        }
+    }
+
+    public class DialogWindowKeyListener : MonoBehaviour
+    {
+        public DialogWindowKeyListener(System.IntPtr pointer) : base(pointer)
+        {
+        }
+
+        public void Update()
+        {
+            var window = GetComponent<DialogWindow<DialogWindowContext>>();
+            if (window == null || window is StashSearchWindow || !window._availableToAccept)
             {
                 return;
             }
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
             {
-                instance.Accept();
-                return;
+                window.Accept();
             }
         }
     }
@@ -65,13 +73,13 @@ public static class ConfirmDialogKeysPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemUiContext __instance, SplitDialog ____splitDialog)
+        public static void Postfix(ItemUiContext __instance)
         {
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
             {
-                if (____splitDialog != null && ____splitDialog.gameObject.activeSelf)
+                if (__instance._splitDialog != null && __instance._splitDialog.gameObject.activeSelf)
                 {
-                    ____splitDialog.Accept();
+                    __instance._splitDialog.Accept();
                     return;
                 }
 
@@ -84,20 +92,41 @@ public static class ConfirmDialogKeysPatches
         }
     }
 
+    // ErrorScreen.Show has several parameters. The parameterless Show belongs to Window<T> and is not implemented here.
+    private static MethodBase ErrorScreenShow()
+    {
+        return AccessTools.DeclaredMethod(typeof(ErrorScreen), nameof(ErrorScreen.Show), [
+            typeof(string), typeof(string), typeof(float), typeof(ErrorScreen.EButtonType), typeof(bool)
+        ]);
+    }
+
     // Close dialogs with enter/space
     public class ErrorScreenPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ErrorScreen), nameof(ErrorScreen.Update));
+            return ErrorScreenShow();
         }
 
         [PatchPostfix]
         public static void Postfix(ErrorScreen __instance)
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+            __instance.gameObject.GetOrAddComponent<ErrorScreenKeyListener>();
+        }
+    }
+
+    public class ErrorScreenKeyListener : MonoBehaviour
+    {
+        public ErrorScreenKeyListener(System.IntPtr pointer) : base(pointer)
+        {
+        }
+
+        public void Update()
+        {
+            var screen = GetComponent<ErrorScreen>();
+            if (screen != null && (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space)))
             {
-                __instance.CloseSilent();
+                screen.CloseSilent();
             }
         }
     }
@@ -111,9 +140,9 @@ public static class ConfirmDialogKeysPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(AddOfferWindow __instance, InteractableElement ____addOfferButton)
+        public static void Postfix(AddOfferWindow __instance)
         {
-            if (!____addOfferButton.isActiveAndEnabled || !____addOfferButton.Interactable)
+            if (!__instance._addOfferButton.isActiveAndEnabled || !__instance._addOfferButton.Interactable)
             {
                 return;
             }
@@ -130,13 +159,13 @@ public static class ConfirmDialogKeysPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(MessageWindow), nameof(MessageWindow.Show));
+            return AccessTools.DeclaredMethod(typeof(BaseMessageWindow), nameof(BaseMessageWindow.Show));
         }
 
         [PatchPostfix]
-        public static void Postfix(MessageWindow __instance)
+        public static void Postfix(BaseMessageWindow __instance)
         {
-            if (!Settings.ClickOutOfDialogs.Value)
+            if (!Settings.ClickOutOfDialogs.Value || __instance is not MessageWindow)
             {
                 return;
             }
@@ -149,7 +178,7 @@ public static class ConfirmDialogKeysPatches
             {
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(__instance.Close);
-                __instance.R().UI.AddDisposable(button.onClick.RemoveAllListeners);
+                __instance.R().UI.AddManagedDisposable(button.onClick.RemoveAllListeners);
             }
         }
     }
@@ -176,7 +205,7 @@ public static class ConfirmDialogKeysPatches
             {
                 button.transition = Selectable.Transition.None;
                 button.onClick.RemoveAllListeners(); // There's no disposable here so keeping the listener count down
-                button.onClick.AddListener(__instance.CG_Awake);
+                button.onClick.AddListener(__instance._Awake_b__11_0);
             }
         }
     }
@@ -204,7 +233,7 @@ public static class ConfirmDialogKeysPatches
             {
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(__instance.Close);
-                __instance.R().UI.AddDisposable(button.onClick.RemoveAllListeners);
+                __instance.R().UI.AddManagedDisposable(button.onClick.RemoveAllListeners);
             }
         }
     }
@@ -214,7 +243,7 @@ public static class ConfirmDialogKeysPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(ErrorScreen), nameof(ErrorScreen.Show));
+            return ErrorScreenShow();
         }
 
         [PatchPostfix]
@@ -232,7 +261,7 @@ public static class ConfirmDialogKeysPatches
             {
                 button.transition = Selectable.Transition.None;
                 button.onClick.AddListener(__instance.CloseSilent);
-                __instance.R().UI.AddDisposable(button.onClick.RemoveAllListeners);
+                __instance.R().UI.AddManagedDisposable(button.onClick.RemoveAllListeners);
             }
         }
     }

@@ -6,7 +6,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Builds;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -30,7 +30,7 @@ public static class MagPresetsPatches
         // in equipment if stash + sorting table are not present. 
         // Can't just add equipment because that includes equipped slots and it likes to pull the chambered bullet out of equipped guns
         [PatchPostfix]
-        public static void Postfix(Inventory inventory, List<CompoundItem> __result)
+        public static void Postfix(Inventory inventory, Il2CppSystem.Collections.Generic.List<CompoundItem> __result)
         {
             if (!__result.Contains(inventory.Equipment))
             {
@@ -85,12 +85,8 @@ public static class MagPresetsPatches
     // Disable the save button until you give the preset a name
     public class RequirePresetNamePatch : ModulePatch
     {
-        private static FieldInfo ButtonErrorField;
-
         protected override MethodBase GetTargetMethod()
         {
-            ButtonErrorField = AccessTools.Field(typeof(DefaultUiButtonNewStyle), "_tooltip");
-
             return AccessTools.Method(typeof(MagPresetsWindow), nameof(MagPresetsWindow.UpdateButtonsState));
         }
 
@@ -100,7 +96,7 @@ public static class MagPresetsPatches
             string name = __instance._presetEditor.PresetName;
             if (string.IsNullOrEmpty(name))
             {
-                string tooltip = (string)ButtonErrorField.GetValue(__instance._saveButton);
+                string tooltip = __instance._saveButton._tooltip;
                 string nameRequiredError = "<color=red>" + "MagPreset/SetNameWindowPlaceholder".Localized() + "</color>";
                 int index = tooltip.IndexOf("MagPreset/Tooltip/HasNoChanges".Localized());
                 if (index >= 0)

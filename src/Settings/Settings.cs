@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -198,7 +198,7 @@ internal partial class Settings
     {
         var configEntries = AllConfigs;
 
-        ConfigManager = Chainloader.PluginInfos["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
+        ConfigManager = IL2CPPChainloader.Instance.Plugins["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
 
         // Interface
         configEntries.Add(KeepMessagesOpen = config.Bind(

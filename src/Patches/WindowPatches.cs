@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections;
+using System.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,8 +8,10 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using Il2CppInterop.Runtime.InteropTypes;
+using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
+using SPTushonka.Reflection.Utils;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -20,7 +23,11 @@ public static class WindowPatches
     {
         new WindowOpenPatch(nameof(ItemUiContext.Inspect)).Enable();
         new WindowOpenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
-        new WindowClosePatch().Enable();
+        new WindowCloseNotifyPatch(typeof(GridWindow)).Enable();
+        new WindowCloseNotifyPatch(typeof(InfoWindow)).Enable();
+        new WindowCloseNotifyPatch(typeof(RepairWindow)).Enable();
+        new WindowCloseNotifyPatch(typeof(EditTagWindow)).Enable();
+        new WindowCloseNotifyPatch(typeof(EFT.UI.Insurance.InsuranceWindow)).Enable();
 
         new InventoryShowPatch().Enable();
         new InventoryClosePatch().Enable();
@@ -44,26 +51,31 @@ public static class WindowPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(List<ItemUiContext.WindowData> ____windows)
+        public static void Postfix(ItemUiContext __instance)
         {
-            if (____windows.LastOrDefault() is ItemUiContext.WindowData windowData)
+            if (__instance._windows.LastOrDefault() is ItemUiContext.WindowData windowData)
             {
                 WindowManager.Instance.OnOpen(windowData);
             }
         }
     }
 
-    public class WindowClosePatch : ModulePatch
+    // CloseAsync is inlined, so notify from each window Close that still has its own body
+    public class WindowCloseNotifyPatch(Type windowType) : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(Window<>).MakeGenericType([typeof(WindowContext)]), nameof(Window<>.CloseAsync));
+            return AccessTools.DeclaredMethod(windowType, nameof(Window<WindowContext>.Close));
         }
 
         [PatchPostfix]
-        public static void Postfix(Window<WindowContext> __instance)
+        public static void Postfix(Il2CppObjectBase __instance)
         {
-            WindowManager.Instance.OnClose(__instance);
+            UIInputNode window = __instance.TryCast<UIInputNode>();
+            if (window != null)
+            {
+                WindowManager.Instance.OnClose(window);
+            }
         }
     }
 
@@ -71,12 +83,22 @@ public static class WindowPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.ShowWithTab));
+            return AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.Show), [
+                typeof(EFT.HealthSystem.IHealthController),
+                typeof(InventoryController),
+                typeof(EFT.Quests.QuestController),
+                typeof(EFT.Achievements.AchievementsController),
+                typeof(EFT.Prestige.PrestigeController),
+                typeof(CompoundItem),
+                typeof(EInventoryTab),
+                typeof(EFT.IEftSession),
+                typeof(ItemContext),
+                typeof(bool)
+            ]);
         }
 
-        // The actual work of showing the inventory is in a coroutine that runs ShowWithTab, so wrap it and run after
         [PatchPostfix]
-        public static void Postfix(ref IEnumerator __result, ItemContext ____itemContext)
+        public static async void Postfix(InventoryScreen __instance)
         {
             // Only restore windows out of raid
             if (Plugin.InRaid())
@@ -85,17 +107,9 @@ public static class WindowPatches
                 return;
             }
 
-            __result = PostfixEnumerator(__result, ____itemContext);
-        }
-
-        private static IEnumerator PostfixEnumerator(IEnumerator enumerator, ItemContext itemContext)
-        {
-            while (enumerator.MoveNext())
-            {
-                yield return enumerator.Current;
-            }
-
-            WindowManager.Instance.RestoreWindows(itemContext);
+            await Task.Yield();
+            await Task.Yield();
+            WindowManager.Instance.RestoreWindows(__instance._itemContext);
         }
     }
 

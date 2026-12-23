@@ -7,7 +7,8 @@ using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,12 +21,11 @@ public static class BarterOfferPatches
     {
         new IconsPatch().Enable();
         new ItemViewScalePatch().Enable();
-        new ItemUpdateInfoPatch().Enable();
+        new ItemViewShowPatch().Enable();
         new HideItemViewStatsPatch().Enable();
         new OverrideGridItemViewTooltipPatch().Enable();
 
         new NoPointerEnterPatch().Enable();
-        new NoPointerExitPatch().Enable();
         new NoPointerClickPatch().Enable();
 
         new RagfairScreenShowPatch().Enable();
@@ -40,15 +40,7 @@ public static class BarterOfferPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(
-            OfferItemPriceBarter __instance,
-            IExchangeRequirement requirement,
-            InventoryController inventoryController,
-            ItemUiContext itemUiContext,
-            bool expanded,
-            GameObject ____barterIcon,
-            TextMeshProUGUI ____requirementName,
-            GameObject ____separator)
+        public static void Postfix(OfferItemPriceBarter __instance, IExchangeRequirement requirement, InventoryController inventoryController, ItemUiContext itemUiContext, bool expanded)
         {
             if (!Settings.ShowBarterIcons.Value)
             {
@@ -68,7 +60,7 @@ public static class BarterOfferPatches
                 layoutGroup.spacing = 1f;
             }
 
-            Vector2 smallSizeDelta = ____barterIcon.RectTransform().sizeDelta;
+            Vector2 smallSizeDelta = __instance._barterIcon.RectTransform().sizeDelta;
 
             RagfairOfferItemView itemView = ItemViewFactory.CreateFromPool<RagfairOfferItemView>("ragfair_offer_layout");
             itemView.transform.SetParent(__instance.transform, false);
@@ -125,17 +117,19 @@ public static class BarterOfferPatches
             ItemViewManager itemViewManager = __instance.GetOrAddComponent<ItemViewManager>();
             itemViewManager.Init(itemView);
 
-            ____barterIcon.SetActive(false);
-            ____separator?.SetActive(false);
+            __instance._barterIcon.SetActive(false);
+            __instance._separator?.SetActive(false);
 
             if (expanded)
             {
-                ____requirementName.transform.parent.gameObject.SetActive(false); // The name and the ? icon
+                __instance._requirementName.transform.parent.gameObject.SetActive(false); // The name and the ? icon
             }
             else
             {
-                ____requirementName.gameObject.SetActive(false);
+                __instance._requirementName.gameObject.SetActive(false);
             }
+
+            ApplyOfferItemViewInfo(itemView);
         }
 
         private static int GetOwnedCount(IExchangeRequirement requirement)
@@ -169,58 +163,69 @@ public static class BarterOfferPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(RagfairOfferItemView __instance, Image ___MainImage)
+        public static void Postfix(RagfairOfferItemView __instance)
         {
             Vector2? sizeOverride = __instance.GetSizeOverride();
             if (sizeOverride.HasValue)
             {
-                Vector2 sizeDelta = ___MainImage.rectTransform.sizeDelta;
+                Vector2 sizeDelta = __instance.MainImage.rectTransform.sizeDelta;
                 float x = sizeDelta.x;
                 float y = sizeDelta.y;
 
                 // Calculate scale and multiply to preserve aspect ratio
                 float scale = Mathf.Min((float)sizeOverride.Value.x / x, (float)sizeOverride.Value.y / y);
-                ___MainImage.rectTransform.sizeDelta = new Vector2(x * scale, y * scale);
+                __instance.MainImage.rectTransform.sizeDelta = new Vector2(x * scale, y * scale);
             }
         }
     }
 
-    public class ItemUpdateInfoPatch : ModulePatch
+    // UpdateInfo shares a native body with AssembleBuildItemView, so apply barter caption/count after Show
+    public class ItemViewShowPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(RagfairOfferItemView), nameof(RagfairOfferItemView.UpdateInfo));
+            return AccessTools.DeclaredMethod(typeof(RagfairOfferItemView), nameof(RagfairOfferItemView.Show));
         }
 
         [PatchPostfix]
         public static void Postfix(RagfairOfferItemView __instance)
         {
-            if (__instance.GetShowCaption())
-            {
-                __instance.Caption.gameObject.SetActive(true);
-            }
+            ApplyOfferItemViewInfo(__instance);
+        }
+    }
 
-            string inscription = __instance.GetInscription();
-            if (!string.IsNullOrEmpty(inscription))
-            {
-                __instance.ItemInscription.text = inscription;
-                __instance.ItemInscription.gameObject.SetActive(true);
-            }
+    private static void ApplyOfferItemViewInfo(RagfairOfferItemView itemView)
+    {
+        if (itemView == null)
+        {
+            return;
+        }
 
-            string value = __instance.GetCount();
-            if (!string.IsNullOrEmpty(value))
-            {
-                __instance.ItemValue.text = value;
-                __instance.CurrentItemValue = value; // There is an insane circular rat's nest of code that requires this to be set too
-                __instance.ItemValue.fontSize = 16f;
-                __instance.ItemValue.alignment = TextAlignmentOptions.Left;
+        if (itemView.GetShowCaption())
+        {
+            itemView.Caption.gameObject.SetActive(true);
+        }
 
-                RectTransform rectTransform = __instance.ItemValue.RectTransform();
-                rectTransform.pivot = new Vector2(0f, 0.5f);
-                rectTransform.anchorMin = rectTransform.anchorMax = new Vector2(1f, 0.5f);
-                rectTransform.anchoredPosition = new Vector2(5f, 0f);
-                __instance.ItemValue.gameObject.SetActive(true);
-            }
+        string inscription = itemView.GetInscription();
+        if (!string.IsNullOrEmpty(inscription))
+        {
+            itemView.ItemInscription.text = inscription;
+            itemView.ItemInscription.gameObject.SetActive(true);
+        }
+
+        string value = itemView.GetCount();
+        if (!string.IsNullOrEmpty(value))
+        {
+            itemView.ItemValue.text = value;
+            itemView.CurrentItemValue = value; // There is an insane circular rat's nest of code that requires this to be set too
+            itemView.ItemValue.fontSize = 16f;
+            itemView.ItemValue.alignment = TextAlignmentOptions.Left;
+
+            RectTransform rectTransform = itemView.ItemValue.RectTransform();
+            rectTransform.pivot = new Vector2(0f, 0.5f);
+            rectTransform.anchorMin = rectTransform.anchorMax = new Vector2(1f, 0.5f);
+            rectTransform.anchoredPosition = new Vector2(5f, 0f);
+            itemView.ItemValue.gameObject.SetActive(true);
         }
     }
 
@@ -232,7 +237,7 @@ public static class BarterOfferPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(GridItemView __instance, ItemUiContext ___ItemUiContext)
+        public static bool Prefix(GridItemView __instance)
         {
             if (__instance is not RagfairOfferItemView ragfairOfferItemView)
             {
@@ -242,7 +247,7 @@ public static class BarterOfferPatches
             string tooltip = ragfairOfferItemView.GetTooltip();
             if (!string.IsNullOrEmpty(tooltip))
             {
-                ___ItemUiContext.Tooltip.Show(tooltip, null, 0.5f);
+                __instance.ItemUiContext.Tooltip.Show(tooltip, null, 0.5f);
                 return false;
             }
 
@@ -258,17 +263,17 @@ public static class BarterOfferPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ItemViewStats __instance, Image ____modIcon, Image ____modTypeIcon, Image ____specialIcon, Image ____armorClassIcon)
+        public static bool Prefix(ItemViewStats __instance)
         {
             if (!__instance.GetHideMods())
             {
                 return true;
             }
 
-            ____modIcon.gameObject.SetActive(false);
-            ____modTypeIcon.gameObject.SetActive(false);
-            ____specialIcon.gameObject.SetActive(false);
-            ____armorClassIcon?.gameObject.SetActive(false);
+            __instance._modIcon.gameObject.SetActive(false);
+            __instance._modTypeIcon.gameObject.SetActive(false);
+            __instance._specialIcon.gameObject.SetActive(false);
+            __instance._armorClassIcon?.gameObject.SetActive(false);
 
             return false;
         }
@@ -282,21 +287,7 @@ public static class BarterOfferPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix()
-        {
-            return !Settings.ShowBarterIcons.Value;
-        }
-    }
-
-    public class NoPointerExitPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(OfferItemPriceBarter), nameof(OfferItemPriceBarter.OnPointerExit));
-        }
-
-        [PatchPrefix]
-        public static bool Prefix()
+        public static bool Prefix(OfferItemPriceBarter __instance)
         {
             return !Settings.ShowBarterIcons.Value;
         }
@@ -310,7 +301,7 @@ public static class BarterOfferPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix()
+        public static bool Prefix(OfferItemPriceBarter __instance)
         {
             return !Settings.ShowBarterIcons.Value;
         }
@@ -338,14 +329,17 @@ public static class BarterOfferPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref InventoryController ____inventoryController)
+        public static void Postfix(RagfairScreen __instance)
         {
-            ItemCacheHelper.UpdateAllItemsCache(____inventoryController);
+            ItemCacheHelper.UpdateAllItemsCache(__instance._inventoryController);
         }
     }
 
     public class ItemViewManager : MonoBehaviour
     {
+        public ItemViewManager(System.IntPtr pointer) : base(pointer)
+        {
+        }
         RagfairOfferItemView _itemView;
 
         public void Init(RagfairOfferItemView itemView)

@@ -10,9 +10,14 @@ public static class ItemCacheHelper
     public static void UpdateAllItemsCache(InventoryController inventoryController)
     {
         AllItemsCache.Clear();
-        inventoryController.Inventory.Stash.GetAllAssembledItemsNonAlloc(AllItemsCache);
-        inventoryController.Inventory.QuestStashItems.GetAllAssembledItemsNonAlloc(AllItemsCache);
-        inventoryController.Inventory.QuestRaidItems.GetAllAssembledItemsNonAlloc(AllItemsCache);
+        var assembled = new Il2CppSystem.Collections.Generic.List<Item>();
+        inventoryController.Inventory.Stash.GetAllAssembledItemsNonAlloc(assembled);
+        inventoryController.Inventory.QuestStashItems.GetAllAssembledItemsNonAlloc(assembled);
+        inventoryController.Inventory.QuestRaidItems.GetAllAssembledItemsNonAlloc(assembled);
+        foreach (var item in assembled)
+        {
+            AllItemsCache.Add(item);
+        }
     }
 
     public static List<Item> GetAllItemsCache()
