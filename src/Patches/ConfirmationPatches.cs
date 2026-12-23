@@ -14,29 +14,38 @@ public static class ConfirmationPatches
     private static bool MoveForward;
     private static bool InstantSavePreset = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new TransferConfirmPatch().Enable();
+        ModulePatch[] patches = [
+            new TransferConfirmPatch(),
+            
+            // Two patches are required for the edit preset screen - one to grab the value of moveForward from CloseScreenInterruption(), and one to use it.
+            // This is because BSG didn't think to pass the argument
+            new DetectWeaponPresetCloseTypePatch(),
+            new ConfirmDiscardWeaponPresetChangesPatch(),
 
-        // Two patches are required for the edit preset screen - one to grab the value of moveForward from CloseScreenInterruption(), and one to use it.
-        // This is because BSG didn't think to pass the argument
-        new DetectWeaponPresetCloseTypePatch().Enable();
-        new ConfirmDiscardWeaponPresetChangesPatch().Enable();
+            // The save button should just save, not prompt to rename
+            new SavePresetPatch(),
+            new InstantSavePresetPatch(),
+        ];
 
-        // The save button should just save, not prompt to rename
-        new SavePresetPatch().Enable();
-        new InstantSavePresetPatch().Enable();
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class TransferConfirmPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(TransferItemsScreen), nameof(TransferItemsScreen.TryCloseScreen));
+            return AccessTools.Method(typeof(TransferItemsScreen.TransferItemsScreenController), nameof(TransferItemsScreen.TransferItemsScreenController.CloseScreenInterruption));
         }
 
         [PatchPrefix]
-        public static bool Prefix(TransferItemsScreen __instance, ref Il2CppTasks.Task<bool> __result)
+        public static bool Prefix(TransferItemsScreen.TransferItemsScreenController __instance, ref Il2CppTasks.Task<bool> __result)
         {
             if (Settings.ShowTransferConfirmations.Value == TransferConfirmationOption.Always)
             {
@@ -44,7 +53,7 @@ public static class ConfirmationPatches
             }
 
             // This cleans up any open windows that need to close. Pass directly as result.
-            __result = __instance._stashPanel.TryClose();
+            __result = __instance.Screen._stashPanel.TryClose();
 
             return false;
         }

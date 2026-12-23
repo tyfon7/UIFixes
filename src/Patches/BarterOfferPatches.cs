@@ -16,7 +16,7 @@ namespace UIFixes;
 
 public static class BarterOfferPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new IconsPatch().Enable();
         new ItemViewScalePatch().Enable();

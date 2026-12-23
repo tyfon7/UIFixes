@@ -11,7 +11,7 @@ public static class AddOfferRememberAutoselectPatches
 {
     private static readonly string PlayerPrefKey = "UIFixes.AddOffer.AutoselectSimilar";
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new RememberAutoselectPatch().Enable();
         new RestoreAutoselectPatch().Enable();

@@ -30,6 +30,8 @@ public class DrawMultiSelect : MonoBehaviour
 
     private readonly List<Il2CppSystem.Type> _blockedTypes = [];
 
+    public DrawMultiSelect(IntPtr pointer) : base(pointer) { }
+
     public void Block<T>()
     {
         _blockedTypes.Add(Il2CppType.Of<T>());

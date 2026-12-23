@@ -13,7 +13,7 @@ namespace UIFixes;
 
 public class LoadAmmoInRaidPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new EnableContextMenuPatch().Enable();
         new SlowLoadingPatch().Enable();

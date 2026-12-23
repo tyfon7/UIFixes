@@ -13,7 +13,7 @@ namespace UIFixes;
 
 public static class UnloadAmmoPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new TradingPlayerPatch().Enable();
         new TransferPlayerPatch().Enable();

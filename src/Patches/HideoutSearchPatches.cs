@@ -20,16 +20,25 @@ public static class HideoutSearchPatches
 
     private static readonly Action ClearLastScrollPosition = () => LastAbsoluteDownScrollPosition = -1f;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new LazyLoadPatch().Enable();
-        new RestoreHideoutSearchPatch().Enable();
-        new SaveHideoutSearchPatch().Enable();
-        new CloseHideoutSearchPatch().Enable();
-        new FastHideoutSearchPatch().Enable();
-        new FixHideoutSearchAgainPatch().Enable();
-        new CancelScrollOnMouseWheelPatch().Enable();
-        new BlockHideoutEnterPatch().Enable();
+        ModulePatch[] patches = [
+            new LazyLoadPatch(),
+            new RestoreHideoutSearchPatch(),
+            new SaveHideoutSearchPatch(),
+            new CloseHideoutSearchPatch(),
+            new FastHideoutSearchPatch(),
+            new FixHideoutSearchAgainPatch(),
+            new CancelScrollOnMouseWheelPatch(),
+            new BlockHideoutEnterPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Deactivate ProduceViews as they lazy load if they don't match the search
@@ -37,11 +46,11 @@ public static class HideoutSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass15_0), nameof(ProductionPanel.__c__DisplayClass17_0._ShowProduceView_b__2));
+            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass17_0), nameof(ProductionPanel.__c__DisplayClass17_0._ShowProduceView_b__2));
         }
 
         [PatchPostfix]
-        public static void Postfix(ProductionPanel.__c__DisplayClass15_0 __instance, ProductionScheme scheme, ProduceView view)
+        public static void Postfix(ProductionPanel.__c__DisplayClass17_0 __instance, ProductionScheme scheme, ProduceView view)
         {
             ValidationInputField searchField = __instance.__4__this._searchInputField;
             if (searchField.text.Length > 0 && scheme.endProduct.LocalizedName().IndexOf(searchField.text, StringComparison.InvariantCultureIgnoreCase) < 0)

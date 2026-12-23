@@ -8,7 +8,7 @@ namespace UIFixes;
 
 public static class TradingHighlightPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new RequisiteChangePatch().Enable();
         new ClosePatch().Enable();

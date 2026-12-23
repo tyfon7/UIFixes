@@ -13,10 +13,10 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SPTarkov.Common" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.DI" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Reflection" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
+    <PackageReference Include="SPTushonka.Common" Version="5.0.0.*" />
+    <PackageReference Include="SPTushonka.DI" Version="5.0.0.*" />
+    <PackageReference Include="SPTushonka.Reflection" Version="5.0.0.*" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0.*" />
   </ItemGroup>
 
 </Project>

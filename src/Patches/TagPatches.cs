@@ -18,7 +18,7 @@ namespace UIFixes;
 
 public static class TagPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new OnEnterPatch().Enable();
         new TagsOverCaptionsPatch().Enable();

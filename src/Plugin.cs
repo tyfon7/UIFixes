@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using BepInEx;
@@ -6,6 +7,7 @@ using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
 using SPTushonka.Reflection.Il2Cpp;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine.EventSystems;
 
@@ -20,6 +22,8 @@ public class Plugin : BasePlugin
 {
     public static Plugin Instance { get; private set; }
 
+    public List<ModulePatch> Patches = [];
+
     public override void Load()
     {
         Instance = this;
@@ -32,109 +36,123 @@ public class Plugin : BasePlugin
 
         Settings.Init(Config);
 
-        //R.Init();
-
         // if (FikaPresent())
         // {
         //     Fika.Sync.Init();
         // }
 
-        AddOfferClickablePricesPatches.Enable();
-        AFKPatches.Enable();
-        ConfirmationPatches.Enable();
-        ConfirmDialogKeysPatches.Enable();
-        CursorPatches.Enable();
-        FocusFleaOfferNumberPatches.Enable();
-        HideoutCameraPatches.Enable();
-        HideoutSearchPatches.Enable();
-        InspectWindowStatsPatches.Enable();
-        ScrollPatches.Enable();
-        SwapPatches.Enable();
+        Patches.AddRange(AddOfferClickablePricesPatches.Enable());
+        Patches.AddRange(AFKPatches.Enable());
+        Patches.AddRange(ConfirmationPatches.Enable());
+        Patches.AddRange(ConfirmDialogKeysPatches.Enable());
+        Patches.AddRange(CursorPatches.Enable());
+        Patches.AddRange(FocusFleaOfferNumberPatches.Enable());
+        Patches.AddRange(HideoutCameraPatches.Enable());
+        Patches.AddRange(HideoutSearchPatches.Enable());
+        Patches.AddRange(InspectWindowStatsPatches.Enable());
+        Patches.AddRange(ScrollPatches.Enable());
+        Patches.AddRange(SwapPatches.Enable());
+        Patches.AddRange(FixGridPatches.Enable());
 
-        MultiSelectPatches.Enable();
-        NetworkTransactionWatcher.Enable();
-        new FixGridPrepareItemsPatch().Enable();
+        // MultiSelectPatches.Enable(); // TODO: Has issues
+        // NetworkTransactionWatcher.Enable(); // TODO: Hopefully I don't need this
+
+        // MailPatches.Enable(); // TODO: Replace transpile patches with something
+
+        Patches.AddRange(QuickAccessPanelPatches.Enable());
+
+        //Patches.AddRange(HideoutLevelPatches.Enable()); // TODO: What was this for?
+
+        Patches.AddRange(InspectWindowResizePatches.Enable());
+
+        // Patches.AddRange(StackFirItemsPatches.Enable()); // TODO: Remove? Money/ammo isn't FIR anymore
+        // Patches.AddRange(SyncScrollPositionPatches.Enable()); // Not working
+
+        Patches.AddRange(PlayerModelViewPatches.Enable());
+        Patches.AddRange(WeaponZoomPatches.Enable());
+        Patches.AddRange(WeaponPanPatches.Enable());
 
         /* Disabled for 5.0
 
-        MailPatches.Enable();
-        QuickAccessPanelPatches.Enable();
-        HideoutLevelPatches.Enable();
-        InspectWindowResizePatches.Enable();
-        StackFirItemsPatches.Enable();
-
-        SyncScrollPositionPatches.Enable();
-        PlayerModelViewPatches.Enable();
-        WeaponZoomPatches.Enable();
-        WeaponPanPatches.Enable();
-        WeaponPreviewPatches.Enable();
-        new MoveTaskbarPatch().Enable();
-        FixFleaPatches.Enable();
-        FleaPrevSearchPatches.Enable();
-        KeepOfferWindowOpenPatches.Enable();
-        new AssortUnlocksPatch().Enable(); // TODO: Implement server side
-        new AutofillQuestItemsPatch().Enable();
-        ContextMenuPatches.Enable();
-        TradingAutoSwitchPatches.Enable();
-        AddOfferRememberAutoselectPatches.Enable();
-        KeepMessagesOpenPatches.Enable();
-        TradeQuantityPatches.Enable();
-        RememberRepairerPatches.Enable();
-        new GridWindowButtonsPatch().Enable();
-        MagPresetsPatches.Enable();
-        WindowPatches.Enable();
-        ContextMenuShortcutPatches.Enable();
-        OpenSortingTablePatches.Enable();
-        LoadAmmoInRaidPatches.Enable();
-        LoadMultipleMagazinesPatches.Enable();
-        UnloadAmmoPatches.Enable();
-        FixTraderControllerPatches.Enable();
-        new PutToolsBackPatch().Enable();
-        RebindConsumablesPatches.Enable();
-        AimToggleHoldPatches.Enable();
-        ReorderGridsPatches.Enable();
-        GPCoinPatches.Enable();
-        FleaSlotSearchPatches.Enable();
-        FilterOutOfStockPatches.Enable();
-        SortPatches.Enable();
-        ReloadInPlacePatches.Enable();
-        BarterOfferPatches.Enable();
-        LimitDragPatches.Enable();
-        WeaponModdingPatches.Enable();
-        TagPatches.Enable();
-        TacticalBindsPatches.Enable();
-        new OperationQueuePatch().Enable();
-        SliderPatches.Enable();
-        DropdownPatches.Enable();
-        new FixPlayerInspectPatch().Enable();
-        QuestKeysPatches.Enable();
-        new ModifyUnsearchedContainerPatch().Enable();
-        RemoveAdsPatches.Enable();
-        BTRPaymentPatches.Enable();
-        TradingHighlightPatches.Enable();
-        TraderAvatarPatches.Enable();
-        FilterStockPresetsPatches.Enable();
-        WishlistPatches.Enable();
-        StashSearchPatches.Enable();
-        InternalMagPatches.Enable();
-        BarrelOnlyPatches.Enable();
-        RevolverPatches.Enable();
-        TextboxPatches.Enable();
-        VariableScopeFixPatches.Enable();
-        new TransferMergePatch().Enable();
-        GridHighlightPatches.Enable();
-        QueueInputPatches.Enable();
-        new CompassGogglesPatch().Enable();
-        new FixTraderFiltersPatch().Enable();
-        QuickMovePreviewPatches.Enable();
-        new RotateKeybindPatch().Enable();
-        new HideInviteUIPatch().Enable();
-        ServicesPatches.Enable();
+        Patches.AddRange(WeaponPreviewPatches.Enable());
+        Patches.AddRange(new MoveTaskbarPatch().Enable());
+        Patches.AddRange(FixFleaPatches.Enable());
+        Patches.AddRange(FleaPrevSearchPatches.Enable());
+        Patches.AddRange(KeepOfferWindowOpenPatches.Enable());
+        Patches.AddRange(new AssortUnlocksPatch().Enable(); // TODO: Implement server sid);
+        Patches.AddRange(new AutofillQuestItemsPatch().Enable());
+        Patches.AddRange(ContextMenuPatches.Enable());
+        Patches.AddRange(TradingAutoSwitchPatches.Enable());
+        Patches.AddRange(AddOfferRememberAutoselectPatches.Enable());
+        Patches.AddRange(KeepMessagesOpenPatches.Enable());
+        Patches.AddRange(TradeQuantityPatches.Enable());
+        Patches.AddRange(RememberRepairerPatches.Enable());
+        Patches.AddRange(new GridWindowButtonsPatch().Enable());
+        Patches.AddRange(MagPresetsPatches.Enable());
+        Patches.AddRange(WindowPatches.Enable());
+        Patches.AddRange(ContextMenuShortcutPatches.Enable());
+        Patches.AddRange(OpenSortingTablePatches.Enable());
+        Patches.AddRange(LoadAmmoInRaidPatches.Enable());
+        Patches.AddRange(LoadMultipleMagazinesPatches.Enable());
+        Patches.AddRange(UnloadAmmoPatches.Enable());
+        Patches.AddRange(FixTraderControllerPatches.Enable());
+        Patches.AddRange(new PutToolsBackPatch().Enable());
+        Patches.AddRange(RebindConsumablesPatches.Enable());
+        Patches.AddRange(AimToggleHoldPatches.Enable());
+        Patches.AddRange(ReorderGridsPatches.Enable());
+        Patches.AddRange(GPCoinPatches.Enable());
+        Patches.AddRange(FleaSlotSearchPatches.Enable());
+        Patches.AddRange(FilterOutOfStockPatches.Enable());
+        Patches.AddRange(SortPatches.Enable());
+        Patches.AddRange(ReloadInPlacePatches.Enable());
+        Patches.AddRange(BarterOfferPatches.Enable());
+        Patches.AddRange(LimitDragPatches.Enable());
+        Patches.AddRange(WeaponModdingPatches.Enable());
+        Patches.AddRange(TagPatches.Enable());
+        Patches.AddRange(TacticalBindsPatches.Enable());
+        Patches.AddRange(new OperationQueuePatch().Enable());
+        Patches.AddRange(SliderPatches.Enable());
+        Patches.AddRange(DropdownPatches.Enable());
+        Patches.AddRange(new FixPlayerInspectPatch().Enable());
+        Patches.AddRange(QuestKeysPatches.Enable());
+        Patches.AddRange(new ModifyUnsearchedContainerPatch().Enable());
+        Patches.AddRange(RemoveAdsPatches.Enable());
+        Patches.AddRange(BTRPaymentPatches.Enable());
+        Patches.AddRange(TradingHighlightPatches.Enable());
+        Patches.AddRange(TraderAvatarPatches.Enable());
+        Patches.AddRange(FilterStockPresetsPatches.Enable());
+        Patches.AddRange(WishlistPatches.Enable());
+        Patches.AddRange(StashSearchPatches.Enable());
+        Patches.AddRange(InternalMagPatches.Enable());
+        Patches.AddRange(BarrelOnlyPatches.Enable());
+        Patches.AddRange(RevolverPatches.Enable());
+        Patches.AddRange(TextboxPatches.Enable());
+        Patches.AddRange(VariableScopeFixPatches.Enable());
+        Patches.AddRange(new TransferMergePatch().Enable());
+        Patches.AddRange(GridHighlightPatches.Enable());
+        Patches.AddRange(QueueInputPatches.Enable());
+        Patches.AddRange(new CompassGogglesPatch().Enable());
+        Patches.AddRange(new FixTraderFiltersPatch().Enable());
+        Patches.AddRange(QuickMovePreviewPatches.Enable());
+        Patches.AddRange(new RotateKeybindPatch().Enable());
+        Patches.AddRange(new HideInviteUIPatch().Enable());
+        Patches.AddRange(ServicesPatches.Enable());
         */
 
         CheckForOldInterop();
     }
 
+    public override bool Unload()
+    {
+        foreach (var patch in Patches)
+        {
+            patch.Disable();
+        }
+
+        Patches.Clear();
+
+        return base.Unload();
+    }
     public static bool InRaid()
     {
         var instance = Singleton<AbstractGame>.Instance;

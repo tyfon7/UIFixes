@@ -17,7 +17,7 @@ public static class StashSearchPatches
 
     private static ToggleEFT SearchButton = null;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new FocusStashSearchPatch().Enable();
         new OpenSearchPatch().Enable();

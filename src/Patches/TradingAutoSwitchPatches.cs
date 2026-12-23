@@ -19,7 +19,7 @@ public static class TradingAutoSwitchPatches
     private static Tab BuyTab;
     private static Tab SellTab;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new GetBuySellTabsPatch().Enable();
         new SwitchOnClickPatch().Enable();

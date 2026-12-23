@@ -9,7 +9,7 @@ namespace UIFixes;
 
 public static class BTRPaymentPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new PaymentSlotsPatch().Enable();
     }

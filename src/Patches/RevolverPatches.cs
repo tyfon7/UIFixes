@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class RevolverPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new CylinderMagApplyPatch().Enable();
         new CylinderMagApplyWithoutRestrictionsPatch().Enable();

@@ -13,7 +13,7 @@ namespace UIFixes;
 
 public static class GPCoinPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new MoneyPanelPatch().Enable();
         new MoneyPanelTMPTextPatch().Enable();

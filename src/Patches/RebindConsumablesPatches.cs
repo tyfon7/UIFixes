@@ -15,7 +15,7 @@ public static class RebindConsumablesPatches
 {
     private static readonly EquipmentSlot[] Slots = [EquipmentSlot.Pockets, EquipmentSlot.TacticalVest, EquipmentSlot.Backpack, EquipmentSlot.SecuredContainer, EquipmentSlot.ArmBand];
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new RebindFoodMedsPatch().Enable();
         new RebindGrenadesPatch().Enable();

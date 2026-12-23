@@ -20,7 +20,7 @@ public static class FilterOutOfStockPatches
 
     private static GameObject OutOfStockPanel;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new CreateButtonPatch().Enable();
         new ShowButtonPatch().Enable();

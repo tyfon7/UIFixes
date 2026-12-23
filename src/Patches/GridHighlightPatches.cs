@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class GridHighlightPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new NoFitOutlinePatch().Enable();
         new HideNoFitOutlinePatch().Enable();

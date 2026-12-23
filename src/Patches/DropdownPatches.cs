@@ -18,7 +18,7 @@ public static class DropdownPatches
 {
     public static ModdingScreenSlotView OpenSlotView = null;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ModdingScreenListenOpenPatch().Enable();
         new ModdingScreenListenClosePatch().Enable();

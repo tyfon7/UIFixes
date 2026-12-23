@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class FleaSlotSearchPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new HandbookWorkaroundPatch().Enable();
         new LinkedSlotSearchPatch().Enable();

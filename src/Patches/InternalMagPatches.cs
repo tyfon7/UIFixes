@@ -15,7 +15,7 @@ public static class InternalMagPatches
 {
     public static bool InLoadAmmoByType = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new InternalReloadApplyItemPatch().Enable();
         new IsLoadAmmoByTypePatch().Enable();

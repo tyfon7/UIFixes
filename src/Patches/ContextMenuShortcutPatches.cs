@@ -15,7 +15,7 @@ public static class ContextMenuShortcutPatches
 {
     private static TMP_InputField LastSelectedInput = null;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ItemUiContextPatch().Enable();
 

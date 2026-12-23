@@ -28,7 +28,7 @@ public static class FleaPrevSearchPatches
     private static string DelayedHandbookId = string.Empty;
     private static float PossibleScrollPosition = -1f;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new RagfairScreenShowPatch().Enable();
         new OfferViewListCategoryPickedPatch().Enable();

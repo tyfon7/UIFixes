@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class BarrelOnlyPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new LoadBarrelPatch().Enable();
 

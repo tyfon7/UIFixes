@@ -9,7 +9,7 @@ namespace UIFixes;
 
 public static class QueueInputPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new AimPatch().Enable();
         new ReloadPatch().Enable();

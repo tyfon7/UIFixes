@@ -16,7 +16,7 @@ namespace UIFixes;
 
 public static class WindowPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new WindowOpenPatch(nameof(ItemUiContext.Inspect)).Enable();
         new WindowOpenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids

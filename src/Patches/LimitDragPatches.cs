@@ -12,7 +12,7 @@ namespace UIFixes;
 
 public static class LimitDragPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnDrag)).Enable();
         new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnBeginDrag)).Enable();

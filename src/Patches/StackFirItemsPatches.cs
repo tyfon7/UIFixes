@@ -8,7 +8,7 @@ namespace UIFixes;
 
 public static class StackFirItemsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ContainerStackPatch().Enable();
         new TopUpStackPatch().Enable();

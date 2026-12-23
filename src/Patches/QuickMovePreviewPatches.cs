@@ -9,7 +9,7 @@ namespace UIFixes;
 
 public static class QuickMovePreviewPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new InitPreviewPatch().Enable();
         new KillPreviewPatch().Enable();

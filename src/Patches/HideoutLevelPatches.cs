@@ -10,12 +10,21 @@ public static class HideoutLevelPatches
     private static string CurrentArea;
     private static ELevelType CurrentLevel = ELevelType.NotSet;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new SelectAreaPatch().Enable();
-        new ChangeLevelPatch().Enable();
-        new PickInitialLevelPatch().Enable();
-        new ClearLevelPatch().Enable();
+        ModulePatch[] patches = [
+            new SelectAreaPatch(),
+            new ChangeLevelPatch(),
+            new PickInitialLevelPatch(),
+            new ClearLevelPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class SelectAreaPatch : ModulePatch

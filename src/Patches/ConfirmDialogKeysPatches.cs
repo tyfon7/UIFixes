@@ -11,17 +11,26 @@ namespace UIFixes;
 
 public static class ConfirmDialogKeysPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new DialogWindowPatch().Enable();
-        new ItemUiContextWindowPatch().Enable();
-        new ErrorScreenPatch().Enable();
-        new AddOfferPatch().Enable();
+        ModulePatch[] patches = [
+            new DialogWindowPatch(),
+            new ItemUiContextWindowPatch(),
+            new ErrorScreenPatch(),
+            new AddOfferPatch(),
 
-        new ClickOutPatch().Enable();
-        new ClickOutSplitDialogPatch().Enable();
-        new ClickOutItemsListPatch().Enable();
-        new ClickOutErrorScreenPatch().Enable();
+            new ClickOutPatch(),
+            new ClickOutSplitDialogPatch(),
+            new ClickOutItemsListPatch(),
+            new ClickOutErrorScreenPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Close dialogs with enter/space
@@ -101,6 +110,8 @@ public static class ConfirmDialogKeysPatches
         {
             private ErrorScreen _errorScreen;
 
+            public CloseListener(IntPtr pointer) : base(pointer) { }
+
             public void Awake()
             {
                 _errorScreen = gameObject.GetComponent<ErrorScreen>();
@@ -149,29 +160,29 @@ public static class ConfirmDialogKeysPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(MessageWindow), nameof(MessageWindow.Show));
+            return AccessTools.DeclaredMethod(typeof(BaseMessageWindow), nameof(BaseMessageWindow.Show));
         }
 
         [PatchPostfix]
-        public static void Postfix(MessageWindow __instance)
+        public static void Postfix(BaseMessageWindow __instance)
         {
-            if (!Settings.ClickOutOfDialogs.Value)
+            if (!Settings.ClickOutOfDialogs.Value || __instance is not MessageWindow window)
             {
                 return;
             }
 
             // Note the space after firewall, because unity doesn't trim names and BSG is incompetent.
             // Also for some reason some MessageWindows have a Window child and some don't.
-            Transform firewall = __instance.transform.Find("Firewall ") ?? __instance.transform.Find("Window/Firewall ");
+            Transform firewall = window.transform.Find("Firewall ") ?? window.transform.Find("Window/Firewall ");
             Button button = firewall?.gameObject.GetOrAddComponent<Button>();
             if (button != null)
             {
                 button.transition = Selectable.Transition.None;
 
-                Action onClose = __instance.Close;
+                Action onClose = window.Close;
                 button.onClick.AddListener(onClose);
 
-                __instance.UI.AddOnDispose(() => button.onClick.RemoveListener(onClose));
+                window.UI.AddOnDispose(() => button.onClick.RemoveListener(onClose));
             }
         }
     }

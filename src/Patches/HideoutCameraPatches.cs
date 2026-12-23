@@ -11,10 +11,19 @@ namespace UIFixes;
 
 public static class HideoutCameraPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new HideoutCameraPatch().Enable();
-        new HideoutZoomPatch().Enable();
+        ModulePatch[] patches = [
+            new HideoutCameraPatch(),
+            new HideoutZoomPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // They fixed edge scrolling and panning, but they forgot rotate!

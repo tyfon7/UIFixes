@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class TacticalBindsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new BindableTacticalPatch().Enable();
         new ReachableTacticalPatch().Enable();

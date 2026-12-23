@@ -10,10 +10,19 @@ namespace UIFixes;
 
 public static class FocusFleaOfferNumberPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new MoneyPatch().Enable();
-        new BarterPatch().Enable();
+        ModulePatch[] patches = [
+            new MoneyPatch(),
+            new BarterPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class MoneyPatch : ModulePatch
@@ -57,6 +66,8 @@ public static class FocusFleaOfferNumberPatches
     public class AllButtonKeybind : MonoBehaviour
     {
         private Action _purchaseAllAction;
+
+        public AllButtonKeybind(IntPtr pointer) : base(pointer) { }
 
         public void Init(Action purchaseAllAction)
         {

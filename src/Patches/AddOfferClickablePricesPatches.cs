@@ -10,12 +10,21 @@ namespace UIFixes;
 
 public static class AddOfferClickablePricesPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new AutopopulatePricesPatch().Enable();
-        new SetRequirementPatch().Enable();
-        new BulkTogglePatch().Enable();
-        new MultipleStacksPatch().Enable();
+        ModulePatch[] patches = [
+            new AutopopulatePricesPatch(),
+            new SetRequirementPatch(),
+            new BulkTogglePatch(),
+            new MultipleStacksPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Autopopulates a price when the window opens. 

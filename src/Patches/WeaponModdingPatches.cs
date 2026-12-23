@@ -19,7 +19,7 @@ public static class WeaponModdingPatches
 {
     private const string MultitoolTypeId = "66abb0743f4d8b145b1612c1";
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new LastResizePatch().Enable();
         new MoveBeforeResizePatch().Enable();

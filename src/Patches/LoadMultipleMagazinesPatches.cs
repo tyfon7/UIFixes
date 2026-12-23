@@ -16,7 +16,7 @@ public static class LoadMultipleMagazinesPatches
 {
     private static ItemFilter[] CombinedFilters;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new FindCompatibleAmmoPatch().Enable();
         new CheckItemFilterPatch().Enable();

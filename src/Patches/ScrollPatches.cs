@@ -15,14 +15,23 @@ namespace UIFixes;
 
 public static class ScrollPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new MouseScrollingSpeedPatch().Enable();
-        new LightScrollerSpeedPatch().Enable();
+        ModulePatch[] patches = [
+            new MouseScrollingSpeedPatch(),
+            new LightScrollerSpeedPatch(),
 
-        new EnhanceHideoutScrollingPatch().Enable();
-        new EnhanceTaskListScrollingPatch().Enable();
-        new OpenLastTaskPatch().Enable();
+            new EnhanceHideoutScrollingPatch(),
+            new EnhanceTaskListScrollingPatch(),
+            new OpenLastTaskPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     private static bool HandleInput(ScrollRect scrollRect)
@@ -160,6 +169,8 @@ public static class ScrollPatches
         private ScrollRect _scrollRect;
 
         public UnityEvent OnKeyScroll;
+
+        public KeyScrollListener(IntPtr pointer) : base(pointer) { }
 
         public void Awake()
         {

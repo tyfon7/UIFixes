@@ -8,6 +8,8 @@ public class SearchKeyListener : MonoBehaviour
 {
     private Action _onSearch;
 
+    public SearchKeyListener(IntPtr pointer) : base(pointer) { }
+
     public void Init(Action onSearch)
     {
         _onSearch = onSearch;

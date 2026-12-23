@@ -10,7 +10,7 @@ public static class FixTraderControllerPatches
 {
     private static bool BlockPartialTransfers = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ExecutePossibleActionSimulateFalsePatch().Enable();
         new BlockPartialTransfersPatch().Enable();

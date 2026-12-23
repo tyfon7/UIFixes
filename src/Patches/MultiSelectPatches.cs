@@ -45,7 +45,7 @@ public static class MultiSelectPatches
 
     private static readonly Color ValidMoveColor = new(0.06f, 0.38f, 0.06f, 0.57f);
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         // Initialization
         new InitializeCommonUIPatch().Enable();

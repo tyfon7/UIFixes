@@ -10,7 +10,7 @@ public static class KeepOfferWindowOpenPatches
     private static bool BlockClose = false;
     private static bool CloseBlocked = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new PlaceOfferClickPatch().Enable();
         new ClosePatch().Enable();

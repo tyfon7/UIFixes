@@ -7,16 +7,41 @@ namespace UIFixes;
 
 public static class AFKPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new KillAFKTimerPatch().Enable();
+        ModulePatch[] patches = [
+            new KillAFKTimerStartPatch(),
+            new KillAFKTimerStopPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
-    public class KillAFKTimerPatch : ModulePatch
+    public class KillAFKTimerStartPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(AFKMonitor), nameof(AFKMonitor.StartWaiting));
+            return AccessTools.Method(typeof(AFKMonitor), nameof(AFKMonitor.Start));
+        }
+
+        [PatchPrefix]
+        public static bool Prefix()
+        {
+            return false; // nope
+        }
+    }
+
+    // To avoid errors from the fact that it never actually started
+    public class KillAFKTimerStopPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(AFKMonitor), nameof(AFKMonitor.Stop));
         }
 
         [PatchPrefix]

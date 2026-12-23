@@ -7,7 +7,7 @@ namespace UIFixes;
 
 public static class WeaponPreviewPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new WeaponPreviewCameraNearClipPatch().Enable();
     }

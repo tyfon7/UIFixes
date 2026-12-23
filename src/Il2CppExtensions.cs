@@ -19,9 +19,9 @@ public static class Il2CppExtensions
         return (T)Enum.ToObject(typeof(T), numeric);
     }
 
-    public static Il2CppSystem.Collections.Generic.List<T> ToIl2CppList<T>(this IEnumerable<T> source)
+    public static Il2CppCollections.List<T> ToIl2CppList<T>(this IEnumerable<T> source)
     {
-        var list = new Il2CppSystem.Collections.Generic.List<T>();
+        var list = new Il2CppCollections.List<T>();
         foreach (var item in source)
         {
             list.Add(item);

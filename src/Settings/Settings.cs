@@ -16,9 +16,9 @@ internal partial class Settings
     // public static ConfigEntry<bool> ContextMenuOnRight { get; set; }
     // public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
     // public static ConfigEntry<int> ContextMenuFontSize { get; set; }
-    // public static ConfigEntry<bool> ShortenKeyBinds { get; set; }
+    public static ConfigEntry<bool> ShortenKeyBinds { get; set; }
     // public static ConfigEntry<int> OperationQueueTime { get; set; } // Advanced
-    // public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
+    public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
     // public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
     public static ConfigEntry<bool> RestoreAsyncScrollPositions { get; set; } // Advanced
     // public static ConfigEntry<bool> RemoveDefaultMagPresetName { get; set; } // Advanced
@@ -40,7 +40,7 @@ internal partial class Settings
     // public static ConfigEntry<bool> ToggleOrHoldTactical { get; set; }
     // public static ConfigEntry<bool> ToggleOrHoldHeadlight { get; set; }
     // public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
-    // public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
+    public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
     // public static ConfigEntry<bool> VariableScopeFix { get; set; } // Advanced
     // public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
     // public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
@@ -52,9 +52,9 @@ internal partial class Settings
 
     // Mouse
     public static ConfigEntry<bool> UnlockCursor { get; set; }
-    // public static ConfigEntry<bool> WeaponZoomScroll { get; set; }
-    // public static ConfigEntry<bool> WeaponPanDrag { get; set; }
-    // public static ConfigEntry<bool> CharacterPanZoom { get; set; }
+    public static ConfigEntry<bool> WeaponZoomScroll { get; set; }
+    public static ConfigEntry<bool> WeaponPanDrag { get; set; }
+    public static ConfigEntry<bool> CharacterPanZoom { get; set; }
     public static ConfigEntry<int> MouseScrollMulti { get; set; }
     public static ConfigEntry<bool> UseRaidMouseScrollMulti { get; set; } // Advanced
     public static ConfigEntry<int> MouseScrollMultiInRaid { get; set; } // Advanced
@@ -127,19 +127,19 @@ internal partial class Settings
     public static ConfigEntry<bool> ShowModStats { get; set; }
     public static ConfigEntry<bool> HighlightEmptySlots { get; set; }
     public static ConfigEntry<bool> HighlightFilledSlots { get; set; }
-    // public static ConfigEntry<bool> RememberInspectSize { get; set; }
-    // public static ConfigEntry<bool> LockInspectPreviewSize { get; set; }
-    // public static ConfigEntry<bool> ExpandDescriptionHeight { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> SnapLeftKeybind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> SnapRightKeybind { get; set; }
-    // public static ConfigEntry<int> StatFontSize { get; set; }
-    // public static ConfigEntry<int> InspectDescriptionFontSize { get; set; }
+    public static ConfigEntry<bool> RememberInspectSize { get; set; }
+    public static ConfigEntry<bool> LockInspectPreviewSize { get; set; }
+    public static ConfigEntry<bool> ExpandDescriptionHeight { get; set; }
+    public static ConfigEntry<KeyboardShortcut> SnapLeftKeybind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> SnapRightKeybind { get; set; }
+    public static ConfigEntry<int> StatFontSize { get; set; }
+    public static ConfigEntry<int> InspectDescriptionFontSize { get; set; }
     public static ConfigEntry<bool> StyleItemPanel { get; set; } // Advanced
     // public static ConfigEntry<bool> AddContainerButtons { get; set; } // Advanced
 
     // // Stash
     // public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
-    // public static ConfigEntry<bool> SynchronizeStashScrolling { get; set; }
+    public static ConfigEntry<bool> SynchronizeStashScrolling { get; set; }
     // public static ConfigEntry<bool> AutoOpenSortingTable { get; set; }
     // public static ConfigEntry<bool> ShowGPCurrency { get; set; }
 
@@ -246,14 +246,14 @@ internal partial class Settings
         //         new AcceptableValueRange<int>(8, 16),
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShortenKeyBinds = config.Bind(
-        //     Section.Interface,
-        //     "Hide Long Quickbar Keybinds",
-        //     true,
-        //     new ConfigDescription(
-        //         "Keybinds with display names longer than 2 characters will be shortened to '...' with a hover tooltip",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShortenKeyBinds = config.Bind(
+            Section.Interface,
+            "Hide Long Quickbar Keybinds",
+            true,
+            new ConfigDescription(
+                "Keybinds with display names longer than 2 characters will be shortened to '...' with a hover tooltip",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(OperationQueueTime = config.Bind(
         //     Section.Interface,
@@ -264,14 +264,14 @@ internal partial class Settings
         //         new AcceptableValueRange<int>(0, 60),
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(MailReadQueueTime = config.Bind(
-        //     Section.Interface,
-        //     "Mail Read Queue Time",
-        //     5,
-        //     new ConfigDescription(
-        //         "The client waits this long to tell the server to mark mail messages as read. Vanilla Tarkov is 80, except that it's broken and never does anything.",
-        //         new AcceptableValueRange<int>(0, 80),
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(MailReadQueueTime = config.Bind(
+            Section.Interface,
+            "Mail Read Queue Time",
+            5,
+            new ConfigDescription(
+                "The client waits this long to tell the server to mark mail messages as read. Vanilla Tarkov is 80, except that it's broken and never does anything.",
+                new AcceptableValueRange<int>(0, 80),
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(LimitNonstandardDrags = config.Bind(
         //     Section.Interface,
@@ -428,14 +428,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(PreventScopeZoomFromInventory = config.Bind(
-        //     Section.Gameplay,
-        //     "Prevent Scope Zoom in Inventory",
-        //     true,
-        //     new ConfigDescription(
-        //         "Prevent mousewheel actions in the inventory from affecting your scope zoom",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(PreventScopeZoomFromInventory = config.Bind(
+            Section.Gameplay,
+            "Prevent Scope Zoom in Inventory",
+            true,
+            new ConfigDescription(
+                "Prevent mousewheel actions in the inventory from affecting your scope zoom",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(VariableScopeFix = config.Bind(
         //     Section.Gameplay,
@@ -519,32 +519,32 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(WeaponZoomScroll = config.Bind(
-        //     Section.Mouse,
-        //     "Enable Weapon Preview Zoom",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable zooming in and out on weapon previews using the mouse wheel",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(WeaponZoomScroll = config.Bind(
+            Section.Mouse,
+            "Enable Weapon Preview Zoom",
+            true,
+            new ConfigDescription(
+                "Enable zooming in and out on weapon previews using the mouse wheel",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(WeaponPanDrag = config.Bind(
-        //     Section.Mouse,
-        //     "Enable Edit Weapon Pan",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable panning on weapons on modding and build screens using the mouse middle button",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(WeaponPanDrag = config.Bind(
+            Section.Mouse,
+            "Enable Edit Weapon Pan",
+            true,
+            new ConfigDescription(
+                "Enable panning on weapons on modding and build screens using the mouse middle button",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(CharacterPanZoom = config.Bind(
-        //     Section.Mouse,
-        //     "Enable Character Preview Pan/Zoom",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable panning and zooming in character overall screen",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(CharacterPanZoom = config.Bind(
+            Section.Mouse,
+            "Enable Character Preview Pan/Zoom",
+            true,
+            new ConfigDescription(
+                "Enable panning and zooming in character overall screen",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(MouseScrollMulti = config.Bind(
             Section.Mouse,
@@ -1060,68 +1060,68 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RememberInspectSize = config.Bind(
-        //     Section.InspectWindows,
-        //     "Remember Window Size",
-        //     true,
-        //     new ConfigDescription(
-        //         "Save the size of the inspect window when you resize it",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RememberInspectSize = config.Bind(
+            Section.InspectWindows,
+            "Remember Window Size",
+            true,
+            new ConfigDescription(
+                "Save the size of the inspect window when you resize it",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(LockInspectPreviewSize = config.Bind(
-        //     Section.InspectWindows,
-        //     "Lock Inspect Preview Size",
-        //     true,
-        //     new ConfigDescription(
-        //         "Keep the 3D preview from growing when you resize inspect windows",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(LockInspectPreviewSize = config.Bind(
+            Section.InspectWindows,
+            "Lock Inspect Preview Size",
+            true,
+            new ConfigDescription(
+                "Keep the 3D preview from growing when you resize inspect windows",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ExpandDescriptionHeight = config.Bind(
-        //     Section.InspectWindows,
-        //     "Auto-expand to Fit Description",
-        //     true,
-        //     new ConfigDescription(
-        //         "Automatically stretch the inspect window to fit as much of the description as possible",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ExpandDescriptionHeight = config.Bind(
+            Section.InspectWindows,
+            "Auto-expand to Fit Description",
+            true,
+            new ConfigDescription(
+                "Automatically stretch the inspect window to fit as much of the description as possible",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SnapLeftKeybind = config.Bind(
-        //     Section.InspectWindows,
-        //     "Snap Window Left shortcut",
-        //     new KeyboardShortcut(KeyCode.LeftArrow),
-        //     new ConfigDescription(
-        //         "Keybind to snap the inspect panel to the left half of the screen",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SnapLeftKeybind = config.Bind(
+            Section.InspectWindows,
+            "Snap Window Left shortcut",
+            new KeyboardShortcut(KeyCode.LeftArrow),
+            new ConfigDescription(
+                "Keybind to snap the inspect panel to the left half of the screen",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SnapRightKeybind = config.Bind(
-        //     Section.InspectWindows,
-        //     "Snap Window Right shortcut",
-        //     new KeyboardShortcut(KeyCode.RightArrow),
-        //     new ConfigDescription(
-        //         "Keybind to snap the inspect panel to the right half of the screen",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SnapRightKeybind = config.Bind(
+            Section.InspectWindows,
+            "Snap Window Right shortcut",
+            new KeyboardShortcut(KeyCode.RightArrow),
+            new ConfigDescription(
+                "Keybind to snap the inspect panel to the right half of the screen",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(StatFontSize = config.Bind(
-        //     Section.InspectWindows,
-        //     "Stats Font Size",
-        //     11,
-        //     new ConfigDescription(
-        //         "The font size of the statistics text. Limited by how much space there is.",
-        //         new AcceptableValueRange<int>(8, 20),
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(StatFontSize = config.Bind(
+            Section.InspectWindows,
+            "Stats Font Size",
+            11,
+            new ConfigDescription(
+                "The font size of the statistics text. Limited by how much space there is.",
+                new AcceptableValueRange<int>(8, 20),
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(InspectDescriptionFontSize = config.Bind(
-        //     Section.InspectWindows,
-        //     "Description Font Size",
-        //     13,
-        //     new ConfigDescription(
-        //         "The font size of the description text",
-        //         new AcceptableValueRange<int>(8, 36),
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(InspectDescriptionFontSize = config.Bind(
+            Section.InspectWindows,
+            "Description Font Size",
+            13,
+            new ConfigDescription(
+                "The font size of the description text",
+                new AcceptableValueRange<int>(8, 36),
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(StyleItemPanel = config.Bind(
             Section.InspectWindows,
@@ -1151,14 +1151,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SynchronizeStashScrolling = config.Bind(
-        //     Section.Stash,
-        //     "Synchronize Stash Scroll Position",
-        //     false,
-        //     new ConfigDescription(
-        //         "Remember your scroll position all the places you see your stash - inventory, trading screen, mail screen, etc.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SynchronizeStashScrolling = config.Bind(
+            Section.Stash,
+            "Synchronize Stash Scroll Position",
+            false,
+            new ConfigDescription(
+                "Remember your scroll position all the places you see your stash - inventory, trading screen, mail screen, etc.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(AutoOpenSortingTable = config.Bind(
         //     Section.Stash,

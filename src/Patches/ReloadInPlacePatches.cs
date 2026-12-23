@@ -20,7 +20,7 @@ public static class ReloadInPlacePatches
     private static Magazine FoundMagazine = null;
     private static ItemAddress FoundAddress = null;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         // These patch ItemUiContext.ReloadWeapon, which is called from the context menu Reload
         new ReloadInPlacePatch().Enable();

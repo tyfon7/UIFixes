@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using EFT.UI;
 using EFT.Utilities;
@@ -10,9 +11,18 @@ namespace UIFixes;
 
 public static class PlayerModelViewPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new PlayerModelPreviewPatch().Enable();
+        ModulePatch[] patches = [
+            new PlayerModelPreviewPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class PlayerModelPreviewPatch : ModulePatch
@@ -20,7 +30,7 @@ public static class PlayerModelViewPatches
         protected override MethodBase GetTargetMethod()
         {
             // this method is called when PlayerModelView is loaded
-            return AccessTools.Method(typeof(InventoryPlayerModelWithStatsWindow), nameof(InventoryPlayerModelWithStatsWindow.CG_ShowPreview));
+            return AccessTools.Method(typeof(InventoryPlayerModelWithStatsWindow), nameof(InventoryPlayerModelWithStatsWindow._ShowPreview_b__64_0));
         }
 
         private const float MAX_ZOOM_IN_Z = 4.69f;
@@ -29,18 +39,14 @@ public static class PlayerModelViewPatches
         private const float MAX_Y = 1f;
 
         [PatchPrefix]
-        public static bool Prefix(
-            InventoryPlayerModelWithStatsWindow __instance,
-            PlayerModelView ____playerModelView,
-            XCoordRotation ____rotator,
-            DragTrigger ____dragTrigger)
+        public static bool Prefix(InventoryPlayerModelWithStatsWindow __instance)
         {
-            if (!____playerModelView)
+            if (!__instance._playerModelView)
             {
                 return true;
             }
 
-            if (!TryGetCamera(____playerModelView, out var camera))
+            if (!TryGetCamera(__instance._playerModelView, out var camera))
             {
                 return true;
             }
@@ -49,23 +55,25 @@ public static class PlayerModelViewPatches
             camera.nearClipPlane = 0.01f;
             cameraTransform.localPosition = new(-0.0001f, -0.2f, 0.49f);
 
-            ____rotator.Init(____playerModelView.ModelPlayerPoser.transform);
+            __instance._rotator.Init(__instance._playerModelView.ModelPlayerPoser.transform);
 
-            var scrollTrigger = ____dragTrigger.gameObject.GetOrAddComponent<ScrollTrigger>();
+            var scrollTrigger = __instance._dragTrigger.gameObject.GetOrAddComponent<ScrollTrigger>();
 
             void OnDrag(PointerEventData eventData) => RotatePanCamera(eventData, __instance, cameraTransform);
             void OnOnScroll(PointerEventData eventData) => ZoomCamera(eventData, cameraTransform);
 
-            ____dragTrigger.onDrag += OnDrag;
+            __instance._dragTrigger.onDrag += OnDrag;
             scrollTrigger.OnOnScroll += OnOnScroll;
 
             // When clothes change, this screen doesn't get closed but the player view does.
             // Cleaning up the handlers on the model's cleanup prevents them from piling up
-            ____playerModelView.R().UI.AddDisposable(() =>
+            Action onDispose = () =>
             {
-                ____dragTrigger.onDrag -= OnDrag;
+                __instance._dragTrigger.onDrag -= OnDrag;
                 scrollTrigger.OnOnScroll -= OnOnScroll;
-            });
+            };
+
+            __instance._playerModelView.UI.AddDisposable((Il2CppSystem.Action)onDispose);
 
             return false;
         }

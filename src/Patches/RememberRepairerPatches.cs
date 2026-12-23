@@ -8,7 +8,7 @@ namespace UIFixes;
 
 public static class RememberRepairerPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new RememberRepairerPatch().Enable();
         new DefaultMaxRepairPatch().Enable();

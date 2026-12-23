@@ -16,7 +16,7 @@ public static class FixFleaPatches
 {
     private static Task SearchFilterTask;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         // These are anal AF
         new DoNotToggleOnMouseOverPatch().Enable();

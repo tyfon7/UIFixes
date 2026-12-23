@@ -18,16 +18,23 @@ namespace UIFixes;
 
 public static class QuickAccessPanelPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new FixWeaponBindsDisplayPatch().Enable();
-        new BoundItemViewTextPatch().Enable();
-        new BindPanelTextPatch().Enable();
-        new RotationPatch().Enable();
+        ModulePatch[] patches = [
+            new FixWeaponBindsDisplayPatch(),
+            new RotationPatch(),
 
-        new FixVisibilityPatch().Enable();
-        new TranslateCommandHackPatch().Enable();
-        new LeaveHideoutPatch().Enable();
+            new FixVisibilityPatch(),
+            new TranslateCommandHackPatch(),
+            // new LeaveHideoutPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Fix the displayed keybinds being hardcoded to "1", "2", "3"
@@ -35,7 +42,9 @@ public static class QuickAccessPanelPatches
     {
         protected override MethodBase GetTargetMethod()
         {
+#pragma warning disable SPT0002 // Some calls never reach this patch: FastAccessGrenadeItemView, which doesn't matter for this
             return AccessTools.Method(typeof(ControlSettingsGroup), nameof(ControlSettingsGroup.GetBoundItemNames));
+#pragma warning restore SPT0002
         }
 
         [PatchPostfix]
@@ -56,82 +65,6 @@ public static class QuickAccessPanelPatches
         }
     }
 
-    // Shorten the keybind on the quickbar
-    public class BoundItemViewTextPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(BoundItemView), nameof(BoundItemView.Show));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(BoundItemView __instance, ItemUiContext itemUiContext)
-        {
-            if (__instance.HotKey == null || __instance.HotKey.text == null)
-            {
-                return;
-            }
-
-            var bindPanel = __instance.HotKey.transform.parent.gameObject;
-            ShortenText(bindPanel, __instance.HotKey, itemUiContext);
-        }
-    }
-
-    // Shorten the quickbind on the equipment item itself
-    public class BindPanelTextPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(BindPanel), nameof(BindPanel.Show));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(BindPanel __instance)
-        {
-            // Required because there's some kind of late adjustment that screws with the offset
-            ShortenText(__instance.gameObject, __instance._hotKey, ItemUiContext.Instance);
-        }
-    }
-
-    private static void ShortenText(GameObject bindPanel, TextMeshProUGUI hotkey, ItemUiContext itemUiContext)
-    {
-        if (hotkey == null || hotkey.text == null)
-        {
-            return;
-        }
-
-        if (Settings.ShortenKeyBinds.Value && hotkey.text.Length > 2 && hotkey.text != "...")
-        {
-            var originalText = hotkey.text;
-            hotkey.text = "...";
-            hotkey.fontSize = 22f;
-            hotkey.margin = new(0f, 0f, 0f, 14f);
-
-            var hoverTrigger = bindPanel.GetOrAddComponent<HoverTrigger>();
-            hoverTrigger.OnHoverStart += _ =>
-            {
-                if (itemUiContext.Tooltip != null)
-                {
-                    itemUiContext.Tooltip.Show(originalText);
-                }
-            };
-
-            hoverTrigger.OnHoverEnd += _ =>
-            {
-                if (itemUiContext.Tooltip != null)
-                {
-                    itemUiContext.Tooltip.Close();
-                }
-            };
-        }
-        else if (bindPanel.GetComponent<HoverTrigger>() is HoverTrigger hoverTrigger)
-        {
-            hotkey.fontSize = 14f;
-            hotkey.margin = new(0f, 0f, 0f, 0f);
-            UnityEngine.Object.Destroy(hoverTrigger);
-        }
-    }
-
     // Don't rotate items on the quickbar if they're already square
     public class RotationPatch : ModulePatch
     {
@@ -141,9 +74,9 @@ public static class QuickAccessPanelPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(QuickSlotItemView __instance, Image ___MainImage)
+        public static void Postfix(QuickSlotItemView __instance)
         {
-            if (__instance.IconScale == null)
+            if (__instance.Item == null || !__instance.IconScale.HasValue)
             {
                 return;
             }
@@ -152,10 +85,10 @@ public static class QuickAccessPanelPatches
             IntVec2 cellSize = __instance.Item.CalculateCellSize();
             if (cellSize.X == cellSize.Y)
             {
-                Transform transform = ___MainImage.transform;
+                Transform transform = __instance.MainImage.transform;
                 transform.localRotation = Quaternion.identity;
 
-                Vector3 size = ___MainImage.rectTransform.rect.size;
+                Vector3 size = __instance.MainImage.rectTransform.rect.size;
                 float xScale = __instance.IconScale.Value.x / Mathf.Abs(size.x);
                 float yScale = __instance.IconScale.Value.y / Mathf.Abs(size.y);
                 transform.localScale = Vector3.one * Mathf.Min(xScale, yScale);
@@ -220,18 +153,18 @@ public static class QuickAccessPanelPatches
         }
     }
 
-    public class LeaveHideoutPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.UnSubscribe));
-        }
+    // public class LeaveHideoutPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.CloseAction));
+    //     }
 
-        // Upon entering the hideout (in first person), the quickbar is disabled. BSG never re-enables it!
-        [PatchPostfix]
-        public static void Postfix(EftBattleUIScreen.HideoutBattleUIScreenController __instance)
-        {
-            __instance.OnShootingRangeStatus(true);
-        }
-    }
+    //     // Upon entering the hideout (in first person), the quickbar is disabled. BSG never re-enables it!
+    //     [PatchPostfix]
+    //     public static void Postfix(EftBattleUIScreen.HideoutBattleUIScreenController __instance)
+    //     {
+    //         __instance.OnShootingRangeStatus(true);
+    //     }
+    // }
 }

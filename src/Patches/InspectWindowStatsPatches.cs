@@ -16,19 +16,28 @@ namespace UIFixes;
 
 public static class InspectWindowStatsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new CalculateModStatsPatch().Enable();
-        new CompareModStatsPatch().Enable();
-        new AddShowHideModStatsButtonPatch().Enable();
-        new FormatCompactValuesPatch().Enable();
-        new FormatFullValuesPatch().Enable();
-        new FixDurabilityBarPatch().Enable();
+        ModulePatch[] patches = [
+            new CalculateModStatsPatch(),
+            new CompareModStatsPatch(),
+            new AddShowHideModStatsButtonPatch(),
+            new FormatCompactValuesPatch(),
+            new FormatFullValuesPatch(),
+            new FixDurabilityBarPatch(),
 
-        new HighlightSlotsPatch().Enable();
-        new HighlightFilledSlotsPatch().Enable();
+            new HighlightSlotsPatch(),
+            new HighlightFilledSlotsPatch(),
 
-        new FixTraderCompatWithPatch().Enable();
+            new FixTraderCompatWithPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class CalculateModStatsPatch : ModulePatch

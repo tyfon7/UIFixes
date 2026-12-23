@@ -14,7 +14,7 @@ namespace UIFixes;
 
 public static class OpenSortingTablePatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new AutoOpenPatch().Enable();
         new DefaultBindPatch().Enable();

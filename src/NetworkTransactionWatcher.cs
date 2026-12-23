@@ -16,7 +16,7 @@ public class NetworkTransactionWatcher : IDisposable
 {
     private static readonly Stack<NetworkTransactionWatcher> Watchers = [];
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new NetworkTransactionPatch().Enable();
     }

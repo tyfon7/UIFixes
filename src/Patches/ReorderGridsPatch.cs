@@ -13,7 +13,7 @@ namespace UIFixes;
 
 public static class ReorderGridsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ReorderGridsPatch().Enable();
     }

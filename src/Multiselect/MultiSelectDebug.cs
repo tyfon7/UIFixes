@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Text;
 using EFT;
 using EFT.InventoryLogic;
@@ -13,6 +14,8 @@ public class MultiSelectDebug : MonoBehaviour
     private Rect _guiRect = new(20, 70, 0, 0);
 
     GUIContent _guiContent;
+
+    public MultiSelectDebug(IntPtr pointer) : base(pointer) { }
 
     public void OnGUI()
     {

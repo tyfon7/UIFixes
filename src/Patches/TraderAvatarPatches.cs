@@ -17,7 +17,7 @@ namespace UIFixes;
 
 public static class TraderAvatarPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new CreateIconsPatch().Enable();
         new ShowIconsPatch().Enable();

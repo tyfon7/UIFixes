@@ -12,7 +12,7 @@ public static class KeepMessagesOpenPatches
 {
     private static bool ReopenMessages = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new SniffChatPanelClosePatch().Enable();
         new ReopenMessagesPatch().Enable();

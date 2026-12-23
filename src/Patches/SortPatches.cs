@@ -12,7 +12,7 @@ namespace UIFixes;
 
 public static class SortPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new StackFirstPatch().Enable();
     }

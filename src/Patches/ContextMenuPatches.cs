@@ -25,7 +25,7 @@ public static class ContextMenuPatches
     private static RepairInteractions CurrentRepairInteractions = null;
     private static string CreatedButtonInteractionId = null;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ContextMenuNamesPatch().Enable();
         new PositionSubMenuPatch().Enable();

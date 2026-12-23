@@ -9,7 +9,7 @@ namespace UIFixes;
 
 public static class SliderPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new IntSliderPatch().Enable();
         new StepSliderPatch().Enable();

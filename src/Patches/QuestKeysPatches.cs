@@ -13,7 +13,7 @@ public static class QuestKeysPatches
 {
     public static bool QuestMessageVisible = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new BigButtonPatch().Enable();
         new DebounceStatusNotifyPatch().Enable();

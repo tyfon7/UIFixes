@@ -13,7 +13,7 @@ namespace UIFixes;
 // The following fixes are copied from Fika, and are only run if Fika isn't present (since Fika does these already)
 public static class VariableScopeFixPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         if (!Plugin.FikaPresent() && Settings.VariableScopeFix.Value)
         {

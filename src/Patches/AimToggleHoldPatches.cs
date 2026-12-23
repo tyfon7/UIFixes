@@ -15,7 +15,7 @@ namespace UIFixes;
 
 public static class AimToggleHoldPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new AddTwoKeyStatesPatch().Enable();
         new AddOneKeyStatesPatch().Enable();

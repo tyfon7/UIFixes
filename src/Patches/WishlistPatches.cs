@@ -16,7 +16,7 @@ public static class WishlistPatches
 {
     private static bool InPatch = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new IsInWishlistPatch().Enable();
         new AreaDatasPatch().Enable();

@@ -10,9 +10,18 @@ namespace UIFixes;
 
 public static class CursorPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new UnlockCursorPatch().Enable();
+        ModulePatch[] patches = [
+            new UnlockCursorPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class UnlockCursorPatch : ModulePatch

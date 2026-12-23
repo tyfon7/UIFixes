@@ -9,6 +9,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -29,6 +30,9 @@ public static class SwapPatches
     private static bool InAcceptItem = false;
     private static bool CalledInAcceptItem = false;
 
+    // Hacky way of tricking AcceptItem
+    private static ItemContext LastAcceptItemTargetContext;
+
     // The most recent CheckItemFilter result - needed to differentiate "No room" from incompatible
     private static string LastCheckItemFilterId;
     private static bool LastCheckItemFilterResult;
@@ -40,34 +44,43 @@ public static class SwapPatches
 
     public static bool BlockSwaps = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new DetectSwapSourceContainerPatch().Enable();
-        new CleanupSwapSourceContainerPatch().Enable();
+        ModulePatch[] patches = [
+            new DetectSwapSourceContainerPatch(),
+            new CleanupSwapSourceContainerPatch(),
 
-        new ToggleForceSwapPatch().Enable();
-        new HighlightSwapSourcePatch().Enable();
+            new ToggleForceSwapPatch(),
+            new HighlightSwapSourcePatch(),
 
-        // Grids
-        new GridViewAcceptItemPatch().Enable();
-        new GridViewCanAcceptSwapPatch().Enable();
-        new GridViewForceTrickTargetPatch().Enable();
+            // Grids
+            new GridViewAcceptItemPatch(),
+            new GridViewCanAcceptSwapPatch(),
+            new GridViewForceTrickTargetPatch(),
 
-        // Slots
-        new SlotCanAcceptSwapPatch().Enable();
-        new DetectGridHighlightPrecheckPatch().Enable();
-        new DetectSlotHighlightPrecheckPatch().Enable();
+            // Slots
+            new SlotCanAcceptSwapPatch(),
+            new DetectGridHighlightPrecheckPatch(),
+            new DetectSlotHighlightPrecheckPatch(),
 
-        new WeaponApplyPatch().Enable();
+            new WeaponApplyPatch(),
 
-        new DetectFilterForSwapPatch().Enable();
-        //new FixNoGridErrorPatch().Enable();
-        new SwapOperationRaiseEventsPatch().Enable();
-        new RememberSwapGridHoverPatch().Enable();
-        new InspectWindowUpdateStatsOnSwapPatch().Enable();
-        new FixAddModFirearmOperationPatch().Enable();
-        new HideScaryTooltipPatch().Enable();
-        new ScavInventorySplitPatch().Enable();
+            new DetectFilterForSwapPatch(),
+            //new FixNoGridErrorPatch(),
+            new SwapOperationRaiseEventsPatch(),
+            new RememberSwapGridHoverPatch(),
+            new InspectWindowUpdateStatsOnSwapPatch(),
+            new FixAddModFirearmOperationPatch(),
+            new HideScaryTooltipPatch(),
+            new ScavInventorySplitPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     private static bool ValidPrerequisites(DragItemContext itemContext, Item targetItem, OperationResult operation, bool prefix)
@@ -368,10 +381,16 @@ public static class SwapPatches
         }
 
         [PatchPrefix]
-        public static void Prefix()
+        public static void Prefix(ref ItemContext targetItemContext)
         {
             InAcceptItem = true;
             CalledInAcceptItem = false;
+
+            if (IsForceSwapPressed())
+            {
+                LastAcceptItemTargetContext = targetItemContext;
+                targetItemContext = null;
+            }
         }
 
         [PatchPostfix]
@@ -379,6 +398,7 @@ public static class SwapPatches
         {
             await __result;
             InAcceptItem = false;
+            LastAcceptItemTargetContext = null;
         }
     }
 
@@ -387,16 +407,17 @@ public static class SwapPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GridView), nameof(GridView.GetTargetItem));
+            return AccessTools.Method(typeof(GridView), nameof(GridView.AcceptOnce));
         }
 
-        [PatchPostfix]
-        public static void Postfix(ref Item __result)
+        [PatchPrefix]
+        public static void Prefix(ref ItemContext targetItemContext)
         {
             var force = IsForceSwapPressed();
             if (InAcceptItem && force)
             {
-                __result = null;
+                targetItemContext = LastAcceptItemTargetContext;
+                LastAcceptItemTargetContext = null;
             }
         }
     }
@@ -869,7 +890,7 @@ public static class SwapPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItemFilter));
+            return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItem));
         }
 
         [PatchPostfix]

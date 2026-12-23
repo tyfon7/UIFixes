@@ -10,7 +10,7 @@ namespace UIFixes;
 
 public static class TradeQuantityPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new FocusTradeQuantityPatch().Enable();
         new SelectAllPatch().Enable();

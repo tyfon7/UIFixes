@@ -7,7 +7,7 @@ namespace UIFixes;
 
 public static class ServicesPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new ServicesSelectedPatch().Enable();
     }

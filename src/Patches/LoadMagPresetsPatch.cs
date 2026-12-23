@@ -12,7 +12,7 @@ namespace UIFixes;
 
 public static class MagPresetsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new LoadMagPresetsPatch().Enable();
         new RemoveDefaultPresetNamePatch().Enable();

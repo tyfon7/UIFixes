@@ -11,12 +11,21 @@ namespace UIFixes;
 
 public static class WeaponZoomPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new EditBuildScreenZoomPatch().Enable();
-        new WeaponModdingScreenZoomPatch().Enable();
+        ModulePatch[] patches = [
+            new EditBuildScreenZoomPatch(),
+            new WeaponModdingScreenZoomPatch(),
 
-        new NoInventoryZoomPatch().Enable();
+            new NoInventoryZoomPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class EditBuildScreenZoomPatch : ModulePatch

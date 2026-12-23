@@ -14,11 +14,21 @@ public static class WeaponPanPatches
 {
     private static bool IsPanning = false;
 
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new EditBuildScreenPanPatch().Enable();
-        new WeaponModdingScreenPanPatch().Enable();
-        new WeaponModdingScreenCursorPatch().Enable();
+        ModulePatch[] patches = [
+            new EditBuildScreenPanPatch(),
+            new WeaponModdingScreenPanPatch(),
+            new WeaponModdingScreenCursorPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
+
     }
 
     private static void PanCamera(PointerEventData eventData, WeaponPreview weaponPreview)
@@ -28,7 +38,7 @@ public static class WeaponPanPatches
         var camera = weaponPreview.WeaponPreviewCamera;
         var cameraTransform = camera.transform;
 
-        var previewPivot = weaponPreview.R().PreviewPivot;
+        var previewPivot = weaponPreview._previewPivot;
         var rotator = weaponPreview.Rotator;
 
         var baseSpeed = 0.00035f * 1080f / Screen.height;
@@ -153,7 +163,7 @@ public static class WeaponPanPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(WeaponModdingScreen), nameof(WeaponModdingScreen.ShouldLockCursor));
+            return AccessTools.Method(typeof(ItemObserveScreen<WeaponModdingScreen.WeaponModdingScreenController, WeaponModdingScreen>), "ShouldLockCursor");
         }
 
         [PatchPostfix]

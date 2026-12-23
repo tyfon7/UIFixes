@@ -16,7 +16,7 @@ namespace UIFixes;
 
 public static class FilterStockPresetsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new BuildsCategoriesPanelPatch().Enable();
         new StockBuildsCheckboxPatch().Enable();

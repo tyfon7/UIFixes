@@ -11,7 +11,7 @@ namespace UIFixes;
 
 public static class RemoveAdsPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
         new StashPanelAdPatch().Enable();
         new HideoutStashAdPatch().Enable();
