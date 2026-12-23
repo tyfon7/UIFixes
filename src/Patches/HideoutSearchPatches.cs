@@ -37,7 +37,7 @@ public static class HideoutSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass15_0), nameof(ProductionPanel.__c__DisplayClass15_0._ShowProduceView_b__2));
+            return AccessTools.Method(typeof(ProductionPanel.__c__DisplayClass15_0), nameof(ProductionPanel.__c__DisplayClass17_0._ShowProduceView_b__2));
         }
 
         [PatchPostfix]

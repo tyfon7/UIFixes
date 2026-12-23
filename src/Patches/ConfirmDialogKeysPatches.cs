@@ -88,15 +88,35 @@ public static class ConfirmDialogKeysPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ErrorScreen), nameof(ErrorScreen.Update));
+            return AccessTools.Method(typeof(ErrorScreen), nameof(ErrorScreen.Awake));
         }
 
         [PatchPostfix]
         public static void Postfix(ErrorScreen __instance)
         {
-            if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+            __instance.gameObject.AddComponent<CloseListener>();
+        }
+
+        private class CloseListener : MonoBehaviour
+        {
+            private ErrorScreen _errorScreen;
+
+            public void Awake()
             {
-                __instance.CloseSilent();
+                _errorScreen = gameObject.GetComponent<ErrorScreen>();
+            }
+
+            public void Update()
+            {
+                if (_errorScreen == null)
+                {
+                    return;
+                }
+
+                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+                {
+                    _errorScreen.CloseSilent();
+                }
             }
         }
     }

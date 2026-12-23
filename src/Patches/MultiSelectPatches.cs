@@ -304,8 +304,8 @@ public static class MultiSelectPatches
                 {
 
                     operation = moveToSortingTable ?
-                        itemUiContext.QuickMoveToSortingTable(selectedItemContext, itemController, false /*simulate*/) :
-                        itemUiContext.QuickFindAppropriatePlace(selectedItemContext, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
+                        itemUiContext.QuickMoveToSortingTable(item.Context, itemController, false /*simulate*/) :
+                        itemUiContext.QuickFindAppropriatePlace(item.Context, itemController, false /*forceStash*/, false /*showWarnings*/, false /*simulate*/);
                     if (operation.Succeeded)
                     {
                         operations.Push(operation);
@@ -1676,8 +1676,8 @@ public static class MultiSelectPatches
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(
-                typeof(ItemManipulator.__c__DisplayClass3_0),
-                nameof(ItemManipulator.__c__DisplayClass3_0.Method_Internal_OperationResult_1_IItemOperationResult_IEnumerable_1_IContainer_PDM_0));
+                typeof(ItemManipulator.__c__DisplayClass27_0),
+                nameof(ItemManipulator.__c__DisplayClass27_0.Method_Internal_OperationResult_1_IItemOperationResult_IEnumerable_1_IContainer_PDM_0));
         }
 
         [PatchPrefix]

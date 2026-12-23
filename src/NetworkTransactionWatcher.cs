@@ -38,7 +38,7 @@ public class NetworkTransactionWatcher : IDisposable
     protected void Watch(ref Callback callback)
     {
         _innerCallback = callback;
-        callback = Callback;
+        callback = (Action<IResult>)Callback;
         _started = true;
     }
 
