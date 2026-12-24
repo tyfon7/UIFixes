@@ -1,6 +1,7 @@
 ﻿using System;
 using EFT.InventoryLogic;
 using EFT.UI;
+using Il2CppInterop.Runtime.Injection;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -12,6 +13,8 @@ public class EmptySlotMenuTrigger : MonoBehaviour, IPointerClickHandler, IPointe
     private Slot _slot;
     private ItemContext _parentContext;
     private bool _hovered = false;
+
+    public EmptySlotMenuTrigger(IntPtr pointer) : base(pointer) { }
 
     public void Init(Slot slot, ItemContext parentContext, ItemUiContext itemUiContext)
     {
@@ -30,7 +33,7 @@ public class EmptySlotMenuTrigger : MonoBehaviour, IPointerClickHandler, IPointe
         if (Settings.LinkedSearchKeyBind.Value.IsDown())
         {
             using EmptySlotContext context = new(_slot, _parentContext, _itemUiContext);
-            var interactions = _itemUiContext.GetItemContextInteractions(context, null);
+            var interactions = _itemUiContext.GetItemContextInteractions(context);
             interactions.ExecuteInteraction(EItemInfoButton.LinkedSearch);
 
             // Call this explicitly since screen transition prevents it from firing normally
@@ -62,18 +65,31 @@ public class EmptySlotMenuTrigger : MonoBehaviour, IPointerClickHandler, IPointe
     public void OnPointerUp(PointerEventData eventData) { }
 }
 
-public class EmptySlotContext(Slot slot, ItemContext parentContext, ItemUiContext itemUiContext) : ItemContext(parentContext.Item, parentContext.ViewType, parentContext)
+public class EmptySlotContext : ItemContext
 {
-    private readonly Slot _slot = slot;
-    private readonly ItemUiContext _itemUiContext = itemUiContext;
+    private readonly Slot _slot;
+    private readonly ItemUiContext _itemUiContext;
 
-    public override ContextInteractions<EItemInfoButton> GetItemContextInteractions(Action closeAction)
+    public EmptySlotContext(IntPtr pointer) : base(pointer) { }
+
+    public EmptySlotContext(Slot slot, ItemContext parentContext, ItemUiContext itemUiContext) : base(ClassInjector.DerivedConstructorPointer<EmptySlotContext>())
     {
-        return new EmptySlotMenu(_slot, Source, _itemUiContext, () =>
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<ItemContext>(this, parentContext.Item, parentContext.ViewType, parentContext);
+
+        _slot = slot;
+        _itemUiContext = itemUiContext;
+    }
+
+    public override ContextInteractions<EItemInfoButton> GetItemContextInteractions(Il2CppSystem.Action closeAction)
+    {
+        Action onClick = () =>
         {
             Dispose();
             closeAction?.Invoke();
-        });
+        };
+
+        return new EmptySlotMenu(_slot, Source, _itemUiContext, onClick);
     }
 
     public override ItemContext CreateChild(Item item)

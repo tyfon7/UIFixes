@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
@@ -9,7 +10,16 @@ public static class WeaponPreviewPatches
 {
     public static ModulePatch[] Enable()
     {
-        new WeaponPreviewCameraNearClipPatch().Enable();
+        ModulePatch[] patches = [
+            new WeaponPreviewCameraNearClipPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class WeaponPreviewCameraNearClipPatch : ModulePatch
@@ -18,13 +28,20 @@ public static class WeaponPreviewPatches
         {
             // this is called when WeaponPreview is opened and fully initialized,
             // WeaponPreview is used both by weapon modding screen, edit build screen, and item overview
-            return AccessTools.Method(typeof(WeaponPreview.CG_SetupItemPreview), nameof(WeaponPreview.CG_SetupItemPreview.method_1));
+            return AccessTools.Method(typeof(WeaponPreview), nameof(WeaponPreview.SetupItemPreview));
         }
 
-        [PatchPostfix]
-        public static void Postfix(WeaponPreview.CG_SetupItemPreview __instance)
+        [PatchPrefix]
+        public static void Prefix(WeaponPreview __instance, ref Il2CppSystem.Action onLoadingFinished)
         {
-            __instance.weaponPreview_0.WeaponPreviewCamera.nearClipPlane = 0.01f;
+            var originalOnLoadingFinished = onLoadingFinished;
+            Action action = () =>
+            {
+                originalOnLoadingFinished?.Invoke();
+                __instance._weaponPreviewCamera.nearClipPlane = 0.01f;
+            };
+
+            onLoadingFinished = action;
         }
     }
 }

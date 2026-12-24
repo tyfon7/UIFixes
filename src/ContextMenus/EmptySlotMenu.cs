@@ -4,12 +4,13 @@ using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Ragfair;
+using Il2CppInterop.Runtime.Injection;
 
 namespace UIFixes;
 
-public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext itemUiContext, Action closeAction) : BaseItemContextInteractions(itemContext, itemUiContext, closeAction)
+public class EmptySlotMenu : BaseItemContextInteractions
 {
-    private static readonly List<EItemInfoButton> Actions = [EItemInfoButton.LinkedSearch];
+    private static readonly Il2CppCollections.List<EItemInfoButton> Actions = [EItemInfoButton.LinkedSearch];
 
     private static readonly List<EItemUiContextType> AllowedContextTypes = [
         EItemUiContextType.TraderScreen,
@@ -18,15 +19,25 @@ public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext ite
         EItemUiContextType.Hideout,
         EItemUiContextType.TransferItemsScreen];
 
-    private readonly Slot _slot = slot;
+    private readonly Slot _slot;
 
-    public override IEnumerable<EItemInfoButton> AvailableInteractions => Actions;
+    public override Il2CppCollections.IEnumerable<EItemInfoButton> AvailableInteractions => Actions;
+
+    public EmptySlotMenu(IntPtr pointer) : base(pointer) { }
+    public EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext itemUiContext, Il2CppSystem.Action closeAction) : base(ClassInjector.DerivedConstructorPointer<EmptySlotMenu>())
+    {
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<BaseItemContextInteractions>(this, itemContext, itemUiContext, closeAction);
+
+        _slot = slot;
+    }
 
     public override void ExecuteInteractionInternal(EItemInfoButton interaction)
     {
         switch (interaction)
         {
             case EItemInfoButton.LinkedSearch:
+                Plugin.Instance.Log.LogInfo("Doing empty slot linked search");
                 Search(new(EFilterType.LinkedSearch, _slot.ParentItem.TemplateId + ":" + _slot.ID, true));
                 break;
             default:
@@ -68,8 +79,8 @@ public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext ite
     }
 
     // Base subscriptions to items redraws, but no item means not necessary (and pukes on mannequins)
-    public override Action SubscribeOnRedraw() => NoOp;
-    public override Action SubscribeOnClose() => NoOp;
+    public override Il2CppSystem.Action SubscribeOnRedraw() => (Il2CppSystem.Action)NoOp;
+    public override Il2CppSystem.Action SubscribeOnClose() => (Il2CppSystem.Action)NoOp;
 
     private static void NoOp() { }
 }

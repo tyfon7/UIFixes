@@ -12,17 +12,16 @@ internal partial class Settings
 {
     // // Interface
     // public static ConfigEntry<bool> KeepMessagesOpen { get; set; }
-    // public static ConfigEntry<bool> AutofillQuestTurnIns { get; set; }
+    public static ConfigEntry<bool> AutofillQuestTurnIns { get; set; }
     // public static ConfigEntry<bool> ContextMenuOnRight { get; set; }
-    // public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
-    // public static ConfigEntry<int> ContextMenuFontSize { get; set; }
-    public static ConfigEntry<bool> ShortenKeyBinds { get; set; }
+    public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
+    public static ConfigEntry<int> ContextMenuFontSize { get; set; }
     // public static ConfigEntry<int> OperationQueueTime { get; set; } // Advanced
-    public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
+    // public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
     // public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
     public static ConfigEntry<bool> RestoreAsyncScrollPositions { get; set; } // Advanced
     // public static ConfigEntry<bool> RemoveDefaultMagPresetName { get; set; } // Advanced
-    // public static ConfigEntry<bool> LoadMagPresetOnBullets { get; set; } // Advanced
+    public static ConfigEntry<bool> LoadMagPresetOnBullets { get; set; } // Advanced
     // public static ConfigEntry<bool> ShowGroupInvitePanel { get; set; } // Advanced
 
     // Dialogs
@@ -76,7 +75,7 @@ internal partial class Settings
     // public static ConfigEntry<KeyboardShortcut> UninstallKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> UnpackKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> FilterByKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> LinkedSearchKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> LinkedSearchKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> RequiredSearchKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> AddOfferKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> PinKeyBind { get; set; }
@@ -91,13 +90,13 @@ internal partial class Settings
     // public static ConfigEntry<ModifierKey> TacticalModeModifier { get; set; }
 
     // // Multiselect
-    public static ConfigEntry<bool> EnableMultiSelect { get; set; }
-    public static ConfigEntry<bool> EnableMultiSelectInRaid { get; set; } // Advanced
-    public static ConfigEntry<bool> EnableMultiClick { get; set; } // Advanced
-    public static ConfigEntry<KeyboardShortcut> SelectionBoxKey { get; set; }
-    public static ConfigEntry<MultiSelectStrategy> MultiSelectStrat { get; set; }
-    public static ConfigEntry<bool> MultiQuickMoveMerge { get; set; }
-    public static ConfigEntry<bool> ShowMultiSelectDebug { get; set; } // Advanced
+    // public static ConfigEntry<bool> EnableMultiSelect { get; set; }
+    // public static ConfigEntry<bool> EnableMultiSelectInRaid { get; set; } // Advanced
+    // public static ConfigEntry<bool> EnableMultiClick { get; set; } // Advanced
+    // public static ConfigEntry<KeyboardShortcut> SelectionBoxKey { get; set; }
+    // public static ConfigEntry<MultiSelectStrategy> MultiSelectStrat { get; set; }
+    // public static ConfigEntry<bool> MultiQuickMoveMerge { get; set; }
+    // public static ConfigEntry<bool> ShowMultiSelectDebug { get; set; } // Advanced
 
     // ItemSwapping
     public static ConfigEntry<bool> SwapItems { get; set; }
@@ -117,7 +116,7 @@ internal partial class Settings
     // public static ConfigEntry<bool> PrioritizeSmallerGrids { get; set; }
     // public static ConfigEntry<bool> HighlightQuickMove { get; set; }
     // public static ConfigEntry<bool> HighlightQuickEquip { get; set; }
-    // public static ConfigEntry<bool> OpenAllContextMenu { get; set; }
+    public static ConfigEntry<bool> OpenAllContextMenu { get; set; }
     // public static ConfigEntry<bool> TagsOverCaptions { get; set; }
     // public static ConfigEntry<bool> TagBackpacks { get; set; }
     // public static ConfigEntry<bool> TagVests { get; set; }
@@ -153,18 +152,18 @@ internal partial class Settings
     public static ConfigEntry<KeyboardShortcut> PurchaseAllKeybind { get; set; }
 
     // // FleaMarket
-    // public static ConfigEntry<bool> EnableFleaHistory { get; set; }
+    public static ConfigEntry<bool> EnableFleaHistory { get; set; }
     // public static ConfigEntry<bool> ShowBarterIcons { get; set; }
-    // public static ConfigEntry<bool> EnableSlotSearch { get; set; }
-    // public static ConfigEntry<bool> ShowRequiredQuest { get; set; }
-    // public static ConfigEntry<bool> AutoExpandCategories { get; set; }
-    // public static ConfigEntry<bool> ClearFiltersOnSearch { get; set; }
+    public static ConfigEntry<bool> EnableSlotSearch { get; set; }
+    public static ConfigEntry<bool> ShowRequiredQuest { get; set; }
+    public static ConfigEntry<bool> AutoExpandCategories { get; set; }
+    public static ConfigEntry<bool> ClearFiltersOnSearch { get; set; }
 
     // // AddOffer
     public static ConfigEntry<AutoFleaPrice> AutoOfferPrice { get; set; }
     public static ConfigEntry<bool> UpdatePriceOnBulk { get; set; }
-    // public static ConfigEntry<bool> KeepAddOfferOpen { get; set; }
-    // public static ConfigEntry<bool> KeepAddOfferOpenIgnoreMaxOffers { get; set; } // Advanced
+    public static ConfigEntry<bool> KeepAddOfferOpen { get; set; }
+    public static ConfigEntry<bool> KeepAddOfferOpenIgnoreMaxOffers { get; set; } // Advanced
     // public static ConfigEntry<bool> RememberAutoselectSimilar { get; set; } // Advanced
 
     // // Hideout
@@ -210,14 +209,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AutofillQuestTurnIns = config.Bind(
-        //     Section.Interface,
-        //     "Autofill Quest Item Turn-ins",
-        //     true,
-        //     new ConfigDescription(
-        //         "Auto-select matching items when turning in quest items. Like pushing the AUTO button for you.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AutofillQuestTurnIns = config.Bind(
+            Section.Interface,
+            "Autofill Quest Item Turn-ins",
+            true,
+            new ConfigDescription(
+                "Auto-select matching items when turning in quest items. Like pushing the AUTO button for you.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(ContextMenuOnRight = config.Bind(
         //     Section.Interface,
@@ -228,31 +227,22 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ContextMenuWhileSearching = config.Bind(
-        //     Section.Interface,
-        //     "Allow Context Menu While Searching",
-        //     false,
-        //     new ConfigDescription(
-        //         "Allow the context menu to work while searching",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(ContextMenuFontSize = config.Bind(
-        //     Section.Interface,
-        //     "Context Menu Font Size",
-        //     11,
-        //     new ConfigDescription(
-        //         "The font size of the context menu. Also controls the buttons in inspect windows.",
-        //         new AcceptableValueRange<int>(8, 16),
-        //         new ConfigurationManagerAttributes { })));
-
-        configEntries.Add(ShortenKeyBinds = config.Bind(
+        configEntries.Add(ContextMenuWhileSearching = config.Bind(
             Section.Interface,
-            "Hide Long Quickbar Keybinds",
-            true,
+            "Allow Context Menu While Searching",
+            false,
             new ConfigDescription(
-                "Keybinds with display names longer than 2 characters will be shortened to '...' with a hover tooltip",
+                "Allow the context menu to work while searching",
                 null,
+                new ConfigurationManagerAttributes { })));
+
+        configEntries.Add(ContextMenuFontSize = config.Bind(
+            Section.Interface,
+            "Context Menu Font Size",
+            11,
+            new ConfigDescription(
+                "The font size of the context menu. Also controls the buttons in inspect windows.",
+                new AcceptableValueRange<int>(8, 16),
                 new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(OperationQueueTime = config.Bind(
@@ -264,14 +254,14 @@ internal partial class Settings
         //         new AcceptableValueRange<int>(0, 60),
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        configEntries.Add(MailReadQueueTime = config.Bind(
-            Section.Interface,
-            "Mail Read Queue Time",
-            5,
-            new ConfigDescription(
-                "The client waits this long to tell the server to mark mail messages as read. Vanilla Tarkov is 80, except that it's broken and never does anything.",
-                new AcceptableValueRange<int>(0, 80),
-                new ConfigurationManagerAttributes { IsAdvanced = true })));
+        // configEntries.Add(MailReadQueueTime = config.Bind(
+        //     Section.Interface,
+        //     "Mail Read Queue Time",
+        //     5,
+        //     new ConfigDescription(
+        //         "The client waits this long to tell the server to mark mail messages as read. Vanilla Tarkov is 80, except that it's broken and never does anything.",
+        //         new AcceptableValueRange<int>(0, 80),
+        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(LimitNonstandardDrags = config.Bind(
         //     Section.Interface,
@@ -300,14 +290,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(LoadMagPresetOnBullets = config.Bind(
-        //     Section.Interface,
-        //     "Mag Presets Context Menu on Bullets",
-        //     false,
-        //     new ConfigDescription(
-        //         "For some reason vanilla EFT shows the Load From Preset context menu on bullets. It serves no purpose",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(LoadMagPresetOnBullets = config.Bind(
+            Section.Interface,
+            "Mag Presets Context Menu on Bullets",
+            false,
+            new ConfigDescription(
+                "For some reason vanilla EFT shows the Load From Preset context menu on bullets. It serves no purpose",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(ShowGroupInvitePanel = config.Bind(
         //     Section.Interface,
@@ -702,14 +692,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(LinkedSearchKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Linked Search Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to search flea market for items linked to this item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(LinkedSearchKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Linked Search Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to search flea market for items linked to this item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(RequiredSearchKeyBind = config.Bind(
         //     Section.ItemKeybinds,
@@ -803,69 +793,69 @@ internal partial class Settings
         //         new ConfigurationManagerAttributes { })));
 
         // // Multiselect
-        configEntries.Add(EnableMultiSelect = config.Bind(
-            Section.MultiSelect,
-            "Enable Multiselect",
-            true,
-            new ConfigDescription(
-                "Enable multiselect via Shift-click and drag-to-select. This cannot be used together with Auto-open Sorting Table",
-                null,
-                new ConfigurationManagerAttributes { })));
+        // configEntries.Add(EnableMultiSelect = config.Bind(
+        //     Section.MultiSelect,
+        //     "Enable Multiselect",
+        //     true,
+        //     new ConfigDescription(
+        //         "Enable multiselect via Shift-click and drag-to-select. This cannot be used together with Auto-open Sorting Table",
+        //         null,
+        //         new ConfigurationManagerAttributes { })));
 
-        configEntries.Add(EnableMultiSelectInRaid = config.Bind(
-            Section.MultiSelect,
-            "Enable Multiselect In Raid",
-            true,
+        // configEntries.Add(EnableMultiSelectInRaid = config.Bind(
+        //     Section.MultiSelect,
+        //     "Enable Multiselect In Raid",
+        //     true,
 
-            new ConfigDescription(
-                "Enable multiselect functionality in raid.",
-                null,
-                new ConfigurationManagerAttributes { IsAdvanced = true })));
+        //     new ConfigDescription(
+        //         "Enable multiselect functionality in raid.",
+        //         null,
+        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        configEntries.Add(EnableMultiClick = config.Bind(
-            Section.MultiSelect,
-            "Enable Multiselect with Shift-Click",
-            true,
-            new ConfigDescription(
-                "Add items to the selection by shift-clicking them. If you disable this, the only way to multiselect is with the selection box",
-                null,
-                new ConfigurationManagerAttributes { IsAdvanced = true })));
+        // configEntries.Add(EnableMultiClick = config.Bind(
+        //     Section.MultiSelect,
+        //     "Enable Multiselect with Shift-Click",
+        //     true,
+        //     new ConfigDescription(
+        //         "Add items to the selection by shift-clicking them. If you disable this, the only way to multiselect is with the selection box",
+        //         null,
+        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        configEntries.Add(SelectionBoxKey = config.Bind(
-            Section.MultiSelect,
-            "Selection Box Key",
-            new KeyboardShortcut(KeyCode.Mouse0),
-            new ConfigDescription(
-                "Mouse button or keyboard key to hold while dragging to create a selection box. Press Reset to use Mouse0 (left mouse button)",
-                null,
-                new ConfigurationManagerAttributes { })));
+        // configEntries.Add(SelectionBoxKey = config.Bind(
+        //     Section.MultiSelect,
+        //     "Selection Box Key",
+        //     new KeyboardShortcut(KeyCode.Mouse0),
+        //     new ConfigDescription(
+        //         "Mouse button or keyboard key to hold while dragging to create a selection box. Press Reset to use Mouse0 (left mouse button)",
+        //         null,
+        //         new ConfigurationManagerAttributes { })));
 
-        configEntries.Add(MultiSelectStrat = config.Bind(
-            Section.MultiSelect,
-            "Multiselect Item Placement",
-            MultiSelectStrategy.OriginalSpacing,
-            new ConfigDescription(
-                "Controls where multiselected items are placed, relative to the item being dragged",
-                null,
-                new ConfigurationManagerAttributes { })));
+        // configEntries.Add(MultiSelectStrat = config.Bind(
+        //     Section.MultiSelect,
+        //     "Multiselect Item Placement",
+        //     MultiSelectStrategy.OriginalSpacing,
+        //     new ConfigDescription(
+        //         "Controls where multiselected items are placed, relative to the item being dragged",
+        //         null,
+        //         new ConfigurationManagerAttributes { })));
 
-        configEntries.Add(MultiQuickMoveMerge = config.Bind(
-            Section.MultiSelect,
-            "Merge stacks on quick move",
-            true,
-            new ConfigDescription(
-                "Controls whether ctrl-clicking will merge stackable items if possible",
-                null,
-                new ConfigurationManagerAttributes { })));
+        // configEntries.Add(MultiQuickMoveMerge = config.Bind(
+        //     Section.MultiSelect,
+        //     "Merge stacks on quick move",
+        //     true,
+        //     new ConfigDescription(
+        //         "Controls whether ctrl-clicking will merge stackable items if possible",
+        //         null,
+        //         new ConfigurationManagerAttributes { })));
 
-        configEntries.Add(ShowMultiSelectDebug = config.Bind(
-            Section.MultiSelect,
-            "Show Multiselect Debug",
-            false,
-            new ConfigDescription(
-                "Enable multi-select debugging display",
-                null,
-                new ConfigurationManagerAttributes { IsAdvanced = true })));
+        // configEntries.Add(ShowMultiSelectDebug = config.Bind(
+        //     Section.MultiSelect,
+        //     "Show Multiselect Debug",
+        //     false,
+        //     new ConfigDescription(
+        //         "Enable multi-select debugging display",
+        //         null,
+        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // Item Swapping
         configEntries.Add(SwapItems = config.Bind(
@@ -987,14 +977,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(OpenAllContextMenu = config.Bind(
-        //     Section.Containers,
-        //     "Open All Context Flyout",
-        //     true,
-        //     new ConfigDescription(
-        //         "Add a flyout to the Open context menu to recursively open a stack of containers",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(OpenAllContextMenu = config.Bind(
+            Section.Containers,
+            "Open All Context Flyout",
+            true,
+            new ConfigDescription(
+                "Add a flyout to the Open context menu to recursively open a stack of containers",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(TagsOverCaptions = config.Bind(
         //     Section.Containers,
@@ -1243,14 +1233,14 @@ internal partial class Settings
                 new ConfigurationManagerAttributes { })));
 
         // // Flea Market
-        // configEntries.Add(EnableFleaHistory = config.Bind(
-        //     Section.FleaMarket,
-        //     "Show Filter Back Button",
-        //     true,
-        //     new ConfigDescription(
-        //         "Keep a history of flea market searches and filters, and show a back button to navigate it",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(EnableFleaHistory = config.Bind(
+            Section.FleaMarket,
+            "Show Filter Back Button",
+            true,
+            new ConfigDescription(
+                "Keep a history of flea market searches and filters, and show a back button to navigate it",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(ShowBarterIcons = config.Bind(
         //     Section.FleaMarket,
@@ -1261,41 +1251,41 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(EnableSlotSearch = config.Bind(
-        //     Section.FleaMarket,
-        //     "Enable Linked Slot Search",
-        //     true,
-        //     new ConfigDescription(
-        //         "Add a context menu to empty mod slots and allow linked searches for specifically that slot",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(EnableSlotSearch = config.Bind(
+            Section.FleaMarket,
+            "Enable Linked Slot Search",
+            true,
+            new ConfigDescription(
+                "Add a context menu to empty mod slots and allow linked searches for specifically that slot",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowRequiredQuest = config.Bind(
-        //     Section.FleaMarket,
-        //     "Show Required Quest for Locked Offers",
-        //     true,
-        //     new ConfigDescription(
-        //         "For trader items locked behind quest completion, add the name of the quest to the tooltip",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShowRequiredQuest = config.Bind(
+            Section.FleaMarket,
+            "Show Required Quest for Locked Offers",
+            true,
+            new ConfigDescription(
+                "For trader items locked behind quest completion, add the name of the quest to the tooltip",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AutoExpandCategories = config.Bind(
-        //     Section.FleaMarket,
-        //     "Auto-expand Categories",
-        //     true,
-        //     new ConfigDescription(
-        //         "Searches will auto-expand categories in the left panel if there is room wtihout scrolling",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AutoExpandCategories = config.Bind(
+            Section.FleaMarket,
+            "Auto-expand Categories",
+            true,
+            new ConfigDescription(
+                "Searches will auto-expand categories in the left panel if there is room wtihout scrolling",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ClearFiltersOnSearch = config.Bind(
-        //     Section.FleaMarket,
-        //     "Clear Filters on Search",
-        //     true,
-        //     new ConfigDescription(
-        //         "Pressing Enter after typing in the flea search bar will clear non-default filters",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ClearFiltersOnSearch = config.Bind(
+            Section.FleaMarket,
+            "Clear Filters on Search",
+            true,
+            new ConfigDescription(
+                "Pressing Enter after typing in the flea search bar will clear non-default filters",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // Add Offer
         configEntries.Add(AutoOfferPrice = config.Bind(
@@ -1316,23 +1306,23 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(KeepAddOfferOpen = config.Bind(
-        //     Section.AddOffer,
-        //     "Keep Add Offer Window Open",
-        //     false,
-        //     new ConfigDescription(
-        //         "Don't close the Add Offer window after you place an offer. Note that the window will still close if you are at max offers.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(KeepAddOfferOpen = config.Bind(
+            Section.AddOffer,
+            "Keep Add Offer Window Open",
+            false,
+            new ConfigDescription(
+                "Don't close the Add Offer window after you place an offer. Note that the window will still close if you are at max offers.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(KeepAddOfferOpenIgnoreMaxOffers = config.Bind(
-        //     Section.AddOffer,
-        //     "Keep Add Offer Window Open: Ignore Max Offers",
-        //     false,
-        //     new ConfigDescription(
-        //         "Specifically for the Keep Add Offers Window Open, this setting will keep the window open even if you're at max offers.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(KeepAddOfferOpenIgnoreMaxOffers = config.Bind(
+            Section.AddOffer,
+            "Keep Add Offer Window Open: Ignore Max Offers",
+            false,
+            new ConfigDescription(
+                "Specifically for the Keep Add Offers Window Open, this setting will keep the window open even if you're at max offers.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(RememberAutoselectSimilar = config.Bind(
         //     Section.AddOffer,

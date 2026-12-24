@@ -7,6 +7,7 @@ using EFT.Hideout;
 using EFT.InputSystem;
 using EFT.UI;
 using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using UnityEngine.UI;
 

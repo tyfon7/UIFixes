@@ -11,7 +11,6 @@ public static class RememberRepairerPatches
     public static ModulePatch[] Enable()
     {
         new RememberRepairerPatch().Enable();
-        new DefaultMaxRepairPatch().Enable();
     }
 
     public class RememberRepairerPatch : ModulePatch
@@ -32,20 +31,6 @@ public static class RememberRepairerPatches
             {
                 __instance._tradersDropDown.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey));
             }
-        }
-    }
-
-    public class DefaultMaxRepairPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(RepairerParametersPanel), nameof(RepairerParametersPanel.TraderSelected));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(RepairerParametersPanel __instance)
-        {
-            __instance._conditionSlider.CG_Awake(); // like clicking >>, aka select max value
         }
     }
 }

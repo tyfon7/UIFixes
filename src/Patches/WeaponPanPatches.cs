@@ -28,7 +28,6 @@ public static class WeaponPanPatches
         }
 
         return patches;
-
     }
 
     private static void PanCamera(PointerEventData eventData, WeaponPreview weaponPreview)

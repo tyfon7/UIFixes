@@ -56,7 +56,7 @@ public static class Extensions
 
             // This is all child categories that aren't already open; have matching *offers* (x.Count); and if they have children themselves they're a category, otherwise a subcategory
             float additionalHeight = categories
-                .Where(c => !c.R().IsOpen && c.Node != null)
+                .Where(c => !c._categoryOpen && c.Node != null)
                 .SelectMany(c => c.Node.Children)
                 .Where(n => n.Count > 0)
                 .Sum(n => n.Children.Any() ? categoryHeight : subcategoryHeight);

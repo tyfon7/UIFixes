@@ -8,6 +8,7 @@ using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.Utilities;
 using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;

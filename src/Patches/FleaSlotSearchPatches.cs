@@ -1,13 +1,13 @@
-﻿using System.Collections.Generic;
+﻿using System;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using Comfort.Common;
 using Diz.Utils;
 using EFT;
 using EFT.HandBook;
 using EFT.UI.Ragfair;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
@@ -16,9 +16,18 @@ public static class FleaSlotSearchPatches
 {
     public static ModulePatch[] Enable()
     {
-        new HandbookWorkaroundPatch().Enable();
-        new LinkedSlotSearchPatch().Enable();
-        new MyOffersPatch().Enable();
+        ModulePatch[] patches = [
+            new HandbookWorkaroundPatch(),
+            new LinkedSlotSearchPatch(),
+            new MyOffersPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Ragfair search strings are round-tripped through the handbook, so keeping the added suffix requires these shenanigans
@@ -30,7 +39,7 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(RagFair __instance, RagfairSearch[] searches, ref string __state)
+        public static void Prefix(RagFair __instance, Il2CppReferenceArray<RagfairSearch> searches, ref string __state)
         {
             if (!Settings.EnableSlotSearch.Value)
             {
@@ -100,20 +109,45 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(EftClientBackendSession __instance, ref Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
+        public static bool Prefix(EftClientBackendSession __instance, ref Il2CppTasks.Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Il2CppCollections.Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
         {
             if (string.IsNullOrEmpty(linkedSearchId) || !linkedSearchId.Contains(":"))
             {
                 return true;
             }
 
-            var completionSource = new TaskCompletionSource<Result<OffersList>>();
+            var completionSource = new Il2CppTasks.TaskCompletionSource<Result<OffersList>>();
 
-            __instance.method_5(new SendRequest
+            var parameters = new Il2CppCollections.Dictionary<string, Il2CppSystem.Object>()
+            {
+                { "page", page },
+                { "limit", limit },
+                { "sortType", sortType },
+                { "sortDirection", direction ? 1 : 0 },
+                { "currency", currency },
+                { "priceFrom", priceFrom },
+                { "priceTo", priceTo },
+                { "quantityFrom", quantityFrom },
+                { "quantityTo", quantityTo },
+                { "conditionFrom", conditionFrom },
+                { "conditionTo", conditionTo },
+                { "oneHourExpiration", oneHourExpiration },
+                { "removeBartering", removeBartering },
+                { "offerOwnerType", offerOwnerType },
+                { "onlyFunctional", onlyFunctional },
+                { "updateOfferCount", updateOfferCount },
+                { "handbookId", handbookId },
+                { "linkedSearchId", linkedSearchId },
+                { "neededSearchId", neededSearchId },
+                { "buildItems", buildItems },
+                { "buildCount", buildCount }
+            };
+
+            __instance.Send(new SendRequest
             {
                 Url = __instance._backendUrls.RagFair + "/uifixes/ragfair/find",
                 ParseInBackground = true,
-                Params = new GetOffersRequestParams<int, int, int, int, int, int, int, int, int, int, int, bool, bool, int, bool, bool, string, string, string, Dictionary<string, int>, int, int, int>(page, limit, sortType, direction ? 1 : 0, currency, priceFrom, priceTo, quantityFrom, quantityTo, conditionFrom, conditionTo, oneHourExpiration, removeBartering, offerOwnerType, onlyFunctional, updateOfferCount, handbookId, linkedSearchId, neededSearchId, buildItems, buildCount, 18, 11),
+                Params = parameters,
                 Retries = new byte?(1)
             }, delegate (Result<OffersList> result)
             {

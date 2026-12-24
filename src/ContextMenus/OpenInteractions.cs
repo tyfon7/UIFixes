@@ -1,25 +1,36 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading.Tasks;
 using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
+using Il2CppInterop.Runtime.Injection;
 
 namespace UIFixes;
 
-public class OpenInteractions(ItemContext itemContext, ItemUiContext itemUiContext) : ContextInteractions<OpenInteractions.Options>(itemUiContext)
+public class OpenInteractions : ContextInteractions<EItemType>
 {
-    private readonly ItemContext _itemContext = itemContext;
+    private readonly ItemContext _itemContext;
 
-    public override void ExecuteInteractionInternal(Options interaction)
+    public OpenInteractions(IntPtr pointer) : base(pointer) { }
+
+    public OpenInteractions(ItemContext itemContext, ItemUiContext itemUiContext) : base(ClassInjector.DerivedConstructorPointer<OpenInteractions>())
     {
-        if (_itemContext == null || _itemContext.Item is not CompoundItem compoundItem)
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<ContextInteractions<EItemType>>(this, itemUiContext);
+
+        _itemContext = itemContext;
+    }
+
+    public override void ExecuteInteractionInternal(EItemType interaction)
+    {
+        if (_itemContext == null || interaction != EItemType.All || _itemContext.Item is not CompoundItem compoundItem)
         {
             return;
         }
 
-        var taskSerializer = UIContext.gameObject.AddComponent<NestedContainerTaskSerializer>();
+        var taskSerializer = new TaskSerializer<ItemContext>(UIContext.gameObject);
         taskSerializer.Initialize(GetNestedContainers(_itemContext), containerContext =>
         {
             if (containerContext != null)
@@ -27,16 +38,16 @@ public class OpenInteractions(ItemContext itemContext, ItemUiContext itemUiConte
                 UIContext.OpenItem(containerContext.Item as CompoundItem, containerContext);
             }
 
-            return Task.CompletedTask;
+            return Il2CppTasks.Task.CompletedTask;
         });
     }
 
-    public override bool IsActive(Options button)
+    public override bool IsActive(EItemType button)
     {
-        return true;
+        return button == EItemType.All;
     }
 
-    public override IResult IsInteractive(Options button)
+    public override IResult IsInteractive(EItemType button)
     {
         return SuccessfulResult.New;
     }
@@ -44,11 +55,6 @@ public class OpenInteractions(ItemContext itemContext, ItemUiContext itemUiConte
     public override bool HasIcons
     {
         get { return false; }
-    }
-
-    public enum Options
-    {
-        All
     }
 
     private IEnumerable<ItemContext> GetNestedContainers(ItemContext first)
@@ -80,5 +86,3 @@ public class OpenInteractions(ItemContext itemContext, ItemUiContext itemUiConte
         }
     }
 }
-
-public class NestedContainerTaskSerializer : TaskSerializer<ItemContext> { }

@@ -6,6 +6,7 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
+using Il2CppInterop.Runtime.Injection;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using TMPro;
@@ -71,17 +72,18 @@ public class Plugin : BasePlugin
         Patches.AddRange(PlayerModelViewPatches.Enable());
         Patches.AddRange(WeaponZoomPatches.Enable());
         Patches.AddRange(WeaponPanPatches.Enable());
-
-        /* Disabled for 5.0
-
         Patches.AddRange(WeaponPreviewPatches.Enable());
-        Patches.AddRange(new MoveTaskbarPatch().Enable());
+        Patches.AddRange(TaskbarPatches.Enable());
         Patches.AddRange(FixFleaPatches.Enable());
         Patches.AddRange(FleaPrevSearchPatches.Enable());
         Patches.AddRange(KeepOfferWindowOpenPatches.Enable());
-        Patches.AddRange(new AssortUnlocksPatch().Enable(); // TODO: Implement server sid);
-        Patches.AddRange(new AutofillQuestItemsPatch().Enable());
+        Patches.AddRange(AssortUnlocksPatches.Enable());
+        Patches.AddRange(AutofillPatches.Enable());
         Patches.AddRange(ContextMenuPatches.Enable());
+        Patches.AddRange(FleaSlotSearchPatches.Enable());
+
+        /* Disabled for 5.0
+
         Patches.AddRange(TradingAutoSwitchPatches.Enable());
         Patches.AddRange(AddOfferRememberAutoselectPatches.Enable());
         Patches.AddRange(KeepMessagesOpenPatches.Enable());
@@ -101,7 +103,6 @@ public class Plugin : BasePlugin
         Patches.AddRange(AimToggleHoldPatches.Enable());
         Patches.AddRange(ReorderGridsPatches.Enable());
         Patches.AddRange(GPCoinPatches.Enable());
-        Patches.AddRange(FleaSlotSearchPatches.Enable());
         Patches.AddRange(FilterOutOfStockPatches.Enable());
         Patches.AddRange(SortPatches.Enable());
         Patches.AddRange(ReloadInPlacePatches.Enable());

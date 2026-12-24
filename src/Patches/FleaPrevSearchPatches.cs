@@ -9,6 +9,7 @@ using EFT.UI;
 using EFT.UI.Ragfair;
 using EFT.UI.Utilities.LightScroller;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
@@ -30,10 +31,17 @@ public static class FleaPrevSearchPatches
 
     public static ModulePatch[] Enable()
     {
-        new RagfairScreenShowPatch().Enable();
-        new OfferViewListCategoryPickedPatch().Enable();
-        new OfferViewListDoneLoadingPatch().Enable();
-        new ChangedViewListTypePatch().Enable();
+        ModulePatch[] patches = [
+            new RagfairScreenShowPatch(),
+            new OfferViewListCategoryPickedPatch(),
+            new OfferViewListDoneLoadingPatch(),
+            new ChangedViewListTypePatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
 
         Settings.EnableFleaHistory.Subscribe(enabled =>
         {
@@ -44,6 +52,8 @@ public static class FleaPrevSearchPatches
                 History.Clear();
             }
         });
+
+        return patches;
     }
 
     public class PreviousFilterButton : MonoBehaviour
@@ -56,6 +66,8 @@ public static class FleaPrevSearchPatches
         private bool _goingBack = false;
 
         public static PreviousFilterButton Instance;
+
+        public PreviousFilterButton(IntPtr pointer) : base(pointer) { }
 
         public void Awake()
         {
@@ -73,6 +85,12 @@ public static class FleaPrevSearchPatches
             _ragfairScreen = ragfairScreen;
 
             _button.SetRawText("< " + "back".Localized(), 20);
+
+            var levelLabel = transform.Find("SizeLabel/Label/YourLevel");
+            if (levelLabel != null)
+            {
+                levelLabel.gameObject.SetActive(false);
+            }
 
             _layoutElement.minWidth = -1;
             _layoutElement.preferredWidth = -1;
@@ -133,7 +151,7 @@ public static class FleaPrevSearchPatches
             HistoryEntry previousEntry = History.Peek();
 
             // Manually update parts of the UI because BSG sucks
-            UpdateColumnHeaders(_ragfairScreen.R().OfferViewList._filtersPanel, previousEntry.FilterRule.SortType, previousEntry.FilterRule.SortDirection);
+            UpdateColumnHeaders(_ragfairScreen._allOffersList._filtersPanel, previousEntry.FilterRule.SortType, previousEntry.FilterRule.SortDirection);
 
             _goingBack = true;
             ApplyFullFilter(previousEntry.FilterRule);
@@ -164,7 +182,7 @@ public static class FleaPrevSearchPatches
                 }
                 else
                 {
-                    LightScroller scroller = _ragfairScreen.R().OfferViewList._scroller;
+                    LightScroller scroller = _ragfairScreen._allOffersList._scroller;
                     current.ScrollPosition = scroller.NormalizedScrollPosition;
                 }
             }
@@ -233,7 +251,8 @@ public static class FleaPrevSearchPatches
             searches.Add(new(EFilterType.OfferOwnerType, filterRule.OfferOwnerType, filterRule.OfferOwnerType != 0));
             searches.Add(new(EFilterType.OnlyFunctional, filterRule.OnlyFunctional ? 1 : 0, filterRule.OnlyFunctional));
 
-            _ragfair.SetSearches(filterRule.ViewListType, [.. searches], false, out FilterRule newRule);
+            RagfairSearch[] searchesArray = [.. searches];
+            _ragfair.SetSearches(filterRule.ViewListType, searchesArray, false, out FilterRule newRule);
 
             // These properties don't consistute a new search, so much as a different view of the same search
             newRule.Page = filterRule.Page;
@@ -301,7 +320,7 @@ public static class FleaPrevSearchPatches
             }
 
             __state.Show(__instance, session.RagFair);
-            __instance.R().UI.AddDisposable(__state.Close);
+            __instance.UI.AddDisposable((Il2CppSystem.Action)__state.Close);
 
             // Resize the Add Offer button to use less extra space
             var addOfferLayout = __instance._addOfferButton.GetComponent<LayoutElement>();
@@ -344,9 +363,9 @@ public static class FleaPrevSearchPatches
 
         // The first thing this method does is set scrollposition to 0, so grab it first
         [PatchPrefix]
-        public static void Prefix(LightScroller ____scroller)
+        public static void Prefix(OfferViewList __instance)
         {
-            PossibleScrollPosition = ____scroller.NormalizedScrollPosition;
+            PossibleScrollPosition = __instance._scroller.NormalizedScrollPosition;
         }
 
         [PatchPostfix]
@@ -360,15 +379,15 @@ public static class FleaPrevSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(OfferViewList), nameof(OfferViewList.GetOffers), [typeof(bool), typeof(Action)]);
+            return AccessTools.Method(typeof(OfferViewList), nameof(OfferViewList.GetOffers), [typeof(bool), typeof(Il2CppSystem.Action)]);
         }
 
         [PatchPostfix]
-        public static async void Postfix(OfferViewList __instance, Task __result, EViewListType ____viewListType, BrowseCategoriesPanel ____browseCategoriesPanel)
+        public static async void Postfix(OfferViewList __instance, Il2CppTasks.Task __result)
         {
             await __result;
 
-            if (____viewListType != EViewListType.AllOffers)
+            if (__instance._viewListType != EViewListType.AllOffers)
             {
                 return;
             }
@@ -380,7 +399,7 @@ public static class FleaPrevSearchPatches
 
             if (Settings.AutoExpandCategories.Value)
             {
-                ____browseCategoriesPanel.AutoExpandCategories();
+                __instance._browseCategoriesPanel.AutoExpandCategories();
             }
         }
     }
