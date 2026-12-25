@@ -418,7 +418,7 @@ public static class MailPatches
         [PatchPostfix]
         public static void Postfix(DialogueView __instance)
         {
-            __instance.UI.AddDisposable(__instance._dialogue.OnDialogueAttachmentsChanged.Bind(() =>
+            __instance.UI.AddOnDispose(__instance._dialogue.OnDialogueAttachmentsChanged.Bind(() =>
             {
                 if (__instance._dialogue.MessagesLoaded && !__instance._dialogue.HasMessagesWithRewards && __instance._dialogue.AttachmentsNew > 0)
                 {

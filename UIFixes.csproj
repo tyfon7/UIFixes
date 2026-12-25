@@ -30,6 +30,7 @@
     <!-- <Compile Include="src\NetworkTransactionWatcher.cs" /> -->
     <Compile Include="src\TaskSerializer.cs" />
     <Compile Include="src\SearchKeyListener.cs" />
+    <Compile Include="src\WindowManager.cs" />
     <Compile Include="src\ContextMenus\EmptySlotMenu.cs" />
     <Compile Include="src\ContextMenus\EmptySlotMenuTrigger.cs" />
     <Compile Include="src\ContextMenus\InsuranceInteractions.cs" />
@@ -40,6 +41,7 @@
     <Compile Include="src\Settings\SettingSections.cs" />
     <Compile Include="src\Settings\SettingTypes.cs" />
     <Compile Include="src\Patches\AddOfferClickablePricesPatches.cs" />
+    <Compile Include="src\Patches\AddOfferRememberAutoselectPatches.cs" />
     <Compile Include="src\Patches\AFKPatches.cs" />
     <Compile Include="src\Patches\AssortUnlocksPatches.cs" />
     <Compile Include="src\Patches\AutofillPatches.cs " />
@@ -52,23 +54,30 @@
     <Compile Include="src\Patches\FleaPrevSearchPatches.cs" />
     <Compile Include="src\Patches\FleaSlotSearchPatches.cs" />
     <Compile Include="src\Patches\FocusFleaOfferNumberPatches.cs" />
+    <Compile Include="src\Patches\GridWindowButtonsPatches.cs" />
     <Compile Include="src\Patches\HideoutCameraPatches.cs" />
     <Compile Include="src\Patches\HideoutLevelPatches.cs" />
     <Compile Include="src\Patches\HideoutSearchPatches.cs" />
     <Compile Include="src\Patches\InspectWindowResizePatches.cs" />
     <Compile Include="src\Patches\InspectWindowStatsPatches.cs" />
+    <Compile Include="src\Patches\KeepMessagesOpenPatches.cs" />
     <Compile Include="src\Patches\KeepOfferWindowOpenPatches.cs" />
+    <Compile Include="src\Patches\MagPresetsPatches.cs" />
     <!-- <Compile Include="src\Patches\MailPatches.cs" /> -->
     <!-- <Compile Include="src\Patches\MultiSelectPatches.cs" /> -->
     <Compile Include="src\Patches\PlayerModelViewPatches.cs" />
     <Compile Include="src\Patches\QuickAccessPanelPatches.cs" />
+    <Compile Include="src\Patches\RememberRepairerPatches.cs" />
     <Compile Include="src\Patches\ScrollPatches.cs" />
     <Compile Include="src\Patches\SwapPatches.cs" />
     <Compile Include="src\Patches\SyncScrollPositionPatches.cs" />
     <Compile Include="src\Patches\TaskbarPatches.cs" />
+    <Compile Include="src\Patches\TradeQuantityPatches.cs" />
+    <Compile Include="src\Patches\TradingAutoSwitchPatches.cs " />
     <Compile Include="src\Patches\WeaponPanPatches.cs" />
     <Compile Include="src\Patches\WeaponPreviewPatches.cs" />
     <Compile Include="src\Patches\WeaponZoomPatches.cs" />
+    <Compile Include="src\Patches\WindowPatches.cs" />
   </ItemGroup>
 
   <ItemGroup>

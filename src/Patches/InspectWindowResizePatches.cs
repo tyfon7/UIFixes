@@ -303,7 +303,7 @@ internal static class InspectWindowResizePatches
         [PatchPostfix]
         public static void Postfix(CompactCharacteristicPanel __instance)
         {
-            __instance.UI.AddDisposable((Il2CppSystem.Action)Settings.StatFontSize.Bind(fontSize =>
+            __instance.UI.AddOnDispose(Settings.StatFontSize.Bind(fontSize =>
             {
                 __instance.NameText.fontSize = fontSize;
                 __instance.ValueText.fontSize = fontSize;
@@ -321,7 +321,7 @@ internal static class InspectWindowResizePatches
         [PatchPostfix]
         public static void Postfix(ItemInfoWindowLabels __instance)
         {
-            __instance.UI.AddDisposable((Il2CppSystem.Action)Settings.InspectDescriptionFontSize.Bind(fontSize =>
+            __instance.UI.AddOnDispose(Settings.InspectDescriptionFontSize.Bind(fontSize =>
             {
                 if (__instance._description != null)
                 {

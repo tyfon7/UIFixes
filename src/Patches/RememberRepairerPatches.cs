@@ -2,7 +2,6 @@
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using UnityEngine;
 
 namespace UIFixes;
 
@@ -10,13 +9,20 @@ public static class RememberRepairerPatches
 {
     public static ModulePatch[] Enable()
     {
-        new RememberRepairerPatch().Enable();
+        ModulePatch[] patches = [
+            new RememberRepairerPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class RememberRepairerPatch : ModulePatch
     {
-        private static readonly string PlayerPrefKey = "UIFixes.Repair.CurrentRepairerIndex";
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(RepairerParametersPanel), nameof(RepairerParametersPanel.Show));
@@ -25,11 +31,11 @@ public static class RememberRepairerPatches
         [PatchPostfix]
         public static void Postfix(RepairerParametersPanel __instance)
         {
-            __instance.R().UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(index => PlayerPrefs.SetInt(PlayerPrefKey, index)));
+            __instance.UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(index => Settings.LastRepairer.Value = index));
 
-            if (PlayerPrefs.HasKey(PlayerPrefKey))
+            if (Settings.LastRepairer.Value > -1)
             {
-                __instance._tradersDropDown.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey));
+                __instance._tradersDropDown.UpdateValue(Settings.LastRepairer.Value);
             }
         }
     }

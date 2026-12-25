@@ -3,8 +3,13 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using EFT;
+using EFT.Achievements;
+using EFT.HealthSystem;
 using EFT.InputSystem;
 using EFT.InventoryLogic;
+using EFT.Prestige;
+using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -18,22 +23,30 @@ public static class WindowPatches
 {
     public static ModulePatch[] Enable()
     {
-        new WindowOpenPatch(nameof(ItemUiContext.Inspect)).Enable();
-        new WindowOpenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
-        new WindowClosePatch().Enable();
+        ModulePatch[] patches = [
+            new WindowOpenPatch(nameof(ItemUiContext.Inspect)),
+            new WindowOpenPatch(nameof(ItemUiContext.OpenItem)), // grids
+            new WindowClosePatch(),
 
-        new InventoryShowPatch().Enable();
-        new InventoryClosePatch().Enable();
+            new InventoryShowPatch(),
+            new InventoryClosePatch(),
+            // TODO: Handle changing tabs in character screen?
 
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.Inspect)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.EditTag)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenInsuranceWindow)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenRepairWindow)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
+            new KeepWindowOnScreenPatch(nameof(ItemUiContext.Inspect)),
+            new KeepWindowOnScreenPatch(nameof(ItemUiContext.EditTag)),
+            new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenInsuranceWindow)),
+            new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenRepairWindow)),
+            new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenItem)), // grids
 
-        new KeepTopOnScreenPatch().Enable();
+            new KeepTopOnScreenPatch(),
+        ];
 
-        new BorderPrioritizedWindow().Enable();
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class WindowOpenPatch(string methodName) : ModulePatch
@@ -44,9 +57,9 @@ public static class WindowPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(List<ItemUiContext.WindowData> ____windows)
+        public static void Postfix(ItemUiContext __instance)
         {
-            if (____windows.LastOrDefault() is ItemUiContext.WindowData windowData)
+            if (__instance._windows.LastOrDefault() is ItemUiContext.WindowData windowData)
             {
                 WindowManager.Instance.OnOpen(windowData);
             }
@@ -71,12 +84,14 @@ public static class WindowPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.ShowWithTab));
+            return AccessTools.DeclaredMethod(
+                typeof(InventoryScreen),
+                nameof(InventoryScreen.Show),
+                [typeof(IHealthController), typeof(InventoryController), typeof(QuestController), typeof(AchievementsController), typeof(PrestigeController), typeof(CompoundItem), typeof(EInventoryTab), typeof(IEftSession), typeof(ItemContext), typeof(bool)]);
         }
 
-        // The actual work of showing the inventory is in a coroutine that runs ShowWithTab, so wrap it and run after
         [PatchPostfix]
-        public static void Postfix(ref IEnumerator __result, ItemContext ____itemContext)
+        public static void Postfix(InventoryScreen __instance)
         {
             // Only restore windows out of raid
             if (Plugin.InRaid())
@@ -85,17 +100,13 @@ public static class WindowPatches
                 return;
             }
 
-            __result = PostfixEnumerator(__result, ____itemContext);
-        }
-
-        private static IEnumerator PostfixEnumerator(IEnumerator enumerator, ItemContext itemContext)
-        {
-            while (enumerator.MoveNext())
+            Action restore = () =>
             {
-                yield return enumerator.Current;
-            }
+                Plugin.Instance.Log.LogInfo("Trying to restore windows");
+                WindowManager.Instance.RestoreWindows(__instance._itemContext);
+            };
 
-            WindowManager.Instance.RestoreWindows(itemContext);
+            __instance.WaitOneFrame(restore);
         }
     }
 
@@ -109,6 +120,7 @@ public static class WindowPatches
         [PatchPrefix]
         public static void Prefix()
         {
+            Plugin.Instance.Log.LogInfo("Saving windows");
             WindowManager.Instance.SaveWindows();
         }
     }
@@ -156,32 +168,6 @@ public static class WindowPatches
                 Vector2 vector4 = new((float)Math.Round(vector3.x), (float)Math.Round(vector3.y));
                 transform.position = vector4 - vector2;
             }
-        }
-    }
-
-    public class BorderPrioritizedWindow : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(GridWindow), nameof(GridWindow.SetSelectedAsTargetVisual));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(GridWindow __instance, bool selected)
-        {
-            if (!Settings.HighlightPrioritizedWindowBorder.Value)
-            {
-                return;
-            }
-
-            // border is not normally changed so I couldn't find a cached property
-            var border = __instance.transform.Find("Border")?.GetComponent<Image>();
-            if (border == null)
-            {
-                return;
-            }
-
-            border.color = selected ? __instance._iconColorSelected : __instance._iconColorIdle;
         }
     }
 }

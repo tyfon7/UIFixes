@@ -67,13 +67,11 @@ public static class PlayerModelViewPatches
 
             // When clothes change, this screen doesn't get closed but the player view does.
             // Cleaning up the handlers on the model's cleanup prevents them from piling up
-            Action onDispose = () =>
+            __instance._playerModelView.UI.AddOnDispose(() =>
             {
                 __instance._dragTrigger.onDrag -= OnDrag;
                 scrollTrigger.OnOnScroll -= OnOnScroll;
-            };
-
-            __instance._playerModelView.UI.AddDisposable((Il2CppSystem.Action)onDispose);
+            });
 
             return false;
         }

@@ -1,149 +1,30 @@
 ﻿using System;
 using System.Linq;
 using System.Reflection;
-using Comfort.Common;
-using EFT.Trading;
 using EFT.UI;
-using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using static EFT.UI.TraderScreensGroup;
-using static EFT.UI.TradingScreen;
 
 namespace UIFixes;
 
 public static class TradingAutoSwitchPatches
 {
-    private static Tab BuyTab;
-    private static Tab SellTab;
-
     public static ModulePatch[] Enable()
     {
-        new GetBuySellTabsPatch().Enable();
-        new SwitchOnClickPatch().Enable();
-        new RefreshOnSwitchPatch().Enable();
+        ModulePatch[] patches = [
+            new RestoreTraderPatch(),
+            new RestoreTabPatch(),
+            new RememberTraderAndTabPatch()
+        ];
 
-        new RestoreTraderPatch().Enable();
-        new RestoreTabPatch().Enable();
-        new RememberTraderAndTabPatch().Enable();
-    }
-
-    // Get references to the buy/sell tabs
-    public class GetBuySellTabsPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
+        foreach (var patch in patches)
         {
-            return AccessTools.Method(typeof(TraderDealScreen), nameof(TraderDealScreen.Show));
+            patch.Enable();
         }
 
-        [PatchPostfix]
-        public static void Postfix(TraderDealScreen __instance)
-        {
-            BuyTab = __instance._buyTab;
-            SellTab = __instance._sellTab;
-
-            __instance.R().UI.AddDisposable(() =>
-            {
-                BuyTab = null;
-                SellTab = null;
-            });
-        }
-    }
-
-    // Basically reimplementing this method for the two cases I want to handle
-    // Key difference being not to check the current trading mode
-    public class SwitchOnClickPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(TradingItemView), nameof(TradingItemView.OnClick));
-        }
-
-        [PatchPrefix]
-        public static bool Prefix(
-            TradingItemView __instance,
-            PointerEventData.InputButton button,
-            bool doubleClick,
-            ETradingItemViewType ____itemViewType,
-            Assortment ____traderAssortment,
-            bool ____canSelect)
-        {
-            if (!Settings.AutoSwitchTrading.Value || SellTab == null || BuyTab == null)
-            {
-                return true;
-            }
-
-            if (____traderAssortment == null)
-            {
-                return true;
-            }
-
-            if (button != PointerEventData.InputButton.Left || ____itemViewType == ETradingItemViewType.TradingTable)
-            {
-                return true;
-            }
-
-            bool ctrlPressed = Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);
-            if (!ctrlPressed && doubleClick)
-            {
-                return true;
-            }
-
-            try
-            {
-                if (!____canSelect && ctrlPressed)
-                {
-                    SellTab.OnPointerClick(null);
-                    if (____traderAssortment.QuickFindTradingAppropriatePlace(__instance.Item, null))
-                    {
-                        __instance.ItemContext?.CloseDependentWindows();
-                        __instance.HideTooltip();
-                        Singleton<GUISounds>.Instance.PlayItemSound(__instance.Item.ItemSound, EInventorySoundType.pickup, false);
-                    }
-
-                    return false;
-                }
-
-                if (____canSelect)
-                {
-                    BuyTab.OnPointerClick(null);
-                    ____traderAssortment.SelectItem(__instance.Item);
-
-                    return false;
-                }
-            }
-            catch (Exception e)
-            {
-                Logger.LogError(e);
-            }
-
-            return true;
-        }
-    }
-
-    // BSG has a bug with or without my changes that the Deal button doesn't light up when swapping to Sell and there are items already there
-    // On switching back and forth, the for sale items aren't grayed out anymore. I can't figure out how they get set/unset
-    public class RefreshOnSwitchPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(TraderDealScreen), nameof(TraderDealScreen.TraderModeChanged));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(Trader ____trader)
-        {
-            if (____trader.CurrentAssortment == null)
-            {
-                return;
-            }
-
-            // Normally this is invoked on selected item change, etc. 
-            ____trader.CurrentAssortment.PreparedItemsChanged.Invoke();
-            ____trader.CurrentAssortment.PreparedSumChanged.Invoke();
-        }
+        return patches;
     }
 
     public class RestoreTraderPatch : ModulePatch
@@ -181,12 +62,12 @@ public static class TradingAutoSwitchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            // method_4 is called near the end of TraderScreensGroup.Show(), right before SelectTrader(), which sets the trader and tab
-            return AccessTools.Method(typeof(TraderScreensGroup), nameof(TraderScreensGroup.method_4));
+            // SpawnCards is called near the end of TraderScreensGroup.Show(), right before SelectTrader(), which sets the trader and tab
+            return AccessTools.Method(typeof(TraderScreensGroup), nameof(TraderScreensGroup.SpawnCards));
         }
 
         [PatchPrefix]
-        public static void Postfix(TraderScreensGroup __instance, ref ETraderMode ____traderMode)
+        public static void Postfix(TraderScreensGroup __instance)
         {
             var data = __instance.GetComponent<LastTraderTabData>();
             if (data == null)
@@ -196,8 +77,8 @@ public static class TradingAutoSwitchPatches
 
             if (data.LastTraderMode != ETraderMode.Trade)
             {
-                ____traderMode = data.LastTraderMode;
-                __instance.SetMode(____traderMode);
+                __instance._traderMode = data.LastTraderMode;
+                __instance.SetMode(__instance._traderMode);
             }
         }
     }
@@ -210,7 +91,7 @@ public static class TradingAutoSwitchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(TraderScreensGroup __instance, ETraderMode ____traderMode)
+        public static void Prefix(TraderScreensGroup __instance)
         {
             if (!Settings.RememberLastTrader.Value)
             {
@@ -219,7 +100,7 @@ public static class TradingAutoSwitchPatches
 
             var data = __instance.GetOrAddComponent<LastTraderTabData>();
             data.LastTraderId = __instance.Trader.Id;
-            data.LastTraderMode = ____traderMode;
+            data.LastTraderMode = __instance._traderMode;
         }
     }
 
@@ -227,5 +108,7 @@ public static class TradingAutoSwitchPatches
     {
         public string LastTraderId { get; set; }
         public ETraderMode LastTraderMode { get; set; }
+
+        public LastTraderTabData(IntPtr pointer) : base(pointer) { }
     }
 }

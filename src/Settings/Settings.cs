@@ -11,7 +11,7 @@ namespace UIFixes;
 internal partial class Settings
 {
     // // Interface
-    // public static ConfigEntry<bool> KeepMessagesOpen { get; set; }
+    public static ConfigEntry<bool> KeepMessagesOpen { get; set; }
     public static ConfigEntry<bool> AutofillQuestTurnIns { get; set; }
     // public static ConfigEntry<bool> ContextMenuOnRight { get; set; }
     public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
@@ -20,9 +20,9 @@ internal partial class Settings
     // public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
     // public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
     public static ConfigEntry<bool> RestoreAsyncScrollPositions { get; set; } // Advanced
-    // public static ConfigEntry<bool> RemoveDefaultMagPresetName { get; set; } // Advanced
     public static ConfigEntry<bool> LoadMagPresetOnBullets { get; set; } // Advanced
     // public static ConfigEntry<bool> ShowGroupInvitePanel { get; set; } // Advanced
+    public static ConfigEntry<int> LastRepairer { get; set; } // Advanced
 
     // Dialogs
     public static ConfigEntry<WeaponPresetConfirmationOption> ShowPresetConfirmations { get; set; }
@@ -134,7 +134,7 @@ internal partial class Settings
     public static ConfigEntry<int> StatFontSize { get; set; }
     public static ConfigEntry<int> InspectDescriptionFontSize { get; set; }
     public static ConfigEntry<bool> StyleItemPanel { get; set; } // Advanced
-    // public static ConfigEntry<bool> AddContainerButtons { get; set; } // Advanced
+    public static ConfigEntry<bool> AddContainerButtons { get; set; } // Advanced
 
     // // Stash
     // public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
@@ -143,11 +143,11 @@ internal partial class Settings
     // public static ConfigEntry<bool> ShowGPCurrency { get; set; }
 
     // // Trading
-    // public static ConfigEntry<bool> AutoSwitchTrading { get; set; }
+    public static ConfigEntry<bool> AutoSwitchTrading { get; set; }
     // public static ConfigEntry<bool> DailyQuestIcon { get; set; }
     // public static ConfigEntry<bool> HandOverQuestItemsIcon { get; set; }
     // public static ConfigEntry<bool> QuestHandOverQuestItemsIcon { get; set; }
-    // public static ConfigEntry<bool> RememberLastTrader { get; set; }
+    public static ConfigEntry<bool> RememberLastTrader { get; set; }
     // public static ConfigEntry<bool> ShowOutOfStockCheckbox { get; set; }
     public static ConfigEntry<KeyboardShortcut> PurchaseAllKeybind { get; set; }
 
@@ -164,7 +164,8 @@ internal partial class Settings
     public static ConfigEntry<bool> UpdatePriceOnBulk { get; set; }
     public static ConfigEntry<bool> KeepAddOfferOpen { get; set; }
     public static ConfigEntry<bool> KeepAddOfferOpenIgnoreMaxOffers { get; set; } // Advanced
-    // public static ConfigEntry<bool> RememberAutoselectSimilar { get; set; } // Advanced
+    public static ConfigEntry<bool> RememberAutoselectSimilar { get; set; } // Advanced
+    public static ConfigEntry<bool> AutoselectSimilar { get; set; } // Advanced
 
     // // Hideout
     // public static ConfigEntry<AutoWishlistBehavior> AutoWishlistUpgrades { get; set; }
@@ -177,11 +178,10 @@ internal partial class Settings
     // public static ConfigEntry<bool> FullyDisassemble { get; set; } // Advanced
 
     // // Windows
-    // public static ConfigEntry<bool> SaveOpenInspectWindows { get; set; }
-    // public static ConfigEntry<bool> SaveOpenContainerWindows { get; set; }
-    // public static ConfigEntry<bool> PerItemInspectPositions { get; set; }
-    // public static ConfigEntry<bool> PerItemContainerPositions { get; set; }
-    // public static ConfigEntry<bool> HighlightPrioritizedWindowBorder { get; set; }
+    public static ConfigEntry<bool> SaveOpenInspectWindows { get; set; }
+    public static ConfigEntry<bool> SaveOpenContainerWindows { get; set; }
+    public static ConfigEntry<bool> PerItemInspectPositions { get; set; }
+    public static ConfigEntry<bool> PerItemContainerPositions { get; set; }
 
     public static List<ConfigEntryBase> AllConfigs = [];
 
@@ -199,15 +199,15 @@ internal partial class Settings
 
         ConfigManager = IL2CPPChainloader.Instance.Plugins["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
 
-        // // Interface
-        // configEntries.Add(KeepMessagesOpen = config.Bind(
-        //     Section.Interface,
-        //     "Keep Messages Window Open",
-        //     true,
-        //     new ConfigDescription(
-        //         "After receiving items from a transfer, reopen the messages window where you left off",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Interface
+        configEntries.Add(KeepMessagesOpen = config.Bind(
+            Section.Interface,
+            "Keep Messages Window Open",
+            true,
+            new ConfigDescription(
+                "After receiving items from a transfer, reopen the messages window where you left off",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(AutofillQuestTurnIns = config.Bind(
             Section.Interface,
@@ -281,15 +281,6 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(RemoveDefaultMagPresetName = config.Bind(
-        //     Section.Interface,
-        //     "Remove Default Mag Preset Name",
-        //     true,
-        //     new ConfigDescription(
-        //         "Clear the default mag preset name and improve the mag preset UI. Disable this to restore the wonky default UI.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
-
         configEntries.Add(LoadMagPresetOnBullets = config.Bind(
             Section.Interface,
             "Mag Presets Context Menu on Bullets",
@@ -307,6 +298,15 @@ internal partial class Settings
         //         "Show the group panel on the main task bar. Requires restart. Note that it doesn't work, throws errors, and serves no purpose in SPTushonka.",
         //         null,
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+
+        configEntries.Add(LastRepairer = config.Bind(
+            Section.Interface,
+            "Last Repairer Index",
+            -1,
+            new ConfigDescription(
+                "This remembers the last repairer you used",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // Dialogs
         configEntries.Add(ShowPresetConfirmations = config.Bind(
@@ -1122,14 +1122,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(AddContainerButtons = config.Bind(
-        //     Section.InspectWindows,
-        //     "Add Left/Right Buttons on Containers",
-        //     true,
-        //     new ConfigDescription(
-        //         "Adds snap left and snap right buttons to container windows too",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(AddContainerButtons = config.Bind(
+            Section.InspectWindows,
+            "Add Left/Right Buttons on Containers",
+            true,
+            new ConfigDescription(
+                "Adds snap left and snap right buttons to container windows too",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // // Stash
         // configEntries.Add(StashSearchContextMenu = config.Bind(
@@ -1168,15 +1168,15 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // // Trading
-        // configEntries.Add(AutoSwitchTrading = config.Bind(
-        //     Section.Trading,
-        //     "Autoswitch Buy/Sell when Trading",
-        //     true,
-        //     new ConfigDescription(
-        //         "Click a trader's item, switch to buy mode. Control-click your item, switch to sell mode.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Trading
+        configEntries.Add(AutoSwitchTrading = config.Bind(
+            Section.Trading,
+            "Autoswitch Buy/Sell when Trading",
+            true,
+            new ConfigDescription(
+                "Click a trader's item, switch to buy mode. Control-click your item, switch to sell mode.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(DailyQuestIcon = config.Bind(
         //     Section.Trading,
@@ -1205,14 +1205,14 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RememberLastTrader = config.Bind(
-        //     Section.Trading,
-        //     "Remember Last Trader",
-        //     false,
-        //     new ConfigDescription(
-        //         "The trading screen will start at the last trader you visited, even after completely closing the trading screen",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RememberLastTrader = config.Bind(
+            Section.Trading,
+            "Remember Last Trader",
+            false,
+            new ConfigDescription(
+                "The trading screen will start at the last trader you visited, even after completely closing the trading screen",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(ShowOutOfStockCheckbox = config.Bind(
         //     Section.Trading,
@@ -1324,14 +1324,23 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(RememberAutoselectSimilar = config.Bind(
-        //     Section.AddOffer,
-        //     "Remember Add Offer Autoselect Similar",
-        //     true,
-        //     new ConfigDescription(
-        //         "Remember the state of the Autoselect Similar checkbox in the Add Offer window",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(RememberAutoselectSimilar = config.Bind(
+            Section.AddOffer,
+            "Remember Add Offer Autoselect Similar",
+            true,
+            new ConfigDescription(
+                "Remember the state of the Autoselect Similar checkbox in the Add Offer window",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
+
+        configEntries.Add(AutoselectSimilar = config.Bind(
+            Section.AddOffer,
+            "Add Offer Autoselect Similar",
+            false,
+            new ConfigDescription(
+                "The actual state of the Autoselect Similar checkbox in the Add Offer window. Only used if the setting above this one is enabled.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // // Hideout
         // configEntries.Add(AutoWishlistUpgrades = config.Bind(
@@ -1391,51 +1400,42 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // // Windows
-        // configEntries.Add(SaveOpenInspectWindows = config.Bind(
-        //     Section.Windows,
-        //     "Remember Inspect Windows",
-        //     false,
-        //     new ConfigDescription(
-        //         "Save and restore inspect windows when you leave and return to your inventory (out of raid)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Windows
+        configEntries.Add(SaveOpenInspectWindows = config.Bind(
+            Section.Windows,
+            "Remember Inspect Windows",
+            false,
+            new ConfigDescription(
+                "Save and restore inspect windows when you leave and return to your inventory (out of raid)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SaveOpenContainerWindows = config.Bind(
-        //     Section.Windows,
-        //     "Remember Open Containers",
-        //     true,
-        //     new ConfigDescription(
-        //         "Save and restore container windows when you leave and return to your inventory (out of raid)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SaveOpenContainerWindows = config.Bind(
+            Section.Windows,
+            "Remember Open Containers",
+            true,
+            new ConfigDescription(
+                "Save and restore container windows when you leave and return to your inventory (out of raid)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(PerItemInspectPositions = config.Bind(
-        //     Section.Windows,
-        //     "Remember Inspect Position per Item",
-        //     true,
-        //     new ConfigDescription(
-        //         "Always open inspect windows for a given item in the same place",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(PerItemInspectPositions = config.Bind(
+            Section.Windows,
+            "Remember Inspect Position per Item",
+            true,
+            new ConfigDescription(
+                "Always open inspect windows for a given item in the same place",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(PerItemContainerPositions = config.Bind(
-        //     Section.Windows,
-        //     "Remember Container Position per Item",
-        //     true,
-        //     new ConfigDescription(
-        //         "Always open windows for a given container in the same place",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(HighlightPrioritizedWindowBorder = config.Bind(
-        //     Section.Windows,
-        //     "Highlight Priority Window Border",
-        //     true,
-        //     new ConfigDescription(
-        //         "Outline the prioritized window with yellow",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(PerItemContainerPositions = config.Bind(
+            Section.Windows,
+            "Remember Container Position per Item",
+            true,
+            new ConfigDescription(
+                "Always open windows for a given container in the same place",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         RecalcOrder(configEntries);
 

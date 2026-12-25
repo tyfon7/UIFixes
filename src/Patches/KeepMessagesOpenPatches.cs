@@ -14,8 +14,17 @@ public static class KeepMessagesOpenPatches
 
     public static ModulePatch[] Enable()
     {
-        new SniffChatPanelClosePatch().Enable();
-        new ReopenMessagesPatch().Enable();
+        ModulePatch[] patches = [
+            new SniffChatPanelClosePatch(),
+            new ReopenMessagesPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class SniffChatPanelClosePatch : ModulePatch

@@ -320,7 +320,7 @@ public static class FleaPrevSearchPatches
             }
 
             __state.Show(__instance, session.RagFair);
-            __instance.UI.AddDisposable((Il2CppSystem.Action)__state.Close);
+            __instance.UI.AddOnDispose(__state.Close);
 
             // Resize the Add Offer button to use less extra space
             var addOfferLayout = __instance._addOfferButton.GetComponent<LayoutElement>();

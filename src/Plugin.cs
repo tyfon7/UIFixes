@@ -81,17 +81,17 @@ public class Plugin : BasePlugin
         Patches.AddRange(AutofillPatches.Enable());
         Patches.AddRange(ContextMenuPatches.Enable());
         Patches.AddRange(FleaSlotSearchPatches.Enable());
-
-        /* Disabled for 5.0
-
         Patches.AddRange(TradingAutoSwitchPatches.Enable());
         Patches.AddRange(AddOfferRememberAutoselectPatches.Enable());
         Patches.AddRange(KeepMessagesOpenPatches.Enable());
         Patches.AddRange(TradeQuantityPatches.Enable());
         Patches.AddRange(RememberRepairerPatches.Enable());
-        Patches.AddRange(new GridWindowButtonsPatch().Enable());
+        Patches.AddRange(GridWindowButtonsPatches.Enable());
         Patches.AddRange(MagPresetsPatches.Enable());
         Patches.AddRange(WindowPatches.Enable());
+
+        /* Disabled for 5.0
+
         Patches.AddRange(ContextMenuShortcutPatches.Enable());
         Patches.AddRange(OpenSortingTablePatches.Enable());
         Patches.AddRange(LoadAmmoInRaidPatches.Enable());

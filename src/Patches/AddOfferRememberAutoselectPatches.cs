@@ -1,7 +1,10 @@
 ﻿using System.Reflection;
+using EFT.HandBook;
+using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
@@ -9,38 +12,38 @@ namespace UIFixes;
 
 public static class AddOfferRememberAutoselectPatches
 {
-    private static readonly string PlayerPrefKey = "UIFixes.AddOffer.AutoselectSimilar";
-
     public static ModulePatch[] Enable()
     {
-        new RememberAutoselectPatch().Enable();
-        new RestoreAutoselectPatch().Enable();
+        ModulePatch[] patches = [
+            new RememberAutoselectPatch(),
+            new RestoreAutoselectPatch()
+        ];
 
-        Settings.RememberAutoselectSimilar.Subscribe(enabled =>
+        foreach (var patch in patches)
         {
-            if (!enabled)
-            {
-                PlayerPrefs.DeleteKey(PlayerPrefKey);
-                PlayerPrefs.Save();
-            }
-        });
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class RememberAutoselectPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(AddOfferWindow), nameof(AddOfferWindow.AutoSelectSimilarChanged));
+            return AccessTools.Method(typeof(AddOfferWindow), nameof(AddOfferWindow.Awake));
         }
 
         [PatchPostfix]
-        public static void Postfix(bool value)
+        public static void Postfix(AddOfferWindow __instance)
         {
-            if (Settings.RememberAutoselectSimilar.Value)
+            __instance._autoSelectSimilar.onValueChanged.AddListener(value =>
             {
-                PlayerPrefs.SetInt(PlayerPrefKey, value ? 1 : 0);
-                PlayerPrefs.Save();
-            }
+                if (Settings.RememberAutoselectSimilar.Value)
+                {
+                    Settings.AutoselectSimilar.Value = value;
+                }
+            });
         }
     }
 
@@ -48,16 +51,18 @@ public static class AddOfferRememberAutoselectPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(AddOfferWindow), nameof(AddOfferWindow.Awake));
+            return AccessTools.Method(
+                typeof(AddOfferWindow),
+                nameof(AddOfferWindow.Show),
+                [typeof(InventoryController), typeof(Il2CppReferenceArray<CompoundItem>), typeof(RagFair), typeof(Handbook), typeof(ItemUiContext), typeof(WeaponPreviewPool), typeof(Item)]);
         }
 
         [PatchPrefix]
-        public static void Prefix(UpdatableToggle ____autoSelectSimilar)
+        public static void Prefix(AddOfferWindow __instance)
         {
-            if (Settings.RememberAutoselectSimilar.Value && PlayerPrefs.HasKey(PlayerPrefKey))
+            if (Settings.RememberAutoselectSimilar.Value)
             {
-                ____autoSelectSimilar.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey) == 1);
-                PlayerPrefs.Save();
+                __instance._autoSelectSimilar.UpdateValue(Settings.AutoselectSimilar.Value);
             }
         }
     }

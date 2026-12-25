@@ -69,7 +69,7 @@ public static class FilterStockPresetsPatches
             }
 
             Settings.ShowStockPresets.SettingChanged += Reload;
-            __instance.R().UI.AddDisposable(() => Settings.ShowStockPresets.SettingChanged -= Reload);
+            __instance.UI.AddOnDispose(() => Settings.ShowStockPresets.SettingChanged -= Reload);
 
             if (!Settings.ShowStockPresets.Value)
             {
