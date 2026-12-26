@@ -4,6 +4,7 @@ internal partial class Settings
 {
     private static class Section
     {
+        public const string General = "0. General";
         public const string Interface = "A. Interface";
         public const string Dialogs = "B. Dialogs";
         public const string Gameplay = "C. Gameplay";

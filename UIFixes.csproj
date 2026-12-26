@@ -37,6 +37,7 @@
     <Compile Include="src\ContextMenus\InsuranceInteractions.cs" />
     <Compile Include="src\ContextMenus\OpenInteractions.cs" />
     <Compile Include="src\ContextMenus\RepairInteractions.cs" />
+    <Compile Include="src\Settings\Localization.cs" />
     <Compile Include="src\Settings\Settings.cs" />
     <Compile Include="src\Settings\SettingExtensions.cs" />
     <Compile Include="src\Settings\SettingSections.cs" />

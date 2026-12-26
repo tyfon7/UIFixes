@@ -29,6 +29,10 @@
       Command='
         xcopy /F /Y "$(TargetPath)" "%(DeployTarget.Path)\BepInEx\plugins\"
 
+        if exist "$(ProjectDir)locales" (
+          xcopy /F /Y /I "$(ProjectDir)locales\*.json" "%(DeployTarget.Path)\BepInEx\plugins\Tyfon.UIFixes\locales\"
+        )
+
         if $(ConfigurationName) == Debug (
           xcopy /F /Y "$(ProjectDir)$(OutDir)$(TargetName).pdb" "%(DeployTarget.Path)\BepInEx\plugins\"
         )'

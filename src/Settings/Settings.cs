@@ -10,6 +10,9 @@ namespace UIFixes;
 
 internal partial class Settings
 {
+    // General
+    public static ConfigEntry<string> Language { get; set; }
+
     // // Interface
     public static ConfigEntry<bool> KeepMessagesOpen { get; set; }
     public static ConfigEntry<bool> AutofillQuestTurnIns { get; set; }
@@ -198,6 +201,26 @@ internal partial class Settings
         var configEntries = AllConfigs;
 
         ConfigManager = IL2CPPChainloader.Instance.Plugins["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
+
+        Localization.Initialize();
+
+        // General
+        configEntries.Add(Language = config.Bind(
+            Section.General,
+            "Language",
+            Localization.AutoLanguage,
+            new ConfigDescription(
+                "Select the display language for configuration menus. 'Auto' detects your system language.",
+                new AcceptableValueList<string>(Localization.GetLanguageOptions()),
+                new ConfigurationManagerAttributes { })));
+
+        Localization.SetLanguage(Language.Value);
+        Language.Subscribe(lang =>
+        {
+            Localization.SetLanguage(lang);
+            Localization.ApplyToConfigs(AllConfigs);
+            ConfigManager?.BuildSettingList();
+        });
 
         // Interface
         configEntries.Add(KeepMessagesOpen = config.Bind(
@@ -1438,6 +1461,7 @@ internal partial class Settings
                 new ConfigurationManagerAttributes { })));
 
         RecalcOrder(configEntries);
+        Localization.ApplyToConfigs(configEntries);
 
         // EnableMultiSelectInRaid.DependOn(EnableMultiSelect);
         // ShowMultiSelectDebug.DependOn(EnableMultiSelect, false);
