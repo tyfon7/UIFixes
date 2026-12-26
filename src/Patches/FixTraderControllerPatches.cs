@@ -12,8 +12,17 @@ public static class FixTraderControllerPatches
 
     public static ModulePatch[] Enable()
     {
-        new ExecutePossibleActionSimulateFalsePatch().Enable();
-        new BlockPartialTransfersPatch().Enable();
+        ModulePatch[] patches = [
+            new ExecutePossibleActionSimulateFalsePatch(),
+            new BlockPartialTransfersPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class ExecutePossibleActionSimulateFalsePatch : ModulePatch

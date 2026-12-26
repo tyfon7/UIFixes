@@ -26,7 +26,6 @@ public static class QuickAccessPanelPatches
 
             new FixVisibilityPatch(),
             new TranslateCommandHackPatch(),
-            // new LeaveHideoutPatch()
         ];
 
         foreach (var patch in patches)
@@ -152,19 +151,4 @@ public static class QuickAccessPanelPatches
             FixVisibilityPatch.Ignorable = false;
         }
     }
-
-    // public class LeaveHideoutPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.CloseAction));
-    //     }
-
-    //     // Upon entering the hideout (in first person), the quickbar is disabled. BSG never re-enables it!
-    //     [PatchPostfix]
-    //     public static void Postfix(EftBattleUIScreen.HideoutBattleUIScreenController __instance)
-    //     {
-    //         __instance.OnShootingRangeStatus(true);
-    //     }
-    // }
 }

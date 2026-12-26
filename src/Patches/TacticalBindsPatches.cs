@@ -7,6 +7,7 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.Settings;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
@@ -16,13 +17,22 @@ public static class TacticalBindsPatches
 {
     public static ModulePatch[] Enable()
     {
-        new BindableTacticalPatch().Enable();
-        new ReachableTacticalPatch().Enable();
-        new UseTacticalPatch().Enable();
+        ModulePatch[] patches = [
+            new BindableTacticalPatch(),
+            new ReachableTacticalPatch(),
+            new UseTacticalPatch(),
 
-        new BindTacticalPatch().Enable();
-        new UnbindTacticalPatch().Enable();
-        new InitQuickBindsPatch().Enable();
+            new BindTacticalPatch(),
+            new UnbindTacticalPatch(),
+            new InitQuickBindsPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class BindableTacticalPatch : ModulePatch
@@ -83,7 +93,7 @@ public static class TacticalBindsPatches
             if (lightComponent != null)
             {
                 ToggleLight(__instance, boundItem, lightComponent);
-                callback(null);
+                callback?.Invoke(new Result<IHandsController>(null));
                 return false;
             }
 
@@ -98,7 +108,7 @@ public static class TacticalBindsPatches
                         nightVisionComponent.Togglable.Set(!nightVisionComponent.Togglable.On, true, false));
                 }
 
-                callback(null);
+                callback?.Invoke(new Result<IHandsController>(null));
                 return false;
             }
 
@@ -128,7 +138,8 @@ public static class TacticalBindsPatches
                 player.HandsController is Player.FirearmController firearmController &&
                 firearmController.Item == weapon)
             {
-                firearmController.SetLightsState([lightState], false);
+                var state = new Il2CppReferenceArray<LightsState>([lightState]);
+                firearmController.SetLightsState(state, false);
             }
 
             if (rootItem is Headwear helmet &&
@@ -145,14 +156,12 @@ public static class TacticalBindsPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.Init));
+            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.ShowMenuScreenSync));
         }
 
         [PatchPostfix]
-        public static async void Postfix(MainMenuShowOperation __instance, Task __result)
+        public static void Postfix(MainMenuShowOperation __instance)
         {
-            await __result;
-
             for (EBoundItem index = EBoundItem.Item4; index <= EBoundItem.Item10; index++)
             {
                 if (__instance.InventoryController.Inventory.FastAccess.BoundItems.ContainsKey(index))

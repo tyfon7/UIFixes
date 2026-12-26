@@ -17,26 +17,35 @@ public static class AimToggleHoldPatches
 {
     public static ModulePatch[] Enable()
     {
-        new AddTwoKeyStatesPatch().Enable();
-        new AddOneKeyStatesPatch().Enable();
-        new UpdateInputPatch().Enable();
-
-        new ForceTacticalModePatch().Enable();
-        new ToggleInteractionPatch().Enable();
-
         Settings.ToggleOrHoldAim.SettingChanged += OnSettingChanged;
         Settings.ToggleOrHoldInteract.SettingChanged += OnSettingChanged;
         Settings.ToggleOrHoldSprint.SettingChanged += OnSettingChanged;
         Settings.ToggleOrHoldTactical.SettingChanged += OnSettingChanged;
         Settings.ToggleOrHoldHeadlight.SettingChanged += OnSettingChanged;
         Settings.ToggleOrHoldGoggles.SettingChanged += OnSettingChanged;
+
+        ModulePatch[] patches = [
+            new AddTwoKeyStatesPatch(),
+            new AddOneKeyStatesPatch(),
+            new UpdateInputPatch(),
+
+            //new ForceTacticalModePatch(),
+            new ToggleInteractionPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class AddTwoKeyStatesPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(ToggleInputKeyCombination)).Single();
+            return AccessTools.Constructor(typeof(ToggleInputKeyCombination), [typeof(EGameKey), typeof(ECommand), typeof(ECommand), typeof(int)]);
         }
 
         [PatchPostfix]
@@ -47,13 +56,11 @@ public static class AimToggleHoldPatches
                 return;
             }
 
-            __instance.States =
-            [
-                .. __instance.States,
-                new ToggleHoldIdleState(__instance),
-                new ToggleHoldClickOrHoldState(__instance),
-                new ToggleHoldHoldState(__instance)
-            ];
+            __instance.States = __instance.States
+                .Append(new ToggleHoldIdleState(__instance))
+                .Append(new ToggleHoldClickOrHoldState(__instance))
+                .Append(new ToggleHoldHoldState(__instance))
+                .ToArray();
         }
     }
 
@@ -61,7 +68,7 @@ public static class AimToggleHoldPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(InputKeyCombination)).Single();
+            return AccessTools.Constructor(typeof(InputKeyCombination), [typeof(EGameKey), typeof(ECommand), typeof(int)]);
         }
 
         [PatchPostfix]
@@ -72,13 +79,11 @@ public static class AimToggleHoldPatches
                 return;
             }
 
-            __instance.States =
-            [
-                .. __instance.States,
-                new ToggleHoldIdleState(__instance),
-                new ToggleHoldClickOrHoldState(__instance),
-                new ToggleHoldHoldState(__instance)
-            ];
+            __instance.States = __instance.States
+                .Append(new ToggleHoldIdleState(__instance))
+                .Append(new ToggleHoldClickOrHoldState(__instance))
+                .Append(new ToggleHoldHoldState(__instance))
+                .ToArray();
         }
     }
 
@@ -90,7 +95,7 @@ public static class AimToggleHoldPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(InputKeyCombination __instance, ref List<IGameKey> inputKeys)
+        public static void Prefix(InputKeyCombination __instance, ref Il2CppCollections.List<IGameKey> inputKeys)
         {
             // BSG implemented tactical as an entirely new abomination, so I have to disable the "release tactical" 
             if (__instance.GameKey == EGameKey.ReleaseTactical && ToggleHold.IsEnabled(EGameKey.Tactical))
@@ -112,23 +117,23 @@ public static class AimToggleHoldPatches
         }
     }
 
-    // If using toggle/hold tactical, need to force the "tactical device mode" to be press.
-    public class ForceTacticalModePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Property(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.IsPressTacticalInteraction)).SetMethod;
-        }
+    // // If using toggle/hold tactical, need to force the "tactical device mode" to be press.
+    // public class ForceTacticalModePatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Property(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.IsPressTacticalInteraction)).SetMethod;
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix(ref bool value)
-        {
-            if (ToggleHold.IsEnabled(EGameKey.Tactical))
-            {
-                value = true;
-            }
-        }
-    }
+    //     [PatchPrefix]
+    //     public static void Prefix(ref bool value)
+    //     {
+    //         if (ToggleHold.IsEnabled(EGameKey.Tactical))
+    //         {
+    //             value = true;
+    //         }
+    //     }
+    // }
 
     // Begin/End Interacting is implemented as a two-state keybind, but unlike the others it's not toggle/end, it's begin/end. 
     // And none of the interactions handle receiving begin while they're active
@@ -140,9 +145,9 @@ public static class AimToggleHoldPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(ref ECommand command, GamePlayerOwner ____owner)
+        public static void Prefix(ActionPanel __instance, ref ECommand command)
         {
-            if (command == ECommand.BeginInteracting && ____owner != null && ____owner.Player.CurrentManagedState is PlantPlayerState)
+            if (command == ECommand.BeginInteracting && __instance._owner != null && __instance._owner.Player.CurrentManagedState is PlantPlayerState)
             {
                 command = ECommand.EndInteracting;
             }

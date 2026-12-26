@@ -8,7 +8,7 @@ namespace UIFixes;
 
 public static class TextboxPatches
 {
-    public static ModulePatch[] Enable()
+    public static void Enable()
     {
         new SuppressAlphanumericCommandsPatch().Enable();
     }

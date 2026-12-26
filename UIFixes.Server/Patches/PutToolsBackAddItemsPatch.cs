@@ -19,7 +19,7 @@ using SPTarkov.Server.Core.Utils.Cloners;
 
 namespace UIFixes.Server;
 
-[Injectable]
+// [Injectable] Disabled for now, client side isn't working
 public class PutToolsBackAddItemsPatch : AbstractPatch
 {
     private static ISptLogger<PutToolsBackAddItemsPatch> Logger;

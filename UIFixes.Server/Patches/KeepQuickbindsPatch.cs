@@ -12,7 +12,7 @@ using SPTarkov.Server.Core.Models.Eft.Common;
 
 namespace UIFixes.Server;
 
-[Injectable]
+// [Injectable] Is this still needed?
 public class KeepQuickBindsPatch : AbstractPatch
 {
     private static ISptLogger<KeepQuickBindsPatch> Logger;

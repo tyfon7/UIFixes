@@ -11,7 +11,7 @@ using SPTarkov.Server.Core.Models.Eft.Hideout;
 
 namespace UIFixes.Server;
 
-[Injectable]
+// [Injectable] Disabled for now, client side isn't working
 public class PutToolsBackRegistrationPatch : AbstractPatch
 {
     private static ISptLogger<PutToolsBackRegistrationPatch> Logger;

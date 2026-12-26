@@ -1,12 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
-using Comfort.Common;
+using EFT;
+using EFT.HealthSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
@@ -15,10 +15,18 @@ public static class UnloadAmmoPatches
 {
     public static ModulePatch[] Enable()
     {
-        new TradingPlayerPatch().Enable();
-        new TransferPlayerPatch().Enable();
-        new UnloadScavTransferPatch().Enable();
-        new NoScavStashPatch().Enable();
+        ModulePatch[] patches = [
+            new TradingPlayerPatch(),
+            new TransferPlayerPatch(),
+            new NoScavStashPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Adds the unload action to items in the player trading window
@@ -30,9 +38,9 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppCollections.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
+            var list = __result.ToIl2CppList();
             list.Insert(list.IndexOf(EItemInfoButton.Repair), EItemInfoButton.UnloadAmmo);
             __result = list;
         }
@@ -47,51 +55,22 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppCollections.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
+            var list = __result.ToIl2CppList();
             list.Insert(list.IndexOf(EItemInfoButton.Fold), EItemInfoButton.UnloadAmmo);
             __result = list;
         }
     }
 
-    // The scav inventory screen has two inventory controllers, the player's and the scav's. Unload always uses the player's, which causes issues
-    // because the bullets are never marked as "known" by the scav, so if you click back/next they show up as unsearched, with no way to search
-    // This patch forces unload to use the controller of whoever owns the magazine.
-    // TODO: This new "equipmentBlocked" flag is interesting - it appears to be set only during matching, but might be useful here?
-    public class UnloadScavTransferPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.DeclaredMethod(typeof(InventoryController), nameof(InventoryController.UnloadMagazine));
-        }
-
-        [PatchPrefix]
-        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Task<IResult> __result)
-        {
-            if (ItemUiContext.Instance.ContextType != EItemUiContextType.ScavengerInventoryScreen)
-            {
-                return true;
-            }
-
-            if (magazine.Owner == __instance || magazine.Owner is not InventoryController ownerInventoryController)
-            {
-                return true;
-            }
-
-            __result = ownerInventoryController.UnloadMagazine(magazine, equipmentBlocked);
-            return false;
-        }
-    }
-
-    // Because of the above patch, unload uses the scav's inventory controller, which provides locations to unload ammo: equipment and stash. Why do scavs have a stash?
-    // If the equipment is full, the bullets would go to the scav stash, aka a black hole, and are never seen again.
-    // Remove the scav's stash
+    // Scav transfer window now appears to use the scav's controller properly, but if their equipment is full it puts ammo into their stash. Why do scavs have a stash?
     public class NoScavStashPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController)).Single();
+            return AccessTools.Constructor(
+                typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController),
+                [typeof(OfflineInventoryController), typeof(OfflineInventoryController), typeof(IHealthController), typeof(Stash), typeof(IEftSession)]);
         }
 
         [PatchPrefix]

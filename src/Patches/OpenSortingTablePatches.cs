@@ -16,8 +16,17 @@ public static class OpenSortingTablePatches
 {
     public static ModulePatch[] Enable()
     {
-        new AutoOpenPatch().Enable();
-        new DefaultBindPatch().Enable();
+        ModulePatch[] patches = [
+            new AutoOpenPatch(),
+            new DefaultBindPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // If the sorting table isn't open, open it automatically when something is shift-clicked
@@ -31,7 +40,7 @@ public static class OpenSortingTablePatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ItemUiContext __instance, ref OperationResult __result, InventoryController ____inventoryController)
+        public static bool Prefix(ItemUiContext __instance, ref OperationResult __result)
         {
             // BSG checks visibility, not in-raid. There's a bug where somehow that visibility can be true in raid
             if (Plugin.InRaid())
@@ -52,7 +61,7 @@ public static class OpenSortingTablePatches
                 return true;
             }
 
-            SortingTable sortingTable = ____inventoryController.Inventory.SortingTable;
+            SortingTable sortingTable = __instance._inventoryController.Inventory.SortingTable;
             if (sortingTable != null && !sortingTable.IsNotEmpty)
             {
                 if (__instance.ContextType == EItemUiContextType.InventoryScreen)

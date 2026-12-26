@@ -102,7 +102,6 @@ public static class WindowPatches
 
             Action restore = () =>
             {
-                Plugin.Instance.Log.LogInfo("Trying to restore windows");
                 WindowManager.Instance.RestoreWindows(__instance._itemContext);
             };
 
@@ -120,7 +119,6 @@ public static class WindowPatches
         [PatchPrefix]
         public static void Prefix()
         {
-            Plugin.Instance.Log.LogInfo("Saving windows");
             WindowManager.Instance.SaveWindows();
         }
     }

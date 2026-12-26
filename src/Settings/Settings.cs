@@ -33,21 +33,21 @@ internal partial class Settings
 
     // // Gameplay
     // public static ConfigEntry<bool> QueueHeldInputs { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldAim { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldInteract { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldSprint { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldTactical { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldHeadlight { get; set; }
-    // public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldAim { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldInteract { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldSprint { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldTactical { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldHeadlight { get; set; }
+    public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
     public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
     // public static ConfigEntry<bool> VariableScopeFix { get; set; } // Advanced
     // public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
     // public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
     // public static ConfigEntry<bool> ModifyEquippedPlates { get; set; }
     // public static ConfigEntry<bool> RemoveDisabledActions { get; set; }
-    // public static ConfigEntry<bool> EnableLoadAmmoInRaid { get; set; }
-    // public static ConfigEntry<bool> RebindGrenades { get; set; }
-    // public static ConfigEntry<bool> RebindConsumables { get; set; }
+    public static ConfigEntry<bool> EnableLoadAmmoInRaid { get; set; }
+    public static ConfigEntry<bool> RebindGrenades { get; set; }
+    public static ConfigEntry<bool> RebindConsumables { get; set; }
 
     // Mouse
     public static ConfigEntry<bool> UnlockCursor { get; set; }
@@ -62,32 +62,32 @@ internal partial class Settings
     public static ConfigEntry<KeyboardShortcut> SearchKeyBind { get; set; }
     // public static ConfigEntry<bool> SuppressKeybindsInTextbox { get; set; }
 
-    // // Item Keybinds
-    // public static ConfigEntry<KeyboardShortcut> InspectKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> OpenKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> ExamineKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> TopUpKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> UseKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> UseAllKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> ReloadKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> UnloadKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> InstallKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> UninstallKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> UnpackKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> FilterByKeyBind { get; set; }
+    // Item Keybinds
+    public static ConfigEntry<KeyboardShortcut> InspectKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> OpenKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> ExamineKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> TopUpKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> UseKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> UseAllKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> ReloadKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> UnloadKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> InstallKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> UninstallKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> UnpackKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> FilterByKeyBind { get; set; }
     public static ConfigEntry<KeyboardShortcut> LinkedSearchKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> RequiredSearchKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> AddOfferKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> PinKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> LockKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> RequiredSearchKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> AddOfferKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> PinKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> LockKeyBind { get; set; }
     public static ConfigEntry<KeyboardShortcut> SelectAllOfTypeKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> SortingTableKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> SortingTableKeyBind { get; set; }
     // public static ConfigEntry<KeyboardShortcut> RotateKeyBind { get; set; }
     public static ConfigEntry<bool> DefaultSortingTableBind { get; set; } // Advanced
-    // public static ConfigEntry<bool> ItemContextBlocksTextInputs { get; set; } // Advanced
+    public static ConfigEntry<bool> ItemContextBlocksTextInputs { get; set; } // Advanced
 
     // // Gameplay Keybinds
-    // public static ConfigEntry<ModifierKey> TacticalModeModifier { get; set; }
+    public static ConfigEntry<ModifierKey> TacticalModeModifier { get; set; }
 
     // // Multiselect
     // public static ConfigEntry<bool> EnableMultiSelect { get; set; }
@@ -139,7 +139,7 @@ internal partial class Settings
     // // Stash
     // public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
     public static ConfigEntry<bool> SynchronizeStashScrolling { get; set; }
-    // public static ConfigEntry<bool> AutoOpenSortingTable { get; set; }
+    public static ConfigEntry<bool> AutoOpenSortingTable { get; set; }
     // public static ConfigEntry<bool> ShowGPCurrency { get; set; }
 
     // // Trading
@@ -364,59 +364,59 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldAim = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Aiming",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the aim key to toggle aiming, or hold the key for continuous aiming",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldAim = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Aiming",
+            false,
+            new ConfigDescription(
+                "Tap the aim key to toggle aiming, or hold the key for continuous aiming",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldInteract = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Interaction",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the interact key to begin interacting, and tap again to stop, or hold the key for continuous interaction",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldInteract = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Interaction",
+            false,
+            new ConfigDescription(
+                "Tap the interact key to begin interacting, and tap again to stop, or hold the key for continuous interaction",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldSprint = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Sprint",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the sprint key to toggle sprinting, or hold the key for continuous sprinting",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldSprint = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Sprint",
+            false,
+            new ConfigDescription(
+                "Tap the sprint key to toggle sprinting, or hold the key for continuous sprinting",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldTactical = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Tactical Device",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the tactical device key to toggle your tactical device, or hold the key for continuous. Note that this will override Tarkov's new 'Tactical device activation mode'",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldTactical = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Tactical Device",
+            false,
+            new ConfigDescription(
+                "Tap the tactical device key to toggle your tactical device, or hold the key for continuous. Note that this will override Tarkov's new 'Tactical device activation mode'",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldHeadlight = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Headlight",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the headlight key to toggle your headlight, or hold the key for continuous",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldHeadlight = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Headlight",
+            false,
+            new ConfigDescription(
+                "Tap the headlight key to toggle your headlight, or hold the key for continuous",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ToggleOrHoldGoggles = config.Bind(
-        //     Section.Gameplay,
-        //     "Use Toggle/Hold Goggles",
-        //     false,
-        //     new ConfigDescription(
-        //         "Tap the goggles key to toggle night vision/goggles/faceshield, or hold the key for continuous",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ToggleOrHoldGoggles = config.Bind(
+            Section.Gameplay,
+            "Use Toggle/Hold Goggles",
+            false,
+            new ConfigDescription(
+                "Tap the goggles key to toggle night vision/goggles/faceshield, or hold the key for continuous",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(PreventScopeZoomFromInventory = config.Bind(
             Section.Gameplay,
@@ -472,32 +472,32 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(EnableLoadAmmoInRaid = config.Bind(
-        //     Section.Gameplay,
-        //     "Enable Load Ammo Context Menu",
-        //     true,
-        //     new ConfigDescription(
-        //         "Allows ammo to be loaded through the magazine context menu while in a raid",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(EnableLoadAmmoInRaid = config.Bind(
+            Section.Gameplay,
+            "Enable Load Ammo Context Menu",
+            true,
+            new ConfigDescription(
+                "Allows ammo to be loaded through the magazine context menu while in a raid",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RebindGrenades = config.Bind(
-        //     Section.Gameplay,
-        //     "Quickbind Matching Grenade After Throw",
-        //     true,
-        //     new ConfigDescription(
-        //         "After throwing a grenade that had a quickbind, move the quickbind to another grenade of the same type, if you have one",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RebindGrenades = config.Bind(
+            Section.Gameplay,
+            "Quickbind Matching Grenade After Throw",
+            true,
+            new ConfigDescription(
+                "After throwing a grenade that had a quickbind, move the quickbind to another grenade of the same type, if you have one",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RebindConsumables = config.Bind(
-        //     Section.Gameplay,
-        //     "Quickbind Matching Consumable After Use",
-        //     true,
-        //     new ConfigDescription(
-        //         "After finish a med, food, or drink item that had a quickbind, move the quickbind to another item of the same type, if you have one",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RebindConsumables = config.Bind(
+            Section.Gameplay,
+            "Quickbind Matching Consumable After Use",
+            true,
+            new ConfigDescription(
+                "After finish a med, food, or drink item that had a quickbind, move the quickbind to another item of the same type, if you have one",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // Mouse
         configEntries.Add(UnlockCursor = config.Bind(
@@ -583,114 +583,114 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // // Item Keybinds
-        // configEntries.Add(InspectKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Inspect Shortcut",
-        //     new KeyboardShortcut(KeyCode.I),
-        //     new ConfigDescription(
-        //         "Keybind to inspect an item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Item Keybinds
+        configEntries.Add(InspectKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Inspect Shortcut",
+            new KeyboardShortcut(KeyCode.I),
+            new ConfigDescription(
+                "Keybind to inspect an item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(OpenKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Open Shortcut",
-        //     new KeyboardShortcut(KeyCode.O),
-        //     new ConfigDescription(
-        //         "Keybind to open a container",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(OpenKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Open Shortcut",
+            new KeyboardShortcut(KeyCode.O),
+            new ConfigDescription(
+                "Keybind to open a container",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ExamineKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Examine/Interact Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to examine an item, fold it, unfold it, turn it on, turn it off, or check a magazine",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ExamineKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Examine/Interact Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to examine an item, fold it, unfold it, turn it on, turn it off, or check a magazine",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(TopUpKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Top Up Ammo Shortcut",
-        //     new KeyboardShortcut(KeyCode.T),
-        //     new ConfigDescription(
-        //         "Keybind to top up an ammo stack",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(TopUpKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Top Up Ammo Shortcut",
+            new KeyboardShortcut(KeyCode.T),
+            new ConfigDescription(
+                "Keybind to top up an ammo stack",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(UseKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Use Item Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to use an item, such a consumable",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(UseKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Use Item Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to use an item, such a consumable",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(UseAllKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Use Item (All) Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to use all of an item, such a consumable. This will still work on items that don't have 'Use All', just 'Use', in their context menu.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(UseAllKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Use Item (All) Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to use all of an item, such a consumable. This will still work on items that don't have 'Use All', just 'Use', in their context menu.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ReloadKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Reload Weapon Shortcut",
-        //     new KeyboardShortcut(KeyCode.R),
-        //     new ConfigDescription(
-        //         "Keybind to reload a weapon. Note that this is solely in the menus, and doesn't affect the normal reload key.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ReloadKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Reload Weapon Shortcut",
+            new KeyboardShortcut(KeyCode.R),
+            new ConfigDescription(
+                "Keybind to reload a weapon. Note that this is solely in the menus, and doesn't affect the normal reload key.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(UnloadKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Unload Mag/Ammo Shortcut",
-        //     new KeyboardShortcut(KeyCode.U),
-        //     new ConfigDescription(
-        //         "Keybind to unload the ammo in a magazine, or a magazine in a gun",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(UnloadKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Unload Mag/Ammo Shortcut",
+            new KeyboardShortcut(KeyCode.U),
+            new ConfigDescription(
+                "Keybind to unload the ammo in a magazine, or a magazine in a gun",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(InstallKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Install Mod Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to install an attachment on currently equipped weapon",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(InstallKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Install Mod Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to install an attachment on currently equipped weapon",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(UninstallKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Uninstall Mod Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to uninstall an attachment",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(UninstallKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Uninstall Mod Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to uninstall an attachment",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(UnpackKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Unpack Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to unpack a sealed weapons case, etc",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(UnpackKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Unpack Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to unpack a sealed weapons case, etc",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(FilterByKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Filter by Item Shortcut",
-        //     new KeyboardShortcut(KeyCode.F),
-        //     new ConfigDescription(
-        //         "Keybind to search flea market for this item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(FilterByKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Filter by Item Shortcut",
+            new KeyboardShortcut(KeyCode.F),
+            new ConfigDescription(
+                "Keybind to search flea market for this item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(LinkedSearchKeyBind = config.Bind(
             Section.ItemKeybinds,
@@ -701,41 +701,41 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RequiredSearchKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Required Search Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to search flea market for items to barter for this item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RequiredSearchKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Required Search Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to search flea market for items to barter for this item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AddOfferKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Add Offer Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to list item on the flea market",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AddOfferKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Add Offer Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to list item on the flea market",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(PinKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Pin Item Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to pin an item (not moved during sort)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(PinKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Pin Item Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to pin an item (not moved during sort)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(LockKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Lock Item Shortcut",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to lock an item (cannot be moved, used, modified, sold, turned in, or discarded)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(LockKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Lock Item Shortcut",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to lock an item (cannot be moved, used, modified, sold, turned in, or discarded)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(SelectAllOfTypeKeyBind = config.Bind(
             Section.ItemKeybinds,
@@ -746,14 +746,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SortingTableKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Transfer to/from Sorting Table",
-        //     new KeyboardShortcut(KeyCode.None),
-        //     new ConfigDescription(
-        //         "Keybind to transfer items to and from the sorting table. Will auto-open sorting table if necessary.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SortingTableKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Transfer to/from Sorting Table",
+            new KeyboardShortcut(KeyCode.None),
+            new ConfigDescription(
+                "Keybind to transfer items to and from the sorting table. Will auto-open sorting table if necessary.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(RotateKeyBind = config.Bind(
         //     Section.ItemKeybinds,
@@ -773,24 +773,24 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(ItemContextBlocksTextInputs = config.Bind(
-        //    Section.ItemKeybinds,
-        //    "Block Text Inputs on Item Mouseover",
-        //    true,
-        //    new ConfigDescription(
-        //        "In order for keybinds to work and not get mixed up with textboxes, key presses while mousing over an item will not be sent to the currently focused textbox",
-        //        null,
-        //        new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(ItemContextBlocksTextInputs = config.Bind(
+           Section.ItemKeybinds,
+           "Block Text Inputs on Item Mouseover",
+           true,
+           new ConfigDescription(
+               "In order for keybinds to work and not get mixed up with textboxes, key presses while mousing over an item will not be sent to the currently focused textbox",
+               null,
+               new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // // Gameplay Keybinds
-        // configEntries.Add(TacticalModeModifier = config.Bind(
-        //     Section.GameplayKeybinds,
-        //     "Change Quickbound Tactical Mode",
-        //     ModifierKey.Shift,
-        //     new ConfigDescription(
-        //         "Holding this modifer when activating a quickbound tactical device will switch its active mode",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Gameplay Keybinds
+        configEntries.Add(TacticalModeModifier = config.Bind(
+            Section.GameplayKeybinds,
+            "Change Quickbound Tactical Mode",
+            ModifierKey.Shift,
+            new ConfigDescription(
+                "Holding this modifer when activating a quickbound tactical device will switch its active mode",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // // Multiselect
         // configEntries.Add(EnableMultiSelect = config.Bind(
@@ -1150,14 +1150,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AutoOpenSortingTable = config.Bind(
-        //     Section.Stash,
-        //     "Auto-open Sorting Table",
-        //     false,
-        //     new ConfigDescription(
-        //         "Automatically open the sorting table if it's closed when you shift-click an item. This and Enable Multiselect cannot be used together.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AutoOpenSortingTable = config.Bind(
+            Section.Stash,
+            "Auto-open Sorting Table",
+            false,
+            new ConfigDescription(
+                "Automatically open the sorting table if it's closed when you shift-click an item. This and Enable Multiselect cannot be used together.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(ShowGPCurrency = config.Bind(
         //     Section.Stash,

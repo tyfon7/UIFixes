@@ -89,19 +89,25 @@ public class Plugin : BasePlugin
         Patches.AddRange(GridWindowButtonsPatches.Enable());
         Patches.AddRange(MagPresetsPatches.Enable());
         Patches.AddRange(WindowPatches.Enable());
-
-        /* Disabled for 5.0
-
         Patches.AddRange(ContextMenuShortcutPatches.Enable());
         Patches.AddRange(OpenSortingTablePatches.Enable());
         Patches.AddRange(LoadAmmoInRaidPatches.Enable());
-        Patches.AddRange(LoadMultipleMagazinesPatches.Enable());
+
+        // Patches.AddRange(LoadMultipleMagazinesPatches.Enable()); // TODO: With multiselect
+
         Patches.AddRange(UnloadAmmoPatches.Enable());
-        Patches.AddRange(FixTraderControllerPatches.Enable());
-        Patches.AddRange(new PutToolsBackPatch().Enable());
+
+        // Patches.AddRange(FixTraderControllerPatches.Enable()); // Is this still needed? Not sure how to do it if so
+
+        // Patches.AddRange(PutToolsBackPatches.Enable()); // Not working
+
         Patches.AddRange(RebindConsumablesPatches.Enable());
         Patches.AddRange(AimToggleHoldPatches.Enable());
-        Patches.AddRange(ReorderGridsPatches.Enable());
+        Patches.AddRange(TacticalBindsPatches.Enable());
+
+        /* Disabled for 5.0
+
+        // Patches.AddRange(ReorderGridsPatches.Enable()); // I want to reimplement this anyway
         Patches.AddRange(GPCoinPatches.Enable());
         Patches.AddRange(FilterOutOfStockPatches.Enable());
         Patches.AddRange(SortPatches.Enable());
@@ -110,7 +116,6 @@ public class Plugin : BasePlugin
         Patches.AddRange(LimitDragPatches.Enable());
         Patches.AddRange(WeaponModdingPatches.Enable());
         Patches.AddRange(TagPatches.Enable());
-        Patches.AddRange(TacticalBindsPatches.Enable());
         Patches.AddRange(new OperationQueuePatch().Enable());
         Patches.AddRange(SliderPatches.Enable());
         Patches.AddRange(DropdownPatches.Enable());
@@ -160,11 +165,17 @@ public class Plugin : BasePlugin
         return instance != null && instance.InRaid;
     }
 
-    public static bool TextboxActive()
+    public static TMP_InputField ActiveTextbox()
     {
         return EventSystem.current?.currentSelectedGameObject != null &&
-            EventSystem.current.currentSelectedGameObject.activeInHierarchy &&
-            EventSystem.current.currentSelectedGameObject.GetComponent<TMP_InputField>() != null;
+            EventSystem.current.currentSelectedGameObject.activeInHierarchy ?
+                EventSystem.current.currentSelectedGameObject.GetComponent<TMP_InputField>()
+                : null;
+    }
+
+    public static bool TextboxActive()
+    {
+        return ActiveTextbox() != null;
     }
 
     private void CheckForOldInterop()
@@ -177,16 +188,14 @@ public class Plugin : BasePlugin
         }
     }
 
-    /* Interop disabled for 5.0
-
     private static bool? IsFikaPresent;
-    private static readonly System.Version MinimumFikaVersion = new("1.1.3");
+    private static readonly SemanticVersioning.Version MinimumFikaVersion = new("3.0.0");
 
     public static bool FikaPresent()
     {
         if (!IsFikaPresent.HasValue)
         {
-            if (Chainloader.PluginInfos.TryGetValue("com.fika.core", out BepInEx.PluginInfo pluginInfo))
+            if (IL2CPPChainloader.Instance.Plugins.TryGetValue("com.fika.core", out PluginInfo pluginInfo))
             {
                 if (pluginInfo.Metadata.Version < MinimumFikaVersion)
                 {
@@ -210,7 +219,7 @@ public class Plugin : BasePlugin
     {
         if (!IsMergeConsumablesPresent.HasValue)
         {
-            IsMergeConsumablesPresent = Chainloader.PluginInfos.ContainsKey("com.lacyway.mc");
+            IsMergeConsumablesPresent = IL2CPPChainloader.Instance.Plugins.ContainsKey("com.lacyway.mc");
         }
 
         return IsMergeConsumablesPresent.Value;
@@ -222,12 +231,11 @@ public class Plugin : BasePlugin
     {
         if (!IsPITFireteamPresent.HasValue)
         {
-            IsPITFireteamPresent = Chainloader.PluginInfos.ContainsKey("xyz.pit.fireteam");
+            IsPITFireteamPresent = IL2CPPChainloader.Instance.Plugins.ContainsKey("xyz.pit.fireteam");
         }
 
         return IsPITFireteamPresent.Value;
     }
-    */
 
     private static void LogUnhandled(object sender, UnhandledExceptionEventArgs args)
     {

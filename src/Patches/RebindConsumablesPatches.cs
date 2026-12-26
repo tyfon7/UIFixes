@@ -17,15 +17,24 @@ public static class RebindConsumablesPatches
 
     public static ModulePatch[] Enable()
     {
-        new RebindFoodMedsPatch().Enable();
-        new RebindGrenadesPatch().Enable();
+        ModulePatch[] patches = [
+            new RebindFoodMedsPatch(),
+            new RebindGrenadesPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class RebindFoodMedsPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Discard), [typeof(Item), typeof(ItemController), typeof(bool)]);
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Discard), [typeof(Item), typeof(ItemController), typeof(bool), typeof(bool)]);
         }
 
         [PatchPostfix]
@@ -50,19 +59,18 @@ public static class RebindConsumablesPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(Player.GrenadeThrowResult), nameof(Player.GrenadeThrowResult.RaiseEvents));
+            return AccessTools.Method(typeof(Player), nameof(Player.ThrowGrenade));
         }
 
-        // This is a grenade specific event emitter that has all the info needed to do this
         [PatchPostfix]
-        public static void Postfix(Player.GrenadeThrowResult __instance, CommandStatus status)
+        public static void Postfix(bool simulate, OperationResult<Player.GrenadeThrowResult> __result)
         {
-            if (!Settings.RebindGrenades.Value || status != CommandStatus.Succeed)
+            if (!Settings.RebindGrenades.Value || simulate || !__result.Succeeded)
             {
                 return;
             }
 
-            var unbindOperation = __instance._discardResult._unbindResults.FirstOrDefault();
+            var unbindOperation = __result.Value._discardResult._unbindResults.FirstOrDefault();
             Rebind(unbindOperation);
         }
     }
@@ -82,7 +90,7 @@ public static class RebindConsumablesPatches
             return;
         }
 
-        ItemUiContext.Instance.WaitOneFrame(() =>
+        Action rebind = () =>
         {
             List<Item> matchItems = [];
             controller.GetAcceptableItemsDeep(Slots, matchItems, g => g.TemplateId == unbindOperation.Item.TemplateId);
@@ -92,6 +100,8 @@ public static class RebindConsumablesPatches
             {
                 controller.TryRunNetworkTransaction(BindResult.Run(controller, nextItem, unbindOperation.Index, true), null);
             }
-        });
+        };
+
+        ItemUiContext.Instance.WaitOneFrame(rebind);
     }
 }
