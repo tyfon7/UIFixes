@@ -6,7 +6,6 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using Comfort.Common;
 using EFT;
-using Il2CppInterop.Runtime.Injection;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using TMPro;
@@ -37,10 +36,10 @@ public class Plugin : BasePlugin
 
         Settings.Init(Config);
 
-        // if (FikaPresent())
-        // {
-        //     Fika.Sync.Init();
-        // }
+        if (FikaPresent())
+        {
+            Fika.Sync.Init();
+        }
 
         Patches.AddRange(AddOfferClickablePricesPatches.Enable());
         Patches.AddRange(AFKPatches.Enable());
@@ -55,8 +54,8 @@ public class Plugin : BasePlugin
         Patches.AddRange(SwapPatches.Enable());
         Patches.AddRange(FixGridPatches.Enable());
 
-        // MultiSelectPatches.Enable(); // TODO: Has issues
-        // NetworkTransactionWatcher.Enable(); // TODO: Hopefully I don't need this
+        Patches.AddRange(MultiSelectPatches.Enable());
+        Patches.AddRange(NetworkTransactionWatcher.Enable()); // TODO: Hopefully I don't need this
 
         Patches.AddRange(MailPatches.Enable()); // TODO: Replace transpile patches with something
 
@@ -66,7 +65,6 @@ public class Plugin : BasePlugin
 
         Patches.AddRange(InspectWindowResizePatches.Enable());
 
-        // Patches.AddRange(StackFirItemsPatches.Enable()); // TODO: Remove? Money/ammo isn't FIR anymore
         // Patches.AddRange(SyncScrollPositionPatches.Enable()); // Not working
 
         Patches.AddRange(PlayerModelViewPatches.Enable());
@@ -93,7 +91,7 @@ public class Plugin : BasePlugin
         Patches.AddRange(OpenSortingTablePatches.Enable());
         Patches.AddRange(LoadAmmoInRaidPatches.Enable());
 
-        // Patches.AddRange(LoadMultipleMagazinesPatches.Enable()); // TODO: With multiselect
+        Patches.AddRange(LoadMultipleMagazinesPatches.Enable());
 
         Patches.AddRange(UnloadAmmoPatches.Enable());
 
@@ -113,7 +111,7 @@ public class Plugin : BasePlugin
         Patches.AddRange(ReloadInPlacePatches.Enable());
         Patches.AddRange(BarterOfferPatches.Enable());
 
-        // Patches.AddRange(LimitDragPatches.Enable()); // TODO: With multiselect
+        Patches.AddRange(LimitDragPatches.Enable());
 
         Patches.AddRange(WeaponModdingPatches.Enable());
         Patches.AddRange(TagPatches.Enable());

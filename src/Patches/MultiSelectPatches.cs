@@ -15,6 +15,7 @@ using EFT.UI.Ragfair;
 using HarmonyLib;
 using Il2CppInterop.Runtime.Injection;
 using Il2CppInterop.Runtime.InteropTypes;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using SPTushonka.Reflection.Utils;
 using UnityEngine;
@@ -47,68 +48,77 @@ public static class MultiSelectPatches
 
     public static ModulePatch[] Enable()
     {
-        // Initialization
-        new InitializeCommonUIPatch().Enable();
-        new InitializeMenuUIPatch().Enable();
+        ModulePatch[] patches = [
+            // Initialization
+            new InitializeCommonUIPatch(),
+            new InitializeMenuUIPatch(),
 
-        // Selection
-        new SelectOnMouseDownPatch().Enable();
-        new DeselectOnTradingItemViewClickPatch().Enable();
-        new HandleItemViewInitPatch().Enable();
-        new HandleItemViewKillPatch().Enable();
-        new BeginDragPatch().Enable();
-        new EndDragPatch().Enable();
-        new KillDraggedItemViewPatch().Enable();
-        new DeselectOnLockPatch().Enable();
-        new SelectAllPatch().Enable();
+            // Selection
+            new SelectOnMouseDownPatch(),
+            new DeselectOnTradingItemViewClickPatch(),
+            new HandleItemViewInitPatch(),
+            new HandleItemViewKillPatch(),
+            new BeginDragPatch(),
+            new EndDragPatch(),
+            new KillDraggedItemViewPatch(),
+            new DeselectOnLockPatch(),
+            new SelectAllPatch(),
 
-        // Workarounds
-        new DisableSplitPatch().Enable();
-        new DisableSplitTargetPatch().Enable();
-        new DisableMagnifyPatch().Enable();
-        new MoveOperationDontForgetAboutPinsPatch().Enable();
-        new RememberPinOperationsPatch().Enable();
+            // Workarounds
+            new DisableSplitPatch(),
+            new DisableSplitTargetPatch(),
+            new DisableMagnifyPatch(),
+            new MoveOperationDontForgetAboutPinsPatch(),
+            new RememberPinOperationsPatch(),
 
-        // Actions
-        new ItemViewClickPatch().Enable();
-        new ContextActionsPatch().Enable();
-        new MoreContextActionsPatch().Enable();
-        new ContextActionsInteractivePatch().Enable();
-        new AddOfferPatch().Enable();
-        new StopProcessesPatch().Enable();
+            // Actions
+            new ItemViewClickPatch(),
+            new ContextActionsPatch(),
+            new MoreContextActionsPatch(),
+            new ContextActionsInteractivePatch(),
+            new AddOfferPatch(),
+            new StopProcessesPatch(),
 
-        // GridView
-        new GridViewCanAcceptPatch().Enable();
-        new GridViewAcceptOncePatch().Enable(); // Debugging
-        new ExecutePossibleActionPatch().Enable(); // Debugging
-        new GridViewAcceptItemPatch().Enable();
-        new GridViewPickTargetPatch().Enable();
-        new GridViewDisableHighlightPatch().Enable();
-        new GridViewClearTooltipPatch().Enable();
+            // GridView
+            new GridViewCanAcceptPatch(),
+            new GridViewAcceptItemPatch(),
+            new GridViewDisableHighlightPatch(),
+            new GridViewClearTooltipPatch(),
 
-        // SlotView
-        new SlotViewCanAcceptPatch().Enable();
-        new SlotViewAcceptItemPatch().Enable();
+            // SlotView
+            new SlotViewCanAcceptPatch(),
+            new SlotViewAcceptItemPatch(),
 
-        // Bullets are special
-        new LoadMagazinePatch().Enable();
-        new LoadWeaponWithAmmoPatch().Enable();
-        new LoadMultiBarrelWeaponPatch().Enable();
+            // Bullets are special
+            new LoadMagazinePatch(),
+            new LoadWeaponWithAmmoPatch(),
+            new LoadMultiBarrelWeaponPatch(),
 
-        // TradingTableGridView
-        new TradingTableCanAcceptPatch().Enable();
-        new TradingTableAcceptItemPatch().Enable();
-        new TradingTableGetHighlightColorPatch().Enable();
+            // TradingTableGridView
+            new TradingTableCanAcceptPatch(),
+            new TradingTableAcceptItemPatch(),
+            new TradingTableGetHighlightColorPatch(),
 
-        // Various location finding
-        new FindSpotKeepRotationPatch().Enable();
-        new FindPlaceToPutPatch().Enable();
-        new AdjustQuickFindFlagsPatch().Enable();
-        new ReorderContainersPatch().Enable();
-        new AllowFindSameSpotPatch().Enable();
+            // Various location finding
+            new FindSpotKeepRotationPatch(),
+            new FindPlaceToPutPatch(),
+            new AdjustQuickFindFlagsPatch(),
+            new ReorderContainersPatch(),
+            new AllowFindSameSpotPatch(),
 
-        // Cylinders
-        new ReloadCylinderPatch().Enable();
+            // Cylinders
+            new ReloadCylinderPatch(),
+
+            new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(Item), typeof(bool), typeof(bool)]),
+            new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(ItemAddress), typeof(bool), typeof(bool)]),
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class InitializeCommonUIPatch : ModulePatch
@@ -802,12 +812,12 @@ public static class MultiSelectPatches
 
             if (InPatch)
             {
-                Plugin.Instance.Log.LogDebug($"CanAccept real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
+                Plugin.Instance.Log.LogInfo($"CanAccept real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
                 return true;
             }
             else
             {
-                Plugin.Instance.Log.LogDebug($"CanAccept patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
+                Plugin.Instance.Log.LogInfo($"CanAccept patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
             }
 
             MultiGrid.Cache(__instance);
@@ -849,9 +859,7 @@ public static class MultiSelectPatches
                 return false;
             }
 
-            Plugin.Instance.Log.LogDebug($"CanAccept patch past all checks, beginning processing");
-
-            Item targetItem = targetItemContext != null ? __instance.GetTargetItem(targetItemContext) : null;
+            Item targetItem = targetItemContext != null ? targetItemContext.Item : FallbackItemContext?.Item;
 
             DisableMerge = targetItem == null;
             DisableMagnify = true;
@@ -868,7 +876,7 @@ public static class MultiSelectPatches
                 if (isGridPlacement)
                 {
                     FindOrigin = GetTargetGridAddress(itemContext, dragItemContext, hoveredAddress);
-                    Plugin.Instance.Log.LogDebug($"CanAcceptPatch processing {dragItemContext.Item} FindOrigin={FindOrigin}");
+                    Plugin.Instance.Log.LogInfo($"CanAccept patch processing {dragItemContext.Item} FindOrigin={FindOrigin}");
 
                     FindVerticalFirst = dragItemContext.ItemRotation == ItemRotation.Vertical;
                 }
@@ -884,7 +892,7 @@ public static class MultiSelectPatches
                         : __instance._itemController.ExecutePossibleAction(dragItemContext, hoveredAddress, false /* splitting */, false /* simulate */);
                 }
 
-                Plugin.Instance.Log.LogDebug($"CanAcceptPatch {dragItemContext.Item} operation succeeded={operation.Succeeded}");
+                Plugin.Instance.Log.LogInfo($"CanAccept patch {dragItemContext.Item} operation succeeded={operation.Succeeded}");
                 FindOrigin = null;
                 FindVerticalFirst = false;
 
@@ -917,7 +925,7 @@ public static class MultiSelectPatches
                 targetItem ??= __instance.Grid.ParentItem;
             }
 
-            Plugin.Instance.Log.LogDebug($"CanAccept successes: {operations.Count}/{MultiSelect.Count}");
+            Plugin.Instance.Log.LogInfo($"CanAccept successes: {operations.Count}/{MultiSelect.Count}");
 
             DisableMerge = false;
 
@@ -954,7 +962,7 @@ public static class MultiSelectPatches
             if (InPatch)
             {
                 string result = operation.Succeeded ? "success" : operation.Error.ToString();
-                Plugin.Instance.Log.LogDebug($"CanAccept real method postfix result: {result}");
+                Plugin.Instance.Log.LogInfo($"CanAccept real method postfix result: {result}");
             }
         }
 
@@ -966,6 +974,9 @@ public static class MultiSelectPatches
 
             public DisplayableErrorWrapper(InventoryError error) : base(ClassInjector.DerivedConstructorPointer<DisplayableErrorWrapper>())
             {
+                ClassInjector.DerivedConstructorBody(this);
+                ClassInjector.InvokeBaseConstructor<InventoryError>(this);
+
                 _error = error;
             }
 
@@ -983,58 +994,7 @@ public static class MultiSelectPatches
         }
     }
 
-    public class GridViewAcceptOncePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(GridView), nameof(GridView.AcceptOnce));
-        }
-
-        [PatchPrefix]
-        public static void Prefix(DragItemContext itemContext, ItemContext targetItemContext)
-        {
-            if (!MultiSelect.Active)
-            {
-                return;
-            }
-
-            Plugin.Instance.Log.LogDebug($"AcceptOnce started. item={itemContext.Item}, target={targetItemContext?.Item}");
-        }
-
-        [PatchPostfix]
-        public static async void Postfix(Il2CppTasks.Task<OperationResult> __result)
-        {
-            if (!MultiSelect.Active)
-            {
-                return;
-            }
-
-            await __result;
-
-            string result = __result.Result.Succeeded ? "success" : __result.Result.Error.ToString();
-            Plugin.Instance.Log.LogDebug($"AcceptOnce result: {result}");
-        }
-    }
-
-    public class ExecutePossibleActionPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ItemController), nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(ItemAddress), typeof(bool), typeof(bool)]);
-        }
-
-        [PatchPrefix]
-        public static void Prefix(ItemContext itemContext, ItemAddress to, bool partialTransferOnly, bool simulate)
-        {
-            Plugin.Instance.Log.LogDebug("ExecutePossibleAction start");
-        }
-
-        [PatchPostfix]
-        public static void Postfix()
-        {
-            Plugin.Instance.Log.LogDebug("ExecutePossibleAction end");
-        }
-    }
+    private static ItemContext FallbackItemContext = null;
 
     public class GridViewAcceptItemPatch : ModulePatch
     {
@@ -1047,7 +1007,7 @@ public static class MultiSelectPatches
         public static bool Prefix(
             GridView __instance,
             DragItemContext itemContext,
-            ItemContext targetItemContext,
+            ref ItemContext targetItemContext,
             ref Il2CppTasks.Task __result)
         {
             // Need to fully implement AcceptItem for the sorting table - normally that just uses null targetItemContext
@@ -1065,24 +1025,27 @@ public static class MultiSelectPatches
 
             if (InPatch)
             {
-                Plugin.Instance.Log.LogDebug($"AcceptItem real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
+                targetItemContext ??= FallbackItemContext;
+                Plugin.Instance.Log.LogInfo($"AcceptItem real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
                 return true;
             }
             else
             {
-                Plugin.Instance.Log.LogDebug($"AcceptItem patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
+                Plugin.Instance.Log.LogInfo($"AcceptItem patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
             }
 
+            var target = targetItemContext; // Since targetItemContext is ref, need another variable for the lambdas below
+
             InPatch = true;
-            DisableMerge = targetItemContext == null;
+            DisableMerge = target == null;
 
             LocationInGrid hoveredLocation = __instance.CalculateItemLocation(itemContext);
             GridItemAddress hoveredAddress = new Grid.ProtectedGridItemAddress(__instance.Grid, hoveredLocation);
 
-            if (targetItemContext == null && __instance.Grid.ParentItem is SortingTable)
+            if (target == null && __instance.Grid.ParentItem is SortingTable)
             {
-                // Sorting table will need a targetItemContext. Dunno if this is the right type but all it needs is the .Item property
-                targetItemContext = new DefaultItemContext(__instance.Grid.ParentItem, EItemViewType.Empty);
+                // Sorting table will need a target. Dunno if this is the right type but all it needs is the .Item property
+                target = new DefaultItemContext(__instance.Grid.ParentItem, EItemViewType.Empty);
             }
 
             var serializer = MultiSelect.CreateTaskSerializer(__instance.gameObject);
@@ -1090,16 +1053,16 @@ public static class MultiSelectPatches
                 MultiSelect.SortedItems(itemContext),
                 async item =>
                 {
-                    Plugin.Instance.Log.LogDebug($"AcceptItem processing item: {item.Item}");
+                    Plugin.Instance.Log.LogInfo($"AcceptItem processing item: {item.Item}, target={target?.Item}");
                     FindOrigin = GetTargetGridAddress(itemContext, item.Context, hoveredAddress);
-                    Plugin.Instance.Log.LogDebug($"AcceptItem FindOrigin: {FindOrigin}");
+                    Plugin.Instance.Log.LogInfo($"AcceptItem FindOrigin: {FindOrigin}");
                     FindVerticalFirst = item.Context.ItemRotation == ItemRotation.Vertical;
 
                     // Depending on a bunch of stuff and special cases for bullets, need to await different things
                     if (!Plugin.InRaid() || item.Item is not Ammo)
                     {
                         using var watcher = NetworkTransactionWatcher.WatchNext();
-                        await __instance.AcceptItem(item.Context, targetItemContext);
+                        await __instance.AcceptItem(item.Context, target);
 
                         // I have no way of knowing that AcceptItem succeeded - it doesn't wait
                         // To allow partial success, there will be failures
@@ -1113,13 +1076,13 @@ public static class MultiSelectPatches
                     }
 
                     // InRaid and dealing with bullets
-                    await __instance.AcceptItem(item.Context, targetItemContext); // Will return immediately
-                    if (targetItemContext?.Item is Magazine)
+                    await __instance.AcceptItem(item.Context, target); // Will return immediately
+                    if (target?.Item is Magazine)
                     {
                         await (LoadMagazinePatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
                         LoadMagazinePatch.CurrentTask = null;
                     }
-                    else if (targetItemContext?.Item is Weapon weapon)
+                    else if (target?.Item is Weapon weapon)
                     {
                         if (weapon.SupportsInternalReload)
                         {
@@ -1135,7 +1098,13 @@ public static class MultiSelectPatches
                 });
 
             // Setting the fallback after initializing means it only applies after the first item is already moved
-            GridViewPickTargetPatch.FallbackResult = __instance.Grid.ParentItem;
+            // GridViewPickTargetPatch.FallbackResult = __instance.Grid.ParentItem;
+
+            // Override the target for items after the first, so it can potentially hit a different grid
+            FallbackItemContext = new DefaultItemContext(__instance.Grid.ParentItem, EItemViewType.Empty)
+            {
+                Searched = true
+            };
 
             Action<Il2CppTasks.Task> continuation = _ =>
             {
@@ -1143,7 +1112,7 @@ public static class MultiSelectPatches
                 FindOrigin = null;
                 FindVerticalFirst = false;
                 DisableMerge = false;
-                GridViewPickTargetPatch.FallbackResult = null;
+                FallbackItemContext = null;
             };
             __result.ContinueWith(continuation);
 
@@ -1191,22 +1160,6 @@ public static class MultiSelectPatches
             {
                 order |= ItemManipulator.EMoveItemOrder.IgnoreItemParent;
             }
-        }
-    }
-
-    public class GridViewPickTargetPatch : ModulePatch
-    {
-        public static Item FallbackResult = null;
-
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(GridView), nameof(GridView.GetTargetItem));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(ref Item __result)
-        {
-            __result ??= FallbackResult;
         }
     }
 
@@ -1688,15 +1641,17 @@ public static class MultiSelectPatches
                 return;
             }
 
+            Plugin.Instance.Log.LogInfo($"QuickFindAppropriatePlace reordering containersToPut to start with FindOrigin={FindOrigin}");
+
             if (!containersToPut.Any(g => (Il2CppObjectBase)g == FindOrigin.Grid))
             {
-                Plugin.Instance.Log.LogDebug("ReorderContainersPatch: None of the grids are FindOrigin's grid, bad comparison??");
+                Plugin.Instance.Log.LogError("ReorderContainersPatch: None of the grids are FindOrigin's grid, bad comparison??");
                 return;
             }
 
             // TODO: Same spot moves - this is a gross implementation, I'm bypassing a check in GridView.CanAccept that checks if the 
             // target location is the same as the starting location, which would fail the CanAccept. This bypasses that... but ew.
-            // AllowFindSameSpotPatch.DisableItemAddressEquals = true;
+            AllowFindSameSpotPatch.DisableItemAddressEquals = true;
 
             var list = containersToPut.ToIl2CppList();
             while ((Il2CppObjectBase)list[0] != FindOrigin.Grid)
@@ -1704,6 +1659,8 @@ public static class MultiSelectPatches
                 list.Add(list[0]);
                 list.RemoveAt(0);
             }
+
+            Plugin.Instance.Log.LogInfo($"QuickFindAppropriatePlace reordered containersToPut: {string.Join(",", list.Select(c => c.ID))}");
 
             containersToPut = list;
         }
@@ -1761,21 +1718,21 @@ public static class MultiSelectPatches
             bool invertDimensions,
             ref LocationInGrid __result)
         {
-            if (!MultiSelect.Active)
+            if (!MultiSelect.Active || FindOrigin == null)
             {
                 return true;
             }
 
-            Plugin.Instance.Log.LogDebug($"FindPlaceToPutPatch FindOrigin={FindOrigin}");
-            if (FindOrigin == null || FindOrigin.Grid != __instance)
+            Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch for grid={__instance.ID}, FindOrigin={FindOrigin}");
+
+            if (FindOrigin.Grid != __instance)
             {
+                Plugin.Instance.Log.LogInfo("Wrong grid, skipping...");
                 return true;
             }
 
             int firstStart = FindOrigin != null ? invertDimensions ? FindOrigin.LocationInGrid.x : FindOrigin.LocationInGrid.y : 0;
             int secondStart = FindOrigin != null ? invertDimensions ? FindOrigin.LocationInGrid.y : FindOrigin.LocationInGrid.x : 0;
-
-            Plugin.Instance.Log.LogDebug($"FindPlaceToPutPatch: Starting... firstStart={firstStart}, secondStart={secondStart}");
 
             // Walks the first dimension until it finds a row/column with enough space, 
             // then walks down that row/column until it finds a column/row with enough space
@@ -1814,18 +1771,18 @@ public static class MultiSelectPatches
                             if (!invertDimensions)
                             {
                                 __result = new LocationInGrid(secondDim, firstDim, rotation);
-                                Plugin.Instance.Log.LogDebug($"FindPlaceToPutPatch found a spot: {__result}");
+                                Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch found a spot: {__result}");
                                 return false;
                             }
                             __result = new LocationInGrid(firstDim, secondDim, rotation);
-                            Plugin.Instance.Log.LogDebug($"FindPlaceToPutPatch found a spot: {__result}");
+                            Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch found a spot: {__result}");
                             return false;
                         }
                     }
                 }
             }
 
-            Plugin.Instance.Log.LogDebug($"FindPlaceToPutPatch failed?");
+            Plugin.Instance.Log.LogWarning($"FindPlaceToPutPatch failed?");
 
             __result = null;
             return false;

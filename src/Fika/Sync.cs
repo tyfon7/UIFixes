@@ -20,9 +20,11 @@ public static class Sync
 
     private static bool ConfigReceived;
 
+    private static readonly string Version = typeof(Plugin).Assembly.GetName().Version.ToString(3);
+
     public static void Init()
     {
-        Plugin.Instance.Logger.LogInfo("Fika detected, initializing settings sync");
+        Plugin.Instance.Log.LogInfo("Fika detected, initializing settings sync");
 
         // Calling new Action() myself is required. Otherwise the compiler will generate a static class to cache the action, and that class
         // is walked by tarkov at load, forcing a fika dll load, which pukes when fika is missing!
@@ -40,9 +42,9 @@ public static class Sync
         }
 
         var settings = Settings.SyncedConfigs().Select(configEntry => configEntry.GetSerializedValue());
-        ConfigPacket packet = new(PluginInfo.PLUGIN_VERSION, [.. settings]);
+        ConfigPacket packet = new(Version, [.. settings]);
 
-        Plugin.Instance.Logger.LogInfo($"Peer connected; sending Fika sync packet to peer {ev.Peer.Id}");
+        Plugin.Instance.Log.LogInfo($"Peer connected; sending Fika sync packet to peer {ev.Peer.Id}");
         Singleton<FikaServer>.Instance.SendDataToPeer(ref packet, DeliveryMethod.ReliableUnordered, ev.Peer);
     }
 
@@ -68,9 +70,9 @@ public static class Sync
         }
 
         var settings = Settings.SyncedConfigs().Select(configEntry => configEntry.GetSerializedValue());
-        ConfigPacket packet = new(PluginInfo.PLUGIN_VERSION, [.. settings]);
+        ConfigPacket packet = new(Version, [.. settings]);
 
-        Plugin.Instance.Logger.LogInfo("Synced setting changed; sending Fika sync packet to all peers");
+        Plugin.Instance.Log.LogInfo("Synced setting changed; sending Fika sync packet to all peers");
         Singleton<FikaServer>.Instance.SendData(ref packet, DeliveryMethod.ReliableUnordered);
     }
 
@@ -78,7 +80,7 @@ public static class Sync
     {
         if (!ev.IsServer && !ConfigReceived)
         {
-            Plugin.Instance.Logger.LogError("Fika sync config not received! UI Fixes missing from host?");
+            Plugin.Instance.Log.LogError("Fika sync config not received! UI Fixes missing from host?");
             NotificationManager.DisplayWarningNotification("UI Fixes sync failed! UI Fixes is required on host", ENotificationDurationType.Long);
         }
     }
@@ -110,13 +112,13 @@ public static class Sync
 
     private static void HandlePacketClient(ConfigPacket packet)
     {
-        Plugin.Instance.Logger.LogInfo("Fika sync config received");
+        Plugin.Instance.Log.LogInfo("Fika sync config received");
         ConfigReceived = true;
 
-        if (packet.Version != PluginInfo.PLUGIN_VERSION)
+        if (packet.Version != Version)
         {
-            Plugin.Instance.Logger.LogError($"UIFixes version mismatch: your client has {PluginInfo.PLUGIN_VERSION}, host has {packet.Version}");
-            NotificationManager.DisplayWarningNotification($"UIFixes version mismatch! You: {PluginInfo.PLUGIN_VERSION}, Host: {packet.Version}", ENotificationDurationType.Long);
+            Plugin.Instance.Log.LogError($"UIFixes version mismatch: your client has {Version}, host has {packet.Version}");
+            NotificationManager.DisplayWarningNotification($"UIFixes version mismatch! You: {Version}, Host: {packet.Version}", ENotificationDurationType.Long);
             return;
         }
 

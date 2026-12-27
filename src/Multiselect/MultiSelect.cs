@@ -28,8 +28,7 @@ public class MultiSelect
     {
         get
         {
-            return false;
-            // TODO: return Settings.EnableMultiSelect.Value && (!Plugin.InRaid() || Settings.EnableMultiSelectInRaid.Value);
+            return Settings.EnableMultiSelect.Value && (!Plugin.InRaid() || Settings.EnableMultiSelectInRaid.Value);
         }
     }
 

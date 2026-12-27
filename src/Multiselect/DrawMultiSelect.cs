@@ -219,8 +219,8 @@ public class DrawMultiSelect : MonoBehaviour
 
         // When item are being searched, a search icon is on top of them and intercepts the raycast
         var clickables = allParents
-            .Where(c => c is IPointerClickHandler || c is IPointerDownHandler || c is IPointerUpHandler || c.name == "Search Icon");
-        // TODO .Where(c => c is not EmptySlotMenuTrigger); // ignore empty slots that are right-clickable due to UIFixes
+            .Where(c => c is IPointerClickHandler || c is IPointerDownHandler || c is IPointerUpHandler || c.name == "Search Icon")
+            .Where(c => c is not EmptySlotMenuTrigger); // ignore empty slots that are right-clickable due to UIFixes
 
         // Windows are clickable to focus them, but that shouldn't block selection
         var windows = allParents

@@ -3,7 +3,7 @@
   <Import Project="..\Shared.props" />
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Tyfon.UIFixes.Net</AssemblyName>
     <SPTModType>Client</SPTModType>
     <LangVersion>latest</LangVersion>

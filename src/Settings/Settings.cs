@@ -10,18 +10,16 @@ namespace UIFixes;
 
 internal partial class Settings
 {
-    // // Interface
+    // Interface
     public static ConfigEntry<bool> KeepMessagesOpen { get; set; }
     public static ConfigEntry<bool> AutofillQuestTurnIns { get; set; }
-    // public static ConfigEntry<bool> ContextMenuOnRight { get; set; }
     public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
     public static ConfigEntry<int> ContextMenuFontSize { get; set; }
     public static ConfigEntry<int> OperationQueueTime { get; set; } // Advanced
     // public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
-    // public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
+    public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
     public static ConfigEntry<bool> RestoreAsyncScrollPositions { get; set; } // Advanced
     public static ConfigEntry<bool> LoadMagPresetOnBullets { get; set; } // Advanced
-    // public static ConfigEntry<bool> ShowGroupInvitePanel { get; set; } // Advanced
     public static ConfigEntry<int> LastRepairer { get; set; } // Advanced
 
     // Dialogs
@@ -85,17 +83,17 @@ internal partial class Settings
     public static ConfigEntry<bool> DefaultSortingTableBind { get; set; } // Advanced
     public static ConfigEntry<bool> ItemContextBlocksTextInputs { get; set; } // Advanced
 
-    // // Gameplay Keybinds
+    // Gameplay Keybinds
     public static ConfigEntry<ModifierKey> TacticalModeModifier { get; set; }
 
-    // // Multiselect
-    // public static ConfigEntry<bool> EnableMultiSelect { get; set; }
-    // public static ConfigEntry<bool> EnableMultiSelectInRaid { get; set; } // Advanced
-    // public static ConfigEntry<bool> EnableMultiClick { get; set; } // Advanced
-    // public static ConfigEntry<KeyboardShortcut> SelectionBoxKey { get; set; }
-    // public static ConfigEntry<MultiSelectStrategy> MultiSelectStrat { get; set; }
-    // public static ConfigEntry<bool> MultiQuickMoveMerge { get; set; }
-    // public static ConfigEntry<bool> ShowMultiSelectDebug { get; set; } // Advanced
+    // Multiselect
+    public static ConfigEntry<bool> EnableMultiSelect { get; set; }
+    public static ConfigEntry<bool> EnableMultiSelectInRaid { get; set; } // Advanced
+    public static ConfigEntry<bool> EnableMultiClick { get; set; } // Advanced
+    public static ConfigEntry<KeyboardShortcut> SelectionBoxKey { get; set; }
+    public static ConfigEntry<MultiSelectStrategy> MultiSelectStrat { get; set; }
+    public static ConfigEntry<bool> MultiQuickMoveMerge { get; set; }
+    public static ConfigEntry<bool> ShowMultiSelectDebug { get; set; } // Advanced
 
     // ItemSwapping
     public static ConfigEntry<bool> SwapItems { get; set; }
@@ -105,13 +103,11 @@ internal partial class Settings
     public static ConfigEntry<bool> SwapImpossibleContainers { get; set; }
     public static ConfigEntry<ModifierKey> ForceSwapModifier { get; set; }
 
-    // // ItemStacking
+    // ItemStacking
     public static ConfigEntry<bool> StackBeforeSort { get; set; }
 
-    // // Containers
+    // Containers
     public static ConfigEntry<bool> AddToUnsearchedContainers { get; set; }
-    // public static ConfigEntry<bool> ReorderGrids { get; set; }
-    // public static ConfigEntry<bool> PrioritizeSmallerGrids { get; set; }
     public static ConfigEntry<bool> HighlightQuickMove { get; set; }
     public static ConfigEntry<bool> HighlightQuickEquip { get; set; }
     public static ConfigEntry<bool> OpenAllContextMenu { get; set; }
@@ -120,7 +116,7 @@ internal partial class Settings
     public static ConfigEntry<bool> TagVests { get; set; }
     public static ConfigEntry<bool> NoFitBorder { get; set; }
 
-    // // InspectWindows
+    // InspectWindows
     public static ConfigEntry<bool> ShowModStats { get; set; }
     public static ConfigEntry<bool> HighlightEmptySlots { get; set; }
     public static ConfigEntry<bool> HighlightFilledSlots { get; set; }
@@ -134,13 +130,13 @@ internal partial class Settings
     public static ConfigEntry<bool> StyleItemPanel { get; set; } // Advanced
     public static ConfigEntry<bool> AddContainerButtons { get; set; } // Advanced
 
-    // // Stash
+    // Stash
     public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
     public static ConfigEntry<bool> SynchronizeStashScrolling { get; set; }
     public static ConfigEntry<bool> AutoOpenSortingTable { get; set; }
     public static ConfigEntry<bool> ShowGPCurrency { get; set; }
 
-    // // Trading
+    // Trading
     public static ConfigEntry<bool> AutoSwitchTrading { get; set; }
     // public static ConfigEntry<bool> DailyQuestIcon { get; set; }
     // public static ConfigEntry<bool> HandOverQuestItemsIcon { get; set; }
@@ -150,7 +146,7 @@ internal partial class Settings
     public static ConfigEntry<bool> ShowOutOfStock { get; set; } // Advanced
     public static ConfigEntry<KeyboardShortcut> PurchaseAllKeybind { get; set; }
 
-    // // FleaMarket
+    // FleaMarket
     public static ConfigEntry<bool> EnableFleaHistory { get; set; }
     public static ConfigEntry<bool> ShowBarterIcons { get; set; }
     public static ConfigEntry<bool> EnableSlotSearch { get; set; }
@@ -158,7 +154,7 @@ internal partial class Settings
     public static ConfigEntry<bool> AutoExpandCategories { get; set; }
     public static ConfigEntry<bool> ClearFiltersOnSearch { get; set; }
 
-    // // AddOffer
+    // AddOffer
     public static ConfigEntry<AutoFleaPrice> AutoOfferPrice { get; set; }
     public static ConfigEntry<bool> UpdatePriceOnBulk { get; set; }
     public static ConfigEntry<bool> KeepAddOfferOpen { get; set; }
@@ -166,7 +162,7 @@ internal partial class Settings
     public static ConfigEntry<bool> RememberAutoselectSimilar { get; set; } // Advanced
     public static ConfigEntry<bool> AutoselectSimilar { get; set; } // Advanced
 
-    // // Hideout
+    // Hideout
     public static ConfigEntry<AutoWishlistBehavior> AutoWishlistUpgrades { get; set; }
     public static ConfigEntry<bool> AutoWishlistCheckFiR { get; set; }
     public static ConfigEntry<bool> RememberSearchOnExit { get; set; }
@@ -174,9 +170,8 @@ internal partial class Settings
     // Weapons
     public static ConfigEntry<bool> ShowReloadOnInternalMags { get; set; } // Advanced
     public static ConfigEntry<bool> LoadAmmoOnInternalMags { get; set; }
-    // public static ConfigEntry<bool> FullyDisassemble { get; set; } // Advanced
 
-    // // Windows
+    // Windows
     public static ConfigEntry<bool> SaveOpenInspectWindows { get; set; }
     public static ConfigEntry<bool> SaveOpenContainerWindows { get; set; }
     public static ConfigEntry<bool> PerItemInspectPositions { get; set; }
@@ -184,10 +179,10 @@ internal partial class Settings
 
     public static List<ConfigEntryBase> AllConfigs = [];
 
-    // public static IEnumerable<ConfigEntryBase> SyncedConfigs()
-    // {
-    //     return AllConfigs.Where(c => c.IsSynced());
-    // }
+    public static IEnumerable<ConfigEntryBase> SyncedConfigs()
+    {
+        return AllConfigs.Where(c => c.IsSynced());
+    }
 
     public static ConfigurationManager.ConfigurationManager ConfigManager { get; set; }
 
@@ -216,15 +211,6 @@ internal partial class Settings
                 "Auto-select matching items when turning in quest items. Like pushing the AUTO button for you.",
                 null,
                 new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(ContextMenuOnRight = config.Bind(
-        //     Section.Interface,
-        //     "Context Menu Flyout on Right",
-        //     true,
-        //     new ConfigDescription(
-        //         "Open context menu sub-menu to the right, as BSG intended but failed to do",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
 
         configEntries.Add(ContextMenuWhileSearching = config.Bind(
             Section.Interface,
@@ -262,14 +248,14 @@ internal partial class Settings
         //         new AcceptableValueRange<int>(0, 80),
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(LimitNonstandardDrags = config.Bind(
-        //     Section.Interface,
-        //     "Limit Nonstandard Drags",
-        //     true,
-        //     new ConfigDescription(
-        //         "Constrain dragging to the left mouse, when shift is not down. Leave this setting enabled to minimize conflicts with the multiselect box.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(LimitNonstandardDrags = config.Bind(
+            Section.Interface,
+            "Limit Nonstandard Drags",
+            true,
+            new ConfigDescription(
+                "Constrain dragging to the left mouse, when shift is not down. Leave this setting enabled to minimize conflicts with the multiselect box.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         configEntries.Add(RestoreAsyncScrollPositions = config.Bind(
             Section.Interface,
@@ -288,15 +274,6 @@ internal partial class Settings
                 "For some reason vanilla EFT shows the Load From Preset context menu on bullets. It serves no purpose",
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
-
-        // configEntries.Add(ShowGroupInvitePanel = config.Bind(
-        //     Section.Interface,
-        //     "Show Group Panel",
-        //     false,
-        //     new ConfigDescription(
-        //         "Show the group panel on the main task bar. Requires restart. Note that it doesn't work, throws errors, and serves no purpose in SPTushonka.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         configEntries.Add(LastRepairer = config.Bind(
             Section.Interface,
@@ -554,7 +531,6 @@ internal partial class Settings
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // Interface Keybinds
-
         configEntries.Add(SearchKeyBind = config.Bind(
             Section.InterfaceKeybinds,
             "Highlight Search Box",
@@ -782,70 +758,70 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // // Multiselect
-        // configEntries.Add(EnableMultiSelect = config.Bind(
-        //     Section.MultiSelect,
-        //     "Enable Multiselect",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable multiselect via Shift-click and drag-to-select. This cannot be used together with Auto-open Sorting Table",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Multiselect
+        configEntries.Add(EnableMultiSelect = config.Bind(
+            Section.MultiSelect,
+            "Enable Multiselect",
+            true,
+            new ConfigDescription(
+                "Enable multiselect via Shift-click and drag-to-select. This cannot be used together with Auto-open Sorting Table",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(EnableMultiSelectInRaid = config.Bind(
-        //     Section.MultiSelect,
-        //     "Enable Multiselect In Raid",
-        //     true,
+        configEntries.Add(EnableMultiSelectInRaid = config.Bind(
+            Section.MultiSelect,
+            "Enable Multiselect In Raid",
+            true,
 
-        //     new ConfigDescription(
-        //         "Enable multiselect functionality in raid.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+            new ConfigDescription(
+                "Enable multiselect functionality in raid.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(EnableMultiClick = config.Bind(
-        //     Section.MultiSelect,
-        //     "Enable Multiselect with Shift-Click",
-        //     true,
-        //     new ConfigDescription(
-        //         "Add items to the selection by shift-clicking them. If you disable this, the only way to multiselect is with the selection box",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(EnableMultiClick = config.Bind(
+            Section.MultiSelect,
+            "Enable Multiselect with Shift-Click",
+            true,
+            new ConfigDescription(
+                "Add items to the selection by shift-clicking them. If you disable this, the only way to multiselect is with the selection box",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(SelectionBoxKey = config.Bind(
-        //     Section.MultiSelect,
-        //     "Selection Box Key",
-        //     new KeyboardShortcut(KeyCode.Mouse0),
-        //     new ConfigDescription(
-        //         "Mouse button or keyboard key to hold while dragging to create a selection box. Press Reset to use Mouse0 (left mouse button)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SelectionBoxKey = config.Bind(
+            Section.MultiSelect,
+            "Selection Box Key",
+            new KeyboardShortcut(KeyCode.Mouse0),
+            new ConfigDescription(
+                "Mouse button or keyboard key to hold while dragging to create a selection box. Press Reset to use Mouse0 (left mouse button)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(MultiSelectStrat = config.Bind(
-        //     Section.MultiSelect,
-        //     "Multiselect Item Placement",
-        //     MultiSelectStrategy.OriginalSpacing,
-        //     new ConfigDescription(
-        //         "Controls where multiselected items are placed, relative to the item being dragged",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(MultiSelectStrat = config.Bind(
+            Section.MultiSelect,
+            "Multiselect Item Placement",
+            MultiSelectStrategy.OriginalSpacing,
+            new ConfigDescription(
+                "Controls where multiselected items are placed, relative to the item being dragged",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(MultiQuickMoveMerge = config.Bind(
-        //     Section.MultiSelect,
-        //     "Merge stacks on quick move",
-        //     true,
-        //     new ConfigDescription(
-        //         "Controls whether ctrl-clicking will merge stackable items if possible",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(MultiQuickMoveMerge = config.Bind(
+            Section.MultiSelect,
+            "Merge stacks on quick move",
+            true,
+            new ConfigDescription(
+                "Controls whether ctrl-clicking will merge stackable items if possible",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowMultiSelectDebug = config.Bind(
-        //     Section.MultiSelect,
-        //     "Show Multiselect Debug",
-        //     false,
-        //     new ConfigDescription(
-        //         "Enable multi-select debugging display",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(ShowMultiSelectDebug = config.Bind(
+            Section.MultiSelect,
+            "Show Multiselect Debug",
+            false,
+            new ConfigDescription(
+                "Enable multi-select debugging display",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // Item Swapping
         configEntries.Add(SwapItems = config.Bind(
@@ -922,24 +898,6 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { Synced = true })));
 
-        // configEntries.Add(ReorderGrids = config.Bind(
-        //     Section.Containers,
-        //     "Standardize Grid Order",
-        //     true,
-        //     new ConfigDescription(
-        //         "Change internal ordering of grids in rigs/backpacks to be left to right, top to bottom",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(PrioritizeSmallerGrids = config.Bind(
-        //     Section.Containers,
-        //     "Prioritize Smaller Slots (requires restart)",
-        //     false,
-        //     new ConfigDescription(
-        //         "When adding items to containers with multiple slots, place the item in the smallest slot that can hold it, rather than just the first empty space. Requires Standardize Grid Order.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
         configEntries.Add(HighlightQuickMove = config.Bind(
             Section.Containers,
             "Highlight Quick Move Target",
@@ -1003,7 +961,7 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // // Inspect Windows
+        // Inspect Windows
         configEntries.Add(ShowModStats = config.Bind(
             Section.InspectWindows,
             "Show Total Stats on Mods",
@@ -1222,7 +1180,7 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // // Flea Market
+        // Flea Market
         configEntries.Add(EnableFleaHistory = config.Bind(
             Section.FleaMarket,
             "Show Filter Back Button",
@@ -1381,15 +1339,6 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(FullyDisassemble = config.Bind(
-        //     Section.Weapons,
-        //     "Fully Disassemble",
-        //     true,
-        //     new ConfigDescription(
-        //         "Always fully disassemble weapons. If disabled, weapons will sometimes not fully disassemble, arbitrarily depending on the order of the mods.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
-
         // Windows
         configEntries.Add(SaveOpenInspectWindows = config.Bind(
             Section.Windows,
@@ -1429,23 +1378,16 @@ internal partial class Settings
 
         RecalcOrder(configEntries);
 
-        // EnableMultiSelectInRaid.DependOn(EnableMultiSelect);
-        // ShowMultiSelectDebug.DependOn(EnableMultiSelect, false);
-        // EnableMultiClick.DependOn(EnableMultiSelect);
+        EnableMultiSelectInRaid.DependOn(EnableMultiSelect);
+        ShowMultiSelectDebug.DependOn(EnableMultiSelect, false);
+        EnableMultiClick.DependOn(EnableMultiSelect);
 
-        // EnableMultiClick.MakeExclusive(AutoOpenSortingTable, false);
+        EnableMultiClick.MakeExclusive(AutoOpenSortingTable, false);
 
         ExtraSwapFeedback.DependOn(SwapItems);
         SwapMags.DependOn(SwapItems);
         AlwaysSwapMags.DependOn(SwapMags, false);
         SwapImpossibleContainers.DependOn(SwapItems, false);
-
-        // ReorderGrids.Require(!Plugin.FikaPresent(), "Incompatible with Fika");
-        // PrioritizeSmallerGrids.DependOn(ReorderGrids, false);
-
-        // ModifyEquippedPlates.Require(!Plugin.FikaPresent(), "Incompatible with Fika");
-
-        // ShowGroupInvitePanel.Force(Plugin.PITFireteamPresent(), "PIT Fireteam is present");
     }
 
     private static void RecalcOrder(List<ConfigEntryBase> configEntries)

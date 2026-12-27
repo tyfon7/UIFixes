@@ -104,16 +104,14 @@ public class QuickMovePreview : MonoBehaviour, IPointerEnterHandler, IPointerExi
         if (MultiSelect.Active)
         {
             // Special handling for multiselect, which behaves a little different
-            // TODO: With multiselect
-            // MultiSelectPatches.DisableMerge = !Settings.MultiQuickMoveMerge.Value;
-            // MultiSelectPatches.IgnoreItemParent = true;
+            MultiSelectPatches.DisableMerge = !Settings.MultiQuickMoveMerge.Value;
+            MultiSelectPatches.IgnoreItemParent = true;
         }
 
         var quickMoveOperation = _itemUiContext.QuickFindAppropriatePlace(_itemContext, _itemController, false, false, true);
 
-        // TODO: With multiselect
-        // MultiSelectPatches.DisableMerge = false;
-        // MultiSelectPatches.IgnoreItemParent = false;
+        MultiSelectPatches.DisableMerge = false;
+        MultiSelectPatches.IgnoreItemParent = false;
 
         if (quickMoveOperation.Failed || !_itemController.CanExecute(quickMoveOperation.Value))
         {

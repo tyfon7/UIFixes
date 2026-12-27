@@ -18,7 +18,16 @@ public class NetworkTransactionWatcher : IDisposable
 
     public static ModulePatch[] Enable()
     {
-        new NetworkTransactionPatch().Enable();
+        ModulePatch[] patches = [
+            new NetworkTransactionPatch()
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public static NetworkTransactionWatcher WatchNext()
@@ -83,16 +92,16 @@ public class NetworkTransactionWatcher : IDisposable
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemController), nameof(ItemController.RunNetworkTransaction));
+            return AccessTools.Method(typeof(BackEndInventoryController), nameof(BackEndInventoryController.Execute));
         }
 
         [PatchPrefix]
         [HarmonyPriority(Priority.First)]
-        public static void Prefix(ref Callback callback)
+        public static void Prefix(ref Callback networkCallback)
         {
             while (Watchers.Count > 0)
             {
-                Watchers.Pop().Watch(ref callback);
+                Watchers.Pop().Watch(ref networkCallback);
             }
         }
     }

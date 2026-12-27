@@ -1,85 +1,93 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using EFT.Builds;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
-using SPTushonka.Reflection.Utils;
 using UnityEngine;
 
 namespace UIFixes;
 
 public static class LoadMultipleMagazinesPatches
 {
-    private static ItemFilter[] CombinedFilters;
+    // private static Il2CppReferenceArray<ItemFilter> CombinedFilters;
 
     public static ModulePatch[] Enable()
     {
-        new FindCompatibleAmmoPatch().Enable();
-        new CheckItemFilterPatch().Enable();
-        new LoadAmmoPatch().Enable();
-        new FilterMagPresetsPatch().Enable();
-        new LoadPresetPatch().Enable();
+        ModulePatch[] patches = [
+            // new FindCompatibleAmmoPatch(),
+            // new CheckItemFilterPatch(),
+            new LoadAmmoPatch(),
+            // new FilterMagPresetsPatch(),
+            new LoadPresetPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
-    public class FindCompatibleAmmoPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.FindCompatibleAmmo));
-        }
+    // public class FindCompatibleAmmoPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(ItemUiContext), nameof(ItemUiContext.FindCompatibleAmmo), [typeof(Magazine)]);
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix()
-        {
-            if (MultiSelect.Active)
-            {
-                CombinedFilters = MultiSelect.SortedItemContexts()
-                    .Select(itemContext => itemContext.Item)
-                    .OfType<Magazine>()
-                    .SelectMany(mag => mag.Cartridges.Filters)
-                    .ToArray();
-            }
-        }
+    //     [PatchPrefix]
+    //     public static void Prefix()
+    //     {
+    //         if (MultiSelect.Active)
+    //         {
+    //             CombinedFilters = MultiSelect.SortedItems()
+    //                 .Select(itemContext => itemContext.Item)
+    //                 .OfType<Magazine>()
+    //                 .SelectMany(mag => mag.Cartridges.Filters)
+    //                 .ToArray();
+    //         }
+    //     }
 
-        [PatchPostfix]
-        public static void Postfix()
-        {
-            CombinedFilters = null;
-        }
-    }
+    //     [PatchPostfix]
+    //     public static void Postfix()
+    //     {
+    //         CombinedFilters = null;
+    //     }
+    // }
 
-    public class CheckItemFilterPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItemFilter));
-        }
+    // public class CheckItemFilterPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItem));
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix(ref ItemFilter[] filters)
-        {
-            if (CombinedFilters == null)
-            {
-                return;
-            }
+    //     [PatchPrefix]
+    //     public static void Prefix(ref Il2CppReferenceArray<ItemFilter> filters)
+    //     {
+    //         if (CombinedFilters == null)
+    //         {
+    //             return;
+    //         }
 
-            filters = CombinedFilters;
-        }
-    }
+    //         filters = CombinedFilters;
+    //     }
+    // }
 
     public class LoadAmmoPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(LoadMagContextInteractions), nameof(LoadMagContextInteractions.LoadAmmo));
+            return AccessTools.Method(typeof(LoadAmmoContextInteractions), nameof(LoadAmmoContextInteractions.LoadAmmo));
         }
 
         [PatchPrefix]
-        public static bool Prefix(LoadMagContextInteractions __instance, string ammoTemplateId, ref Task __result)
+        public static bool Prefix(LoadAmmoContextInteractions __instance, string ammoTemplateId, ref Il2CppTasks.Task __result)
         {
             if (!MultiSelect.Active)
             {
@@ -91,32 +99,32 @@ public static class LoadMultipleMagazinesPatches
         }
     }
 
-    public class FilterMagPresetsPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(MagPresetContextInteractions), nameof(MagPresetContextInteractions.IsPresetCompatible));
-        }
+    // public class FilterMagPresetsPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(MagPresetContextInteractions), nameof(MagPresetContextInteractions.IsPresetCompatible));
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix()
-        {
-            if (MultiSelect.Active)
-            {
-                CombinedFilters = MultiSelect.SortedItemContexts()
-                    .Select(itemContext => itemContext.Item)
-                    .OfType<Magazine>()
-                    .SelectMany(mag => mag.Cartridges.Filters)
-                    .ToArray();
-            }
-        }
+    //     [PatchPrefix]
+    //     public static void Prefix()
+    //     {
+    //         if (MultiSelect.Active)
+    //         {
+    //             CombinedFilters = MultiSelect.SortedItems()
+    //                 .Select(itemContext => itemContext.Item)
+    //                 .OfType<Magazine>()
+    //                 .SelectMany(mag => mag.Cartridges.Filters)
+    //                 .ToArray();
+    //         }
+    //     }
 
-        [PatchPostfix]
-        public static void Postfix()
-        {
-            CombinedFilters = null;
-        }
-    }
+    //     [PatchPostfix]
+    //     public static void Postfix()
+    //     {
+    //         CombinedFilters = null;
+    //     }
+    // }
 
     public class LoadPresetPatch : ModulePatch
     {
@@ -138,8 +146,8 @@ public static class LoadMultipleMagazinesPatches
                 return true;
             }
 
-            var magazines = MultiSelect.SortedItemContexts().Select(itemContext => itemContext.Item).OfType<Magazine>();
-            __instance._uiContext.ApplyMagPreset(preset, [.. magazines]).HandleExceptions();
+            var magazines = MultiSelect.SortedItems().Select(itemContext => itemContext.Item).OfType<Magazine>().ToIl2CppList();
+            __instance._uiContext.ApplyMagPreset(preset, magazines).HandleExceptions();
 
             return false;
         }

@@ -1,7 +1,5 @@
 using System;
-using System.Linq;
 using System.Reflection;
-using Diz.Utils;
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -14,13 +12,22 @@ public static class LimitDragPatches
 {
     public static ModulePatch[] Enable()
     {
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnDrag)).Enable();
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnBeginDrag)).Enable();
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnEndDrag)).Enable();
+        ModulePatch[] patches = [
+            new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnDrag)),
+            new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnBeginDrag)),
+            new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnEndDrag)),
 
-        // Delightfully, these have to be fully qualified because they are declared with the interface name
-        new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IDragHandler.OnDrag").Enable();
-        new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IBeginDragHandler.OnBeginDrag").Enable();
+            // Delightfully, these have to be fully qualified because they are declared with the interface name
+            // new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IDragHandler.OnDrag"),
+            // new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IBeginDragHandler.OnBeginDrag")
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Prevent drag events with right mouse, or when shift is down (to avoid multiselect conflicts)

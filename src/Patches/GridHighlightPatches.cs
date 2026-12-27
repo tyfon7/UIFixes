@@ -17,7 +17,7 @@ public static class GridHighlightPatches
         ModulePatch[] patches = [
             new NoFitOutlinePatch(),
             new HideNoFitOutlinePatch(),
-            //new SilencePixelPerfectSpriteScalerPatch()
+            new SilencePixelPerfectSpriteScalerPatch()
        ];
 
         foreach (var patch in patches)
@@ -148,39 +148,35 @@ public static class GridHighlightPatches
         }
     }
 
-    // public class SilencePixelPerfectSpriteScalerPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(PixelPerfectSpriteScaler), nameof(PixelPerfectSpriteScaler.Awake));
-    //     }
+    public class SilencePixelPerfectSpriteScalerPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(PixelPerfectSpriteScaler), nameof(PixelPerfectSpriteScaler.Awake));
+        }
 
-    //     [PatchTranspiler]
-    //     public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-    //     {
-    //         bool skipping = false;
-    //         foreach (var instruction in instructions)
-    //         {
-    //             // Stop skipping when it hits ret
-    //             if (skipping && instruction.opcode == OpCodes.Ret)
-    //             {
-    //                 skipping = false;
-    //             }
+        // Completely reimplementing to remove a chatty log error
+        [PatchPrefix]
+        public static bool Prefix(PixelPerfectSpriteScaler __instance)
+        {
+            // base.Awake(); // Doesn't do anything anyway
+            __instance._image = __instance.gameObject.GetComponent<Image>();
+            __instance._rectTransform = __instance.gameObject.GetComponent<RectTransform>();
+            __instance._defaultOffsetMin = __instance._rectTransform.offsetMin;
+            __instance._defaultOffsetMax = __instance._rectTransform.offsetMax;
+            Vector2 anchorMin = __instance._rectTransform.anchorMin;
+            Vector2 anchorMax = __instance._rectTransform.anchorMax;
+            bool flag = __instance._sidesToScale.HasFlag(PixelPerfectSpriteScaler.EScaleSide.Top) && !anchorMax.y.ApproxEquals(1f);
+            bool flag2 = __instance._sidesToScale.HasFlag(PixelPerfectSpriteScaler.EScaleSide.Left) && !anchorMin.x.ApproxEquals(0f);
+            bool flag3 = __instance._sidesToScale.HasFlag(PixelPerfectSpriteScaler.EScaleSide.Bottom) && !anchorMin.y.ApproxEquals(0f);
+            bool flag4 = __instance._sidesToScale.HasFlag(PixelPerfectSpriteScaler.EScaleSide.Right) && !anchorMax.x.ApproxEquals(1f);
+            if (flag || flag2 || flag3 || flag4)
+            {
+                __instance.enabled = false;
+                // Debug.LogError("PixelPerfectSpriteScaler is placed on a wrong Image " + __instance.gameObject.name + "\n" + __instance.GetFullPath());
+            }
 
-    //             if (skipping)
-    //             {
-    //                 continue;
-    //             }
-
-    //             // Start skipping when it calls ldstr
-    //             if (instruction.opcode == OpCodes.Ldstr)
-    //             {
-    //                 skipping = true;
-    //                 continue;
-    //             }
-
-    //             yield return instruction;
-    //         }
-    //     }
-    // }
+            return false;
+        }
+    }
 }
