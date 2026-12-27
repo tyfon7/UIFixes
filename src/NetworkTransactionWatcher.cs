@@ -5,7 +5,8 @@ using System.Threading.Tasks;
 using Comfort.Common;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -19,7 +20,7 @@ public class NetworkTransactionWatcher : IDisposable
 
     public static void Enable()
     {
-        new NetworkTransactionPatch().Enable();
+        Plugin.TryEnable(new NetworkTransactionPatch());
     }
 
     public static NetworkTransactionWatcher WatchNext()
@@ -32,14 +33,14 @@ public class NetworkTransactionWatcher : IDisposable
     private Callback _innerCallback;
     private bool _started;
     private bool _disposed;
-    private readonly TaskCompletionSource _source = new();
+    private readonly System.Threading.Tasks.TaskCompletionSource _source = new();
 
-    public Task Task => _source.Task;
+    public System.Threading.Tasks.Task Task => _source.Task;
 
     protected void Watch(ref Callback callback)
     {
         _innerCallback = callback;
-        callback = Callback;
+        callback = DelegateSupport.ConvertDelegate<Callback>(new Action<IResult>(Callback));
         _started = true;
     }
 
@@ -77,7 +78,7 @@ public class NetworkTransactionWatcher : IDisposable
             throw;
         }
 
-        _source.TryComplete();
+        _source.TrySetResult();
     }
 
     public class NetworkTransactionPatch : ModulePatch

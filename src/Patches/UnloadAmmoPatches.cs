@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -7,7 +7,7 @@ using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -15,10 +15,10 @@ public static class UnloadAmmoPatches
 {
     public static void Enable()
     {
-        new TradingPlayerPatch().Enable();
-        new TransferPlayerPatch().Enable();
-        new UnloadScavTransferPatch().Enable();
-        new NoScavStashPatch().Enable();
+        Plugin.TryEnable(new TradingPlayerPatch());
+        Plugin.TryEnable(new TransferPlayerPatch());
+        Plugin.TryEnable(new UnloadScavTransferPatch());
+        Plugin.TryEnable(new NoScavStashPatch());
     }
 
     // Adds the unload action to items in the player trading window
@@ -30,9 +30,9 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
+            var list = __result.ToIl2CppList();
             list.Insert(list.IndexOf(EItemInfoButton.Repair), EItemInfoButton.UnloadAmmo);
             __result = list;
         }
@@ -47,9 +47,9 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<EItemInfoButton> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
-            var list = __result.ToList();
+            var list = __result.ToIl2CppList();
             list.Insert(list.IndexOf(EItemInfoButton.Fold), EItemInfoButton.UnloadAmmo);
             __result = list;
         }
@@ -67,7 +67,7 @@ public static class UnloadAmmoPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Task<IResult> __result)
+        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (ItemUiContext.Instance.ContextType != EItemUiContextType.ScavengerInventoryScreen)
             {
@@ -91,7 +91,15 @@ public static class UnloadAmmoPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.GetDeclaredConstructors(typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController)).Single();
+            return AccessTools.DeclaredConstructor(
+                typeof(ScavengerInventoryScreen.ScavengerInventoryScreenController),
+                [
+                    typeof(OfflineInventoryController),
+                    typeof(OfflineInventoryController),
+                    typeof(EFT.HealthSystem.IHealthController),
+                    typeof(Stash),
+                    typeof(EFT.IEftSession)
+                ]);
         }
 
         [PatchPrefix]

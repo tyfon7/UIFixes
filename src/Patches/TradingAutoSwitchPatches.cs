@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reflection;
 using Comfort.Common;
@@ -6,7 +6,7 @@ using EFT.Trading;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using static EFT.UI.TraderScreensGroup;
@@ -21,13 +21,13 @@ public static class TradingAutoSwitchPatches
 
     public static void Enable()
     {
-        new GetBuySellTabsPatch().Enable();
-        new SwitchOnClickPatch().Enable();
-        new RefreshOnSwitchPatch().Enable();
+        Plugin.TryEnable(new GetBuySellTabsPatch());
+        Plugin.TryEnable(new SwitchOnClickPatch());
+        Plugin.TryEnable(new RefreshOnSwitchPatch());
 
-        new RestoreTraderPatch().Enable();
-        new RestoreTabPatch().Enable();
-        new RememberTraderAndTabPatch().Enable();
+        Plugin.TryEnable(new RestoreTraderPatch());
+        Plugin.TryEnable(new RestoreTabPatch());
+        Plugin.TryEnable(new RememberTraderAndTabPatch());
     }
 
     // Get references to the buy/sell tabs
@@ -44,11 +44,11 @@ public static class TradingAutoSwitchPatches
             BuyTab = __instance._buyTab;
             SellTab = __instance._sellTab;
 
-            __instance.R().UI.AddDisposable(() =>
+            __instance.R().UI.AddDisposable(Il2.Act(() =>
             {
                 BuyTab = null;
                 SellTab = null;
-            });
+            }));
         }
     }
 
@@ -62,25 +62,19 @@ public static class TradingAutoSwitchPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(
-            TradingItemView __instance,
-            PointerEventData.InputButton button,
-            bool doubleClick,
-            ETradingItemViewType ____itemViewType,
-            Assortment ____traderAssortment,
-            bool ____canSelect)
+        public static bool Prefix(TradingItemView __instance, PointerEventData.InputButton button, bool doubleClick)
         {
             if (!Settings.AutoSwitchTrading.Value || SellTab == null || BuyTab == null)
             {
                 return true;
             }
 
-            if (____traderAssortment == null)
+            if (__instance._traderAssortment == null)
             {
                 return true;
             }
 
-            if (button != PointerEventData.InputButton.Left || ____itemViewType == ETradingItemViewType.TradingTable)
+            if (button != PointerEventData.InputButton.Left || __instance._itemViewType == ETradingItemViewType.TradingTable)
             {
                 return true;
             }
@@ -93,10 +87,10 @@ public static class TradingAutoSwitchPatches
 
             try
             {
-                if (!____canSelect && ctrlPressed)
+                if (!__instance._canSelect && ctrlPressed)
                 {
                     SellTab.OnPointerClick(null);
-                    if (____traderAssortment.QuickFindTradingAppropriatePlace(__instance.Item, null))
+                    if (__instance._traderAssortment.QuickFindTradingAppropriatePlace(__instance.Item, null))
                     {
                         __instance.ItemContext?.CloseDependentWindows();
                         __instance.HideTooltip();
@@ -106,10 +100,10 @@ public static class TradingAutoSwitchPatches
                     return false;
                 }
 
-                if (____canSelect)
+                if (__instance._canSelect)
                 {
                     BuyTab.OnPointerClick(null);
-                    ____traderAssortment.SelectItem(__instance.Item);
+                    __instance._traderAssortment.SelectItem(__instance.Item);
 
                     return false;
                 }
@@ -133,16 +127,16 @@ public static class TradingAutoSwitchPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Trader ____trader)
+        public static void Postfix(TraderDealScreen __instance)
         {
-            if (____trader.CurrentAssortment == null)
+            if (__instance._trader.CurrentAssortment == null)
             {
                 return;
             }
 
             // Normally this is invoked on selected item change, etc. 
-            ____trader.CurrentAssortment.PreparedItemsChanged.Invoke();
-            ____trader.CurrentAssortment.PreparedSumChanged.Invoke();
+            __instance._trader.CurrentAssortment.PreparedItemsChanged.Invoke();
+            __instance._trader.CurrentAssortment.PreparedSumChanged.Invoke();
         }
     }
 
@@ -182,11 +176,11 @@ public static class TradingAutoSwitchPatches
         protected override MethodBase GetTargetMethod()
         {
             // method_4 is called near the end of TraderScreensGroup.Show(), right before SelectTrader(), which sets the trader and tab
-            return AccessTools.Method(typeof(TraderScreensGroup), nameof(TraderScreensGroup.method_4));
+            return AccessTools.Method(typeof(TraderScreensGroup), nameof(TraderScreensGroup.SelectTrader));
         }
 
         [PatchPrefix]
-        public static void Postfix(TraderScreensGroup __instance, ref ETraderMode ____traderMode)
+        public static void Postfix(TraderScreensGroup __instance)
         {
             var data = __instance.GetComponent<LastTraderTabData>();
             if (data == null)
@@ -196,8 +190,8 @@ public static class TradingAutoSwitchPatches
 
             if (data.LastTraderMode != ETraderMode.Trade)
             {
-                ____traderMode = data.LastTraderMode;
-                __instance.SetMode(____traderMode);
+                __instance._traderMode = data.LastTraderMode;
+                __instance.SetMode(__instance._traderMode);
             }
         }
     }
@@ -210,7 +204,7 @@ public static class TradingAutoSwitchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(TraderScreensGroup __instance, ETraderMode ____traderMode)
+        public static void Prefix(TraderScreensGroup __instance)
         {
             if (!Settings.RememberLastTrader.Value)
             {
@@ -219,12 +213,14 @@ public static class TradingAutoSwitchPatches
 
             var data = __instance.GetOrAddComponent<LastTraderTabData>();
             data.LastTraderId = __instance.Trader.Id;
-            data.LastTraderMode = ____traderMode;
+            data.LastTraderMode = __instance._traderMode;
         }
     }
 
     public class LastTraderTabData : MonoBehaviour
     {
+        public LastTraderTabData(IntPtr ptr) : base(ptr) { }
+
         public string LastTraderId { get; set; }
         public ETraderMode LastTraderMode { get; set; }
     }

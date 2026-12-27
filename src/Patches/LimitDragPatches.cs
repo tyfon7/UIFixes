@@ -4,7 +4,7 @@ using System.Reflection;
 using Diz.Utils;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -14,13 +14,13 @@ public static class LimitDragPatches
 {
     public static void Enable()
     {
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnDrag)).Enable();
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnBeginDrag)).Enable();
-        new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnEndDrag)).Enable();
+        Plugin.TryEnable(new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnDrag)));
+        Plugin.TryEnable(new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnBeginDrag)));
+        Plugin.TryEnable(new OnDragEventPatch(typeof(DragTrigger), nameof(DragTrigger.OnEndDrag)));
 
         // Delightfully, these have to be fully qualified because they are declared with the interface name
-        new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IDragHandler.OnDrag").Enable();
-        new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IBeginDragHandler.OnBeginDrag").Enable();
+        Plugin.TryEnable(new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IDragHandler.OnDrag"));
+        Plugin.TryEnable(new OnDragEventPatch(typeof(UIDragComponent), "UnityEngine.EventSystems.IBeginDragHandler.OnBeginDrag"));
     }
 
     // Prevent drag events with right mouse, or when shift is down (to avoid multiselect conflicts)

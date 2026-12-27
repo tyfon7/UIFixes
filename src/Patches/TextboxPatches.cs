@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT.InputSystem;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -10,7 +10,7 @@ public static class TextboxPatches
 {
     public static void Enable()
     {
-        new SuppressAlphanumericCommandsPatch().Enable();
+        Plugin.TryEnable(new SuppressAlphanumericCommandsPatch());
     }
 
     public class SuppressAlphanumericCommandsPatch : ModulePatch
@@ -38,7 +38,7 @@ public static class TextboxPatches
                 return true;
             }
 
-            __instance.Press = InputManager.UpdateInputMatrix[0, (int)__instance.Press];
+            __instance.Press = default;
             return false;
         }
     }

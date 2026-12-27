@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,8 +7,8 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Patching;
+using SPTushonka.Reflection.Utils;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,22 +18,22 @@ public static class WindowPatches
 {
     public static void Enable()
     {
-        new WindowOpenPatch(nameof(ItemUiContext.Inspect)).Enable();
-        new WindowOpenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
-        new WindowClosePatch().Enable();
+        Plugin.TryEnable(new WindowOpenPatch(nameof(ItemUiContext.Inspect)));
+        Plugin.TryEnable(new WindowOpenPatch(nameof(ItemUiContext.OpenItem))); // grids
+        Plugin.TryEnable(new WindowClosePatch());
 
-        new InventoryShowPatch().Enable();
-        new InventoryClosePatch().Enable();
+        Plugin.TryEnable(new InventoryShowPatch());
+        Plugin.TryEnable(new InventoryClosePatch());
 
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.Inspect)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.EditTag)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenInsuranceWindow)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenRepairWindow)).Enable();
-        new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenItem)).Enable(); // grids
+        Plugin.TryEnable(new KeepWindowOnScreenPatch(nameof(ItemUiContext.Inspect)));
+        Plugin.TryEnable(new KeepWindowOnScreenPatch(nameof(ItemUiContext.EditTag)));
+        Plugin.TryEnable(new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenInsuranceWindow)));
+        Plugin.TryEnable(new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenRepairWindow)));
+        Plugin.TryEnable(new KeepWindowOnScreenPatch(nameof(ItemUiContext.OpenItem))); // grids
 
-        new KeepTopOnScreenPatch().Enable();
+        Plugin.TryEnable(new KeepTopOnScreenPatch());
 
-        new BorderPrioritizedWindow().Enable();
+        Plugin.TryEnable(new BorderPrioritizedWindow());
     }
 
     public class WindowOpenPatch(string methodName) : ModulePatch
@@ -44,9 +44,9 @@ public static class WindowPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(List<ItemUiContext.WindowData> ____windows)
+        public static void Postfix(ItemUiContext __instance)
         {
-            if (____windows.LastOrDefault() is ItemUiContext.WindowData windowData)
+            if (__instance._windows.LastOrDefault() is ItemUiContext.WindowData windowData)
             {
                 WindowManager.Instance.OnOpen(windowData);
             }
@@ -71,12 +71,11 @@ public static class WindowPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.ShowWithTab));
+            return AccessTools.DeclaredMethod(typeof(InventoryScreen), nameof(InventoryScreen.Show), [typeof(InventoryScreen.InventoryScreenController)]);
         }
 
-        // The actual work of showing the inventory is in a coroutine that runs ShowWithTab, so wrap it and run after
         [PatchPostfix]
-        public static void Postfix(ref IEnumerator __result, ItemContext ____itemContext)
+        public static void Postfix(InventoryScreen __instance)
         {
             // Only restore windows out of raid
             if (Plugin.InRaid())
@@ -85,17 +84,7 @@ public static class WindowPatches
                 return;
             }
 
-            __result = PostfixEnumerator(__result, ____itemContext);
-        }
-
-        private static IEnumerator PostfixEnumerator(IEnumerator enumerator, ItemContext itemContext)
-        {
-            while (enumerator.MoveNext())
-            {
-                yield return enumerator.Current;
-            }
-
-            WindowManager.Instance.RestoreWindows(itemContext);
+            WindowManager.Instance.RestoreWindows(__instance._itemContext);
         }
     }
 

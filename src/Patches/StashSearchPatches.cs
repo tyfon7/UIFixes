@@ -5,7 +5,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.Utilities;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 
@@ -19,11 +19,11 @@ public static class StashSearchPatches
 
     public static void Enable()
     {
-        new FocusStashSearchPatch().Enable();
-        new OpenSearchPatch().Enable();
+        Plugin.TryEnable(new FocusStashSearchPatch());
+        Plugin.TryEnable(new OpenSearchPatch());
 
-        new AddSearchStashPatch().Enable();
-        new PositionSearchStashPatch().Enable();
+        Plugin.TryEnable(new AddSearchStashPatch());
+        Plugin.TryEnable(new PositionSearchStashPatch());
     }
 
     public class FocusStashSearchPatch : ModulePatch

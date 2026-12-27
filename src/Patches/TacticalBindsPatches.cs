@@ -7,7 +7,7 @@ using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.Settings;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -16,13 +16,13 @@ public static class TacticalBindsPatches
 {
     public static void Enable()
     {
-        new BindableTacticalPatch().Enable();
-        new ReachableTacticalPatch().Enable();
-        new UseTacticalPatch().Enable();
+        Plugin.TryEnable(new BindableTacticalPatch());
+        Plugin.TryEnable(new ReachableTacticalPatch());
+        Plugin.TryEnable(new UseTacticalPatch());
 
-        new BindTacticalPatch().Enable();
-        new UnbindTacticalPatch().Enable();
-        new InitQuickBindsPatch().Enable();
+        Plugin.TryEnable(new BindTacticalPatch());
+        Plugin.TryEnable(new UnbindTacticalPatch());
+        Plugin.TryEnable(new InitQuickBindsPatch());
     }
 
     public class BindableTacticalPatch : ModulePatch
@@ -83,7 +83,7 @@ public static class TacticalBindsPatches
             if (lightComponent != null)
             {
                 ToggleLight(__instance, boundItem, lightComponent);
-                callback(null);
+                callback?.Invoke(null);
                 return false;
             }
 
@@ -98,7 +98,7 @@ public static class TacticalBindsPatches
                         nightVisionComponent.Togglable.Set(!nightVisionComponent.Togglable.On, true, false));
                 }
 
-                callback(null);
+                callback?.Invoke(null);
                 return false;
             }
 
@@ -128,7 +128,7 @@ public static class TacticalBindsPatches
                 player.HandsController is Player.FirearmController firearmController &&
                 firearmController.Item == weapon)
             {
-                firearmController.SetLightsState([lightState], false);
+                firearmController.SetLightsState(Il2.Arr(lightState), false);
             }
 
             if (rootItem is Headwear helmet &&
@@ -145,24 +145,38 @@ public static class TacticalBindsPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.Init));
+            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.Execute));
         }
 
         [PatchPostfix]
-        public static async void Postfix(MainMenuShowOperation __instance, Task __result)
+        public static async void Postfix(Il2CppSystem.Threading.Tasks.Task<MainMenuShowOperation> __result)
         {
-            await __result;
+            // Execute is static: Harmony __instance is always null. The operation is __result.
+            if (__result == null)
+            {
+                return;
+            }
+
+            ApplyQuickBinds(await __result.AsManaged());
+        }
+
+        private static void ApplyQuickBinds(MainMenuShowOperation instance)
+        {
+            var boundItems = instance?.InventoryController?.Inventory?.FastAccess?.BoundItems;
+            if (boundItems == null)
+            {
+                return;
+            }
 
             for (EBoundItem index = EBoundItem.Item4; index <= EBoundItem.Item10; index++)
             {
-                if (__instance.InventoryController.Inventory.FastAccess.BoundItems.ContainsKey(index))
+                if (boundItems.ContainsKey(index))
                 {
-                    UpdateQuickbindType(__instance.InventoryController.Inventory.FastAccess.BoundItems[index], index);
+                    UpdateQuickbindType(boundItems[index], index);
                 }
             }
 
-            // Will "save" control settings, running InputKeyCombination.UpdateInput, which will set (or unset) toggle/hold behavior
-            Singleton<SettingsManager>.Instance.Control.Controller.UpdateBindings();
+            Singleton<SettingsManager>.Instance?.Control?.Controller?.UpdateBindings();
         }
     }
 

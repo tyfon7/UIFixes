@@ -141,8 +141,8 @@ public class PutToolsBackAddItemsPatch : AbstractPatch
             var gridItems = pmcData.Inventory.Items.Where(i => i.ParentId == containerId && i.SlotId == grid.Name);
 
             var containerFS2D = inventoryHelper.GetContainerMap(
-                grid.Properties.CellsH.Value,
-                grid.Properties.CellsV.Value,
+                grid.Properties.CellsH ?? 0,
+                grid.Properties.CellsV ?? 0,
                 gridItems,
                 containerId);
 

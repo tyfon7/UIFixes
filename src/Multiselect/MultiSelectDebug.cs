@@ -9,6 +9,8 @@ namespace UIFixes;
 
 public class MultiSelectDebug : MonoBehaviour
 {
+        public MultiSelectDebug(IntPtr ptr) : base(ptr) { }
+
     private GUIStyle _guiStyle;
     private Rect _guiRect = new(20, 70, 0, 0);
 

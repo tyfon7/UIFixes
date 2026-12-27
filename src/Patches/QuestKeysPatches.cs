@@ -4,7 +4,7 @@ using EFT;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -15,8 +15,8 @@ public static class QuestKeysPatches
 
     public static void Enable()
     {
-        new BigButtonPatch().Enable();
-        new DebounceStatusNotifyPatch().Enable();
+        Plugin.TryEnable(new BigButtonPatch());
+        Plugin.TryEnable(new DebounceStatusNotifyPatch());
     }
 
     // Hook up listener to Accept/Complete button
@@ -28,10 +28,10 @@ public static class QuestKeysPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(DefaultUIButton ____button)
+        public static void Postfix(QuestView __instance)
         {
-            var listener = ____button.GetOrAddComponent<ButtonListener>();
-            listener.Button = ____button;
+            var listener = __instance._button.GetOrAddComponent<ButtonListener>();
+            listener.Button = __instance._button;
         }
     }
 
@@ -55,7 +55,7 @@ public static class QuestKeysPatches
             if (ItemUiContext.Instance != null)
             {
                 RecentQuestStatuses[quest.Template.Id] = quest.QuestStatus;
-                ItemUiContext.Instance.WaitSeconds(1, () => RecentQuestStatuses.Remove(quest.Template.Id));
+                ItemUiContext.Instance.WaitSeconds(1, Il2.Act(() => RecentQuestStatuses.Remove(quest.Template.Id)));
             }
 
             return true;
@@ -64,6 +64,8 @@ public static class QuestKeysPatches
 
     private class ButtonListener : MonoBehaviour
     {
+        public ButtonListener(IntPtr ptr) : base(ptr) { }
+
         public DefaultUIButton Button { get; set; }
 
         public void Update()

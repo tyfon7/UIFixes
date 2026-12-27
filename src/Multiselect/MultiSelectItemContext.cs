@@ -1,11 +1,21 @@
+using System;
 using EFT.InventoryLogic;
+using Il2CppInterop.Runtime.Injection;
 
 namespace UIFixes;
 
 public class MultiSelectItemContext : DragItemContext
 {
-    public MultiSelectItemContext(ItemContext itemContext, ItemRotation rotation) : base(itemContext, rotation)
+    public MultiSelectItemContext(IntPtr pointer) : base(pointer)
     {
+    }
+
+    public MultiSelectItemContext(ItemContext itemContext, ItemRotation rotation)
+        : base(ClassInjector.DerivedConstructorPointer<MultiSelectItemContext>())
+    {
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<DragItemContext>(this, itemContext, rotation);
+
         // Adjust event handlers
         if (Source != null)
         {

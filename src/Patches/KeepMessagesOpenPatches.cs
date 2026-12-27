@@ -1,10 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT;
 using EFT.UI;
 using EFT.UI.Chat;
 using EFT.UI.Screens;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -14,8 +14,8 @@ public static class KeepMessagesOpenPatches
 
     public static void Enable()
     {
-        new SniffChatPanelClosePatch().Enable();
-        new ReopenMessagesPatch().Enable();
+        Plugin.TryEnable(new SniffChatPanelClosePatch());
+        Plugin.TryEnable(new ReopenMessagesPatch());
     }
 
     public class SniffChatPanelClosePatch : ModulePatch

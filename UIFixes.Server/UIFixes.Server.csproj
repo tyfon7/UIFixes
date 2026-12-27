@@ -1,22 +1,32 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <Import Project="..\Shared.props" />
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Tyfon.UIFixes.Server</AssemblyName>
+    <RootNamespace>UIFixes.Server</RootNamespace>
     <OutputType>Library</OutputType>
-    <SPTModType>Server</SPTModType>
     <LangVersion>latest</LangVersion>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Configurations>Debug;Release</Configurations>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SPTarkov.Common" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.DI" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Reflection" Version="4.1.0" />
-    <PackageReference Include="SPTarkov.Server.Core" Version="4.1.0" />
+    <PackageReference Include="SPTushonka.Common" Version="5.0.0-pre.*" />
+    <PackageReference Include="SPTushonka.DI" Version="5.0.0-pre.*" />
+    <PackageReference Include="SPTushonka.Reflection" Version="5.0.0-pre.*" />
+    <PackageReference Include="SPTushonka.Server.Core" Version="5.0.0-pre.*" />
   </ItemGroup>
+
+  <Target Name="DeployToSPT" AfterTargets="Build" Condition="'$(Configuration)'=='Release' And '$(DeployToSPT)' != 'false' And '$(SPTPath)' != ''">
+    <PropertyGroup>
+      <ServerModDir>$(SPTPath)\SPT_Runtime\user\mods\UIFixes.Server</ServerModDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ServerModDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ServerModDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ServerModDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).deps.json" DestinationFolder="$(ServerModDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(TargetName).deps.json')" />
+  </Target>
 
 </Project>

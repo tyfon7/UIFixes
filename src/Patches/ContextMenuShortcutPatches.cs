@@ -1,11 +1,11 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Comfort.Common;
 using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine.EventSystems;
 
@@ -17,15 +17,15 @@ public static class ContextMenuShortcutPatches
 
     public static void Enable()
     {
-        new ItemUiContextPatch().Enable();
+        Plugin.TryEnable(new ItemUiContextPatch());
 
-        new HideoutItemViewRegisterContextPatch().Enable();
+        Plugin.TryEnable(new HideoutItemViewRegisterContextPatch());
 
-        new TradingPanelRegisterContextPatch().Enable();
-        new TradingPanelUnregisterContextPatch().Enable();
+        Plugin.TryEnable(new TradingPanelRegisterContextPatch());
+        Plugin.TryEnable(new TradingPanelUnregisterContextPatch());
 
-        new SelectCurrentContextPatch().Enable();
-        new DeselectCurrentContextPatch().Enable();
+        Plugin.TryEnable(new SelectCurrentContextPatch());
+        Plugin.TryEnable(new DeselectCurrentContextPatch());
     }
 
     public class ItemUiContextPatch : ModulePatch
@@ -38,7 +38,7 @@ public static class ContextMenuShortcutPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemUiContext __instance, DragItemContext ____dragItemContext)
+        public static void Postfix(ItemUiContext __instance)
         {
             // Need an item context to operate on
             ItemContext itemContext = __instance.CurrentItemContext;
@@ -46,7 +46,7 @@ public static class ContextMenuShortcutPatches
             // itemContext is what the mouse is over
             // ___itemContextClass is the currently dragged item
             // Only do anything if the mouse is over an item and nothing is being dragged
-            if (itemContext == null || ____dragItemContext != null)
+            if (itemContext == null || __instance._dragItemContext != null)
             {
                 return;
             }
@@ -152,7 +152,7 @@ public static class ContextMenuShortcutPatches
 
         private static void TryInteraction(ItemUiContext itemUiContext, ItemContext itemContext, EItemInfoButton interaction, EItemInfoButton[] fallbackInteractions = null)
         {
-            Interactions ??= itemUiContext.GetItemContextInteractions(itemContext, null);
+            Interactions ??= itemUiContext.GetItemContextInteractions(itemContext);
             if (!Interactions.ExecuteInteraction(interaction) && fallbackInteractions != null)
             {
                 foreach (var fallbackInteraction in fallbackInteractions)
@@ -207,10 +207,10 @@ public static class ContextMenuShortcutPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(HideoutItemView __instance, ItemUiContext ___ItemUiContext)
+        public static void Postfix(HideoutItemView __instance)
         {
             // Without waiting, this somehow causes a race condition and doesn't work.
-            __instance.WaitForEndOfFrame(() => ___ItemUiContext.RegisterCurrentItemContext(__instance.ItemContext));
+            __instance.WaitForEndOfFrame(Il2.Act(() => __instance.ItemUiContext.RegisterCurrentItemContext(__instance.ItemContext)));
         }
     }
 
@@ -218,13 +218,13 @@ public static class ContextMenuShortcutPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(TradingRequisitePanel), nameof(TradingRequisitePanel.CG_Awake)); // OnHoverStart
+            return AccessTools.Method(typeof(TradingRequisitePanel), "_Awake_b__10_0"); // OnHoverStart
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemUiContext ____itemUiContext, ItemContext ____itemContext)
+        public static void Postfix(TradingRequisitePanel __instance)
         {
-            ____itemUiContext.RegisterCurrentItemContext(____itemContext);
+            __instance._itemUiContext.RegisterCurrentItemContext(__instance._itemContext);
         }
     }
 
@@ -232,13 +232,13 @@ public static class ContextMenuShortcutPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(TradingRequisitePanel), nameof(TradingRequisitePanel.CG_Awake1)); // OnHoverEnd
+            return AccessTools.Method(typeof(TradingRequisitePanel), "_Awake_b__10_1"); // OnHoverEnd
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemUiContext ____itemUiContext, ItemContext ____itemContext)
+        public static void Postfix(TradingRequisitePanel __instance)
         {
-            ____itemUiContext.UnregisterCurrentItemContext(____itemContext);
+            __instance._itemUiContext.UnregisterCurrentItemContext(__instance._itemContext);
         }
     }
 

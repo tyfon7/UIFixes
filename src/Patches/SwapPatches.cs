@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -10,8 +10,8 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Patching;
+using SPTushonka.Reflection.Utils;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -44,32 +44,32 @@ public static class SwapPatches
 
     public static void Enable()
     {
-        new DetectSwapSourceContainerPatch().Enable();
-        new CleanupSwapSourceContainerPatch().Enable();
+        Plugin.TryEnable(new DetectSwapSourceContainerPatch());
+        Plugin.TryEnable(new CleanupSwapSourceContainerPatch());
 
-        new ToggleForceSwapPatch().Enable();
-        new HighlightSwapSourcePatch().Enable();
+        Plugin.TryEnable(new ToggleForceSwapPatch());
+        Plugin.TryEnable(new HighlightSwapSourcePatch());
 
         // Grids
-        new GridViewAcceptItemPatch().Enable();
-        new GridViewCanAcceptSwapPatch().Enable();
-        new GridViewForceTrickTargetPatch().Enable();
+        Plugin.TryEnable(new GridViewAcceptItemPatch());
+        Plugin.TryEnable(new GridViewCanAcceptSwapPatch());
+        Plugin.TryEnable(new GridViewForceTrickTargetPatch());
 
         // Slots
-        new SlotCanAcceptSwapPatch().Enable();
-        new DetectGridHighlightPrecheckPatch().Enable();
-        new DetectSlotHighlightPrecheckPatch().Enable();
+        Plugin.TryEnable(new SlotCanAcceptSwapPatch());
+        Plugin.TryEnable(new DetectGridHighlightPrecheckPatch());
+        Plugin.TryEnable(new DetectSlotHighlightPrecheckPatch());
 
-        new WeaponApplyPatch().Enable();
+        Plugin.TryEnable(new WeaponApplyPatch());
 
-        new DetectFilterForSwapPatch().Enable();
-        new FixNoGridErrorPatch().Enable();
-        new SwapOperationRaiseEventsPatch().Enable();
-        new RememberSwapGridHoverPatch().Enable();
-        new InspectWindowUpdateStatsOnSwapPatch().Enable();
-        new FixAddModFirearmOperationPatch().Enable();
-        new HideScaryTooltipPatch().Enable();
-        new ScavInventorySplitPatch().Enable();
+        Plugin.TryEnable(new DetectFilterForSwapPatch());
+        Plugin.TryEnable(new FixNoGridErrorPatch());
+        Plugin.TryEnable(new SwapOperationRaiseEventsPatch());
+        Plugin.TryEnable(new RememberSwapGridHoverPatch());
+        Plugin.TryEnable(new InspectWindowUpdateStatsOnSwapPatch());
+        Plugin.TryEnable(new FixAddModFirearmOperationPatch());
+        Plugin.TryEnable(new HideScaryTooltipPatch());
+        Plugin.TryEnable(new ScavInventorySplitPatch());
     }
 
     private static bool ValidPrerequisites(DragItemContext itemContext, Item targetItem, OperationResult operation, bool prefix)
@@ -222,21 +222,17 @@ public static class SwapPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(
-            DraggedItemView __instance,
-            IContainerView ____currentContainerUnderCursor,
-            ItemContext ____currentTargetItemContext,
-            ItemUiContext ____uiContext)
+        public static void Postfix(DraggedItemView __instance)
         {
             if (DidForceSwapChange())
             {
-                ____uiContext.CheckCompatibleItems(); // Rerun highlighting
-                if (____currentContainerUnderCursor != null)
+                __instance._uiContext.CheckCompatibleItems(); // Rerun highlighting
+                if (__instance._currentContainerUnderCursor != null)
                 {
                     // Clear tooltip since the following won't
-                    ____uiContext.Tooltip.Close();
-                    ____currentContainerUnderCursor.HighlightItemViewPosition(__instance.ItemContext, ____currentTargetItemContext, false);
-                    UpdateSwapHighlight(__instance, ____currentContainerUnderCursor, ____currentTargetItemContext);
+                    __instance._uiContext.Tooltip.Close();
+                    __instance._currentContainerUnderCursor.HighlightItemViewPosition(__instance.ItemContext, __instance._currentTargetItemContext, false);
+                    UpdateSwapHighlight(__instance, __instance._currentContainerUnderCursor, __instance._currentTargetItemContext);
                 }
             }
         }
@@ -251,18 +247,12 @@ public static class SwapPatches
 
         // Prefix so the throttling logic works
         [PatchPrefix]
-        public static void Prefix(
-            DraggedItemView __instance,
-            IContainerView containerUnderCursor,
-            ItemContext itemUnderCursor,
-            IContainerView ____currentContainerUnderCursor,
-            ItemContext ____currentTargetItemContext,
-            LocationInGrid ____currentLocationInGrid)
+        public static void Prefix(DraggedItemView __instance, IContainerView containerUnderCursor, ItemContext itemUnderCursor)
         {
             // Copy logic to avoid running unless pointer location changes
             GridView gridView = containerUnderCursor as GridView;
             LocationInGrid locationInGrid = gridView != null ? gridView.CalculateItemLocation(__instance.ItemContext) : null;
-            if (containerUnderCursor == ____currentContainerUnderCursor && itemUnderCursor == ____currentTargetItemContext && locationInGrid == ____currentLocationInGrid)
+            if (containerUnderCursor == __instance._currentContainerUnderCursor && itemUnderCursor == __instance._currentTargetItemContext && locationInGrid == __instance._currentLocationInGrid)
             {
                 return;
             }
@@ -377,21 +367,50 @@ public static class SwapPatches
         }
 
         [PatchPrefix]
-        public static void Prefix()
+        public static bool Prefix(GridView __instance, DragItemContext itemContext, ItemContext targetItemContext, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             InAcceptItem = true;
             CalledInAcceptItem = false;
+
+            // GetTargetItem is inlined into AcceptItem (SPT0001). 4.1 nulled that result so
+            // ammo-load did not steal a swap drop. Execute the swap CanAccept already computed.
+            if (MultiSelect.Active || itemContext == null || targetItemContext?.Item == null)
+            {
+                return true;
+            }
+
+            if (!__instance.CanAccept(itemContext, targetItemContext, out OperationResult operation)
+                || operation.Failed
+                || operation.Value is not SwapResult)
+            {
+                return true;
+            }
+
+            if (__instance._itemController.CanExecute(operation.Value))
+            {
+                __instance._itemController.RunNetworkTransaction(operation.Value, null);
+                __instance._itemUiContext.Tooltip?.Close();
+                Singleton<GUISounds>.Instance.PlayItemSound(itemContext.Item.ItemSound, EInventorySoundType.pickup, false);
+            }
+
+            __result = Task.CompletedTask.ToIl2Cpp();
+            return false;
         }
 
         [PatchPostfix]
-        public static async void Postfix(Task __result)
+        public static async void Postfix(Il2CppSystem.Threading.Tasks.Task __result)
         {
-            await __result;
+            if (__result != null)
+            {
+                await __result.AsManaged();
+            }
             InAcceptItem = false;
         }
     }
 
-    // If force swap is pressed, forcing this method to return null will trick AcceptItem to not run its special handling of ammo
+    // If force swap is pressed, forcing this method to return null will trick AcceptItem to not run its special handling of ammo.
+    // Live AcceptItem inlines GetTargetItem; the swap is executed in GridViewAcceptItemPatch instead.
+    // Kept for any remaining C# callers of GetTargetItem during an AcceptItem stack.
     public class GridViewForceTrickTargetPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
@@ -461,18 +480,11 @@ public static class SwapPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(
-            GridView __instance,
-            DragItemContext itemContext,
-            ItemContext targetItemContext,
-            ref OperationResult operation,
-            ref bool __result,
-            Dictionary<string, ItemView> ___ItemViews,
-            ItemController ____itemController)
+        public static bool Prefix(GridView __instance, DragItemContext itemContext, ItemContext targetItemContext, ref OperationResult operation, ref bool __result)
         {
             if (IsForceSwapPressed())
             {
-                __result = CanSwap(__instance, itemContext, targetItemContext, ____itemController, ref operation, ___ItemViews, true);
+                __result = CanSwap(__instance, itemContext, targetItemContext, __instance._itemController, ref operation, __instance.ItemViews, true);
                 return false;
             }
 
@@ -480,23 +492,16 @@ public static class SwapPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(
-            GridView __instance,
-            DragItemContext itemContext,
-            ItemContext targetItemContext,
-            ref OperationResult operation,
-            ref bool __result,
-            Dictionary<string, ItemView> ___ItemViews,
-            ItemController ____itemController)
+        public static void Postfix(GridView __instance, DragItemContext itemContext, ItemContext targetItemContext, ref OperationResult operation, ref bool __result)
         {
             // Unsure if this runs when the prefix returns false, so only do anything if !force
-            if (!IsForceSwapPressed() && CanSwap(__instance, itemContext, targetItemContext, ____itemController, ref operation, ___ItemViews, false))
+            if (!IsForceSwapPressed() && CanSwap(__instance, itemContext, targetItemContext, __instance._itemController, ref operation, __instance.ItemViews, false))
             {
                 __result = true;
             }
         }
 
-        private static bool CanSwap(GridView gridView, DragItemContext itemContext, ItemContext targetItemContext, ItemController itemController, ref OperationResult operation, Dictionary<string, ItemView> itemViews, bool prefix)
+        private static bool CanSwap(GridView gridView, DragItemContext itemContext, ItemContext targetItemContext, ItemController itemController, ref OperationResult operation, Il2CppSystem.Collections.Generic.Dictionary<string, ItemView> itemViews, bool prefix)
         {
             // BSG's "move entire stacks" code loops inside AcceptItem - don't want this method to run on 2nd+ calls. Swap only happens
             // on the first. This still works fine with multi-select since that calls AcceptItem per item 
@@ -682,13 +687,7 @@ public static class SwapPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(
-            DragItemContext __instance,
-            Slot slot,
-            ref OperationResult operation,
-            ItemController itemController,
-            bool simulate,
-            ref bool __result)
+        public static bool Prefix(DragItemContext __instance, Slot slot, ref OperationResult operation, ItemController itemController, bool simulate, ref bool __result)
         {
             if (IsForceSwapPressed())
             {
@@ -701,13 +700,7 @@ public static class SwapPatches
 
         // Do not use targetItemContext parameter, it's literally just __instance. Thanks, BSG!
         [PatchPostfix]
-        public static void Postfix(
-            DragItemContext __instance,
-            Slot slot,
-            ref OperationResult operation,
-            ItemController itemController,
-            bool simulate,
-            ref bool __result)
+        public static void Postfix(DragItemContext __instance, Slot slot, ref OperationResult operation, ItemController itemController, bool simulate, ref bool __result)
         {
             // Unsure if this runs when the prefix returns false, so only do anything if !force
             if (!IsForceSwapPressed() && CanSwap(__instance, slot, ref operation, itemController, simulate, false))
@@ -874,7 +867,7 @@ public static class SwapPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItemFilter));
+            return AccessTools.Method(typeof(ItemFilterExtension), nameof(ItemFilterExtension.CheckItem));
         }
 
         [PatchPostfix]
@@ -890,15 +883,43 @@ public static class SwapPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemManipulator.CG_QuickFindAppropriatePlace), nameof(ItemManipulator.CG_QuickFindAppropriatePlace.method_1));
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.QuickFindAppropriatePlace));
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemManipulator.CG_QuickFindAppropriatePlace __instance, IEnumerable<IContainer> containersToPut, ref OperationResult<IItemOperationResult> __result)
+        public static void Postfix(Il2CppSystem.Collections.Generic.IEnumerable<CompoundItem> targets, ref OperationResult<IItemOperationResult> __result)
         {
-            if (!containersToPut.Any(c => c is Grid) && __result.Error == __instance.noSpaceError)
+            if (targets == null || __result.Error == null)
             {
-                __result = new(__instance.noActionsError);
+                return;
+            }
+
+            bool anyGrid = false;
+            foreach (var target in targets)
+            {
+                if (target?.Containers == null)
+                {
+                    continue;
+                }
+
+                foreach (var container in target.Containers)
+                {
+                    if (container is Grid)
+                    {
+                        anyGrid = true;
+                        break;
+                    }
+                }
+
+                if (anyGrid)
+                {
+                    break;
+                }
+            }
+
+            if (!anyGrid && __result.Failed)
+            {
+                __result = new(new ItemManipulator.DeepMoveError(null, 0));
             }
         }
     }

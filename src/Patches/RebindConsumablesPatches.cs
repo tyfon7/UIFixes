@@ -7,7 +7,7 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -17,8 +17,8 @@ public static class RebindConsumablesPatches
 
     public static void Enable()
     {
-        new RebindFoodMedsPatch().Enable();
-        new RebindGrenadesPatch().Enable();
+        Plugin.TryEnable(new RebindFoodMedsPatch());
+        Plugin.TryEnable(new RebindGrenadesPatch());
     }
 
     public class RebindFoodMedsPatch : ModulePatch
@@ -82,7 +82,7 @@ public static class RebindConsumablesPatches
             return;
         }
 
-        ItemUiContext.Instance.WaitOneFrame(() =>
+        ItemUiContext.Instance.WaitOneFrame(Il2.Act(() =>
         {
             List<Item> matchItems = [];
             controller.GetAcceptableItemsDeep(Slots, matchItems, g => g.TemplateId == unbindOperation.Item.TemplateId);
@@ -92,6 +92,6 @@ public static class RebindConsumablesPatches
             {
                 controller.TryRunNetworkTransaction(BindResult.Run(controller, nextItem, unbindOperation.Index, true), null);
             }
-        });
+        }));
     }
 }

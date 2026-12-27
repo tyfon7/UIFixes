@@ -4,8 +4,9 @@ using System.Reflection;
 using EFT;
 using EFT.InventoryLogic;
 using HarmonyLib;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using JsonType;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -20,11 +21,17 @@ public class PutToolsBackPatch : ModulePatch
     // Find items that are in subcontainers and handle them first - the patched method will ignore items that have a CurrentAddress
     // This is a subset of the original method - doesn't handle slots, equipment containers, etc.
     [PatchPrefix]
-    public static void Prefix(ProfileUpdatesHandler __instance, ref FlatItem[] newItems)
+    public static void Prefix(ProfileUpdatesHandler __instance, ref Il2CppReferenceArray<FlatItem> newItems)
     {
-        if (!newItems.Any())
+        if (newItems == null || newItems.Length == 0)
         {
             return;
+        }
+
+        var items = new List<FlatItem>(newItems.Length);
+        foreach (var item in newItems)
+        {
+            items.Add(item);
         }
 
         Inventory inventory = __instance._profile.Inventory;
@@ -45,30 +52,30 @@ public class PutToolsBackPatch : ModulePatch
         IEnumerable<MongoID> hideoutStashIds = inventory.HideoutAreaStashes.Values.Select(compoundItem => (MongoID)compoundItem.Id);
 
         // Handled items are either in these top level containers or are nested inside each other (mods, attachments, etc)
-        var handledContainerIds = newItems.Select(i => i._id).Concat(topLevelContainerIds).Concat(hideoutStashIds);
-        var unhandledItems = newItems.Where(i => i.parentId.HasValue && !handledContainerIds.Contains(i.parentId.Value));
+        var handledContainerIds = items.Select(i => i._id).Concat(topLevelContainerIds).Concat(hideoutStashIds);
+        var unhandledItems = items.Where(i => i.parentId.HasValue && !handledContainerIds.Contains(i.parentId.Value)).ToArray();
 
-        if (!unhandledItems.Any())
+        if (unhandledItems.Length == 0)
         {
             return;
         }
 
         // Change the parameter to remove the items handled here
-        newItems = [.. newItems.Except(unhandledItems)];
+        newItems = new Il2CppReferenceArray<FlatItem>(items.Except(unhandledItems).ToArray());
 
         List<Item> stashItems = [.. stash.GetNotMergedItems()];
 
-        var tree = __instance._itemFactory.FlatItemsToTree([.. unhandledItems], true, null);
+        var tree = __instance._itemFactory.FlatItemsToTree(new Il2CppReferenceArray<FlatItem>(unhandledItems), true, null);
         foreach (Item item in tree.Items.Values.Where(i => i.CurrentAddress == null))
         {
             var newItem = unhandledItems.First(i => i._id == item.Id);
-            if (newItem.parentId == null && newItem.slotId == null)
+            if (string.IsNullOrEmpty(newItem.parentId?.ToString()) && string.IsNullOrEmpty(newItem.slotId?.ToString()))
             {
                 continue;
             }
 
             // Assuming here that unhandled items are trying to go into containers in the stash - find that container
-            Item parent = stashItems.FirstOrDefault(i => i.Id == newItem.parentId);
+            Item parent = stashItems.FirstOrDefault(i => i.Id.ToString() == newItem.parentId?.ToString());
             if (parent is not ContainerCollection containerCollection ||
                 containerCollection.GetContainer(newItem.slotId) is not Grid grid)
             {

@@ -1,8 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -10,14 +9,12 @@ public static class RememberRepairerPatches
 {
     public static void Enable()
     {
-        new RememberRepairerPatch().Enable();
-        new DefaultMaxRepairPatch().Enable();
+        Plugin.TryEnable(new RememberRepairerPatch());
+        Plugin.TryEnable(new DefaultMaxRepairPatch());
     }
 
     public class RememberRepairerPatch : ModulePatch
     {
-        private static readonly string PlayerPrefKey = "UIFixes.Repair.CurrentRepairerIndex";
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(RepairerParametersPanel), nameof(RepairerParametersPanel.Show));
@@ -26,11 +23,14 @@ public static class RememberRepairerPatches
         [PatchPostfix]
         public static void Postfix(RepairerParametersPanel __instance)
         {
-            __instance.R().UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(index => PlayerPrefs.SetInt(PlayerPrefKey, index)));
-
-            if (PlayerPrefs.HasKey(PlayerPrefKey))
+            __instance.R().UI.AddDisposable(__instance._tradersDropDown.OnValueChanged.Subscribe(Il2.Act<int>(index =>
             {
-                __instance._tradersDropDown.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey));
+                Settings.LastRepairerIndex.Value = index;
+            })));
+
+            if (Settings.LastRepairerIndex.Value >= 0)
+            {
+                __instance._tradersDropDown.UpdateValue(Settings.LastRepairerIndex.Value);
             }
         }
     }
@@ -45,7 +45,7 @@ public static class RememberRepairerPatches
         [PatchPostfix]
         public static void Postfix(RepairerParametersPanel __instance)
         {
-            __instance._conditionSlider.CG_Awake(); // like clicking >>, aka select max value
+            __instance._conditionSlider._Awake_b__28_0(); // like clicking >>, aka select max value
         }
     }
 }

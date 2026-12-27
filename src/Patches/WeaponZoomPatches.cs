@@ -1,10 +1,10 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Comfort.Common;
 using EFT;
 using EFT.UI;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine.EventSystems;
 
 namespace UIFixes;
@@ -13,10 +13,10 @@ public static class WeaponZoomPatches
 {
     public static void Enable()
     {
-        new EditBuildScreenZoomPatch().Enable();
-        new WeaponModdingScreenZoomPatch().Enable();
+        Plugin.TryEnable(new EditBuildScreenZoomPatch());
+        Plugin.TryEnable(new WeaponModdingScreenZoomPatch());
 
-        new NoInventoryZoomPatch().Enable();
+        Plugin.TryEnable(new NoInventoryZoomPatch());
     }
 
     public class EditBuildScreenZoomPatch : ModulePatch

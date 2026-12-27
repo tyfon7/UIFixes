@@ -1,8 +1,8 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,8 +14,8 @@ public static class SyncScrollPositionPatches
 
     public static void Enable()
     {
-        new SyncStashScrollPatch().Enable();
-        new SyncOfferStashScrollPatch().Enable();
+        Plugin.TryEnable(new SyncStashScrollPatch());
+        Plugin.TryEnable(new SyncOfferStashScrollPatch());
     }
 
     private static void UpdateScrollPosition(Vector2 position)
@@ -32,11 +32,11 @@ public static class SyncScrollPositionPatches
 
         scrollRect.onValueChanged.RemoveListener(UpdateScrollPosition);
 
-        scrollRect.WaitForEndOfFrame(() =>
+        scrollRect.WaitForEndOfFrame(Il2.Act(() =>
         {
             scrollRect.verticalNormalizedPosition = StashScrollPosition;
             scrollRect.onValueChanged.AddListener(UpdateScrollPosition);
-        });
+        }));
     }
 
     public class SyncStashScrollPatch : ModulePatch

@@ -18,9 +18,9 @@ public class MultiSelect
     private static readonly Dictionary<MultiSelectItemContext, GridItemView> SelectedItems = [];
     private static readonly Dictionary<MultiSelectItemContext, GridItemView> SecondaryItems = [];
 
-    public static MultiSelectItemContextTaskSerializer LoadUnloadSerializer { get; private set; }
+    public static TaskSerializerBase LoadUnloadSerializer { get; private set; }
 
-    public static MultiSelectItemContextTaskSerializer TaskSerializer { get; private set; }
+    public static TaskSerializerBase TaskSerializer { get; private set; }
 
     public static bool Enabled
     {
@@ -201,6 +201,11 @@ public class MultiSelect
         }
     }
 
+    public static GridItemView GetView(Item item)
+    {
+        return SelectedItems.FirstOrDefault(x => x.Key.Item == item).Value;
+    }
+
     public static bool IsSelected(GridItemView itemView, bool secondary = false)
     {
         var dictionary = secondary ? SecondaryItems : SelectedItems;
@@ -228,7 +233,7 @@ public class MultiSelect
         SecondaryItems.Clear();
     }
 
-    public static MultiSelectItemContextTaskSerializer CreateTaskSerializer(GameObject gameObject)
+    public static TaskSerializerBase CreateTaskSerializer(GameObject gameObject)
     {
         // I never null this out, but for once Unity's weird behavior of overriding == null is useful
         if (TaskSerializer != null)
@@ -236,11 +241,14 @@ public class MultiSelect
             Plugin.Instance.Logger.LogError("Multiple multi-select task serializers active!");
         }
 
-        TaskSerializer = gameObject.AddComponent<MultiSelectItemContextTaskSerializer>();
+        // Add the base type itself so Unity sees LateUpdate on the injected class.
+        // Empty subclasses hid LateUpdate from the IL2CPP player loop, so only the first
+        // item (started from Initialize's explicit LateUpdate) ever moved.
+        TaskSerializer = gameObject.AddComponent<TaskSerializerBase>();
         return TaskSerializer;
     }
 
-    private static MultiSelectItemContextTaskSerializer CreateLoadUnloadSerializer(GameObject gameObject)
+    private static TaskSerializerBase CreateLoadUnloadSerializer(GameObject gameObject)
     {
         // I never null this out, but for once Unity's weird behavior of overriding == null is useful
         if (LoadUnloadSerializer != null)
@@ -250,7 +258,7 @@ public class MultiSelect
             LoadUnloadSerializer = null;
         }
 
-        LoadUnloadSerializer = gameObject.AddComponent<MultiSelectItemContextTaskSerializer>();
+        LoadUnloadSerializer = gameObject.AddComponent<TaskSerializerBase>();
         return LoadUnloadSerializer;
     }
 
@@ -308,7 +316,9 @@ public class MultiSelect
     {
         if (draggedItemView != null && Count > 1)
         {
-            GameObject textOverlay = new("MultiSelectText", [typeof(RectTransform), typeof(TextMeshProUGUI)]);
+            GameObject textOverlay = new("MultiSelectText");
+            textOverlay.AddComponent<RectTransform>();
+            textOverlay.AddComponent<TextMeshProUGUI>();
             textOverlay.transform.SetParent(draggedItemView.transform, false);
             textOverlay.transform.SetAsLastSibling();
             textOverlay.SetActive(true);
@@ -366,7 +376,7 @@ public class MultiSelect
             createdContext = true;
         }
 
-        var contextInteractions = itemUiContext.GetItemContextInteractions(sourceContext, null);
+        var contextInteractions = itemUiContext.GetItemContextInteractions(sourceContext);
         var result = contextInteractions.IsInteractionAvailable(interaction);
 
         if (createdContext)
@@ -422,22 +432,22 @@ public class MultiSelect
 
     public static void EquipAll(ItemUiContext itemUiContext, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Equip, context => itemUiContext.EquipItem(context.Item), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Equip, context => Il2.Managed(itemUiContext.EquipItem(context.Item)), allOrNothing);
     }
 
     public static void UnequipAll(ItemUiContext itemUiContext, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Unequip, context => itemUiContext.Uninstall(context), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Unequip, context => Il2.Managed(itemUiContext.Uninstall(context)), allOrNothing);
     }
 
     public static void LoadAll(ItemUiContext itemUiContext, CompoundItem[] collections, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Load, context => itemUiContext.LoadWeapon(context.Item as Weapon, collections), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Load, context => Il2.Managed(itemUiContext.LoadWeapon(context.Item as Weapon, collections)), allOrNothing);
     }
 
     public static void UnloadAll(ItemUiContext itemUiContext, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Unload, context => itemUiContext.UnloadWeapon(context.Item as Weapon), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Unload, context => Il2.Managed(itemUiContext.UnloadWeapon(context.Item as Weapon)), allOrNothing);
     }
 
     public static Task LoadAmmoAll(ItemUiContext itemUiContext, string ammoTemplateId, bool allOrNothing)
@@ -453,7 +463,7 @@ public class MultiSelect
                 itemContext =>
                 {
                     IgnoreStopLoading = true;
-                    return itemUiContext.LoadAmmoByType(itemContext.Item as Magazine, ammoTemplateId, itemContext.UpdateView);
+                    return Il2.Managed(itemUiContext.LoadAmmoByType(itemContext.Item as Magazine, ammoTemplateId, itemContext.UpdateView));
                 });
 
             itemUiContext.Tooltip?.Close();
@@ -478,7 +488,7 @@ public class MultiSelect
                     }
 
                     IgnoreStopLoading = true;
-                    return itemUiContext.UnloadAmmo(itemContext);
+                    return Il2.Managed(itemUiContext.UnloadAmmo(itemContext));
                 });
 
             itemUiContext.Tooltip?.Close();
@@ -487,12 +497,12 @@ public class MultiSelect
 
     public static void InstallAll(ItemUiContext itemUiContext, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Install, context => itemUiContext.InstallMod(context, itemUiContext.PlayerCollections), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Install, context => Il2.Managed(itemUiContext.InstallMod(context, itemUiContext.PlayerCollections)), allOrNothing);
     }
 
     public static void UninstallAll(ItemUiContext itemUiContext, bool allOrNothing)
     {
-        ApplyAll(itemUiContext, EItemInfoButton.Uninstall, context => itemUiContext.Uninstall(context), allOrNothing);
+        ApplyAll(itemUiContext, EItemInfoButton.Uninstall, context => Il2.Managed(itemUiContext.Uninstall(context)), allOrNothing);
     }
 
     private static void ApplyAll(ItemUiContext itemUiContext, EItemInfoButton interaction, Func<MultiSelectItemContext, Task> action, bool allOrNothing)
@@ -538,7 +548,7 @@ public class MultiSelect
                 itemContext =>
                 {
                     Deselect(itemContext);
-                    return itemUiContext.UnpackItem(itemContext.Item);
+                    return Il2.Managed(itemUiContext.UnpackItem(itemContext.Item));
                 });
 
             itemUiContext.Tooltip?.Close();
@@ -612,8 +622,6 @@ public class MultiSelect
     }
 }
 
-// Specific type of TaskSerializer because Unity can't understand generics
-public class MultiSelectItemContextTaskSerializer : TaskSerializer<MultiSelectItemContext> { }
 
 public static class MultiSelectExtensions
 {

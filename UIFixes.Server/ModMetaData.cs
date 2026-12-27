@@ -6,7 +6,7 @@ namespace UIFixes.Server;
 public record ModMetadata : IModMetadata
 {
     public string ModGuid { get; init; } = "com.tyfon.uifixes";
-    public string Name { get; init; } = "UI Fixes";
+    public string Name { get; init; } = "UI Fixes (SPT 5.0)";
 
     public string Author { get; init; } = "Tyfon";
 
@@ -14,7 +14,7 @@ public record ModMetadata : IModMetadata
 
     public SemanticVersioning.Version Version { get; init; } = new(typeof(ModMetadata).Assembly.GetName().Version.ToString(3));
 
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.0");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
 
     public List<string> Incompatibilities { get; init; }
 

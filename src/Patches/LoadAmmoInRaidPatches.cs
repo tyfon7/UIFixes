@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -7,7 +7,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -15,8 +15,8 @@ public class LoadAmmoInRaidPatches
 {
     public static void Enable()
     {
-        new EnableContextMenuPatch().Enable();
-        new SlowLoadingPatch().Enable();
+        Plugin.TryEnable(new EnableContextMenuPatch());
+        Plugin.TryEnable(new SlowLoadingPatch());
     }
 
     public class EnableContextMenuPatch : ModulePatch
@@ -54,16 +54,16 @@ public class LoadAmmoInRaidPatches
 
         // This code is a mix of ItemUiContext.LoadAmmoByType, but then switching over to GridView.AcceptItem
         [PatchPrefix]
-        public static bool Prefix(ItemUiContext __instance, Magazine magazine, string ammoTemplateId, InventoryController ____inventoryController, ref Task __result)
+        public static bool Prefix(ItemUiContext __instance, Magazine magazine, string ammoTemplateId, ref Il2CppSystem.Threading.Tasks.Task __result)
         {
             if (!Plugin.InRaid() || !Settings.EnableLoadAmmoInRaid.Value)
             {
                 return true;
             }
 
-            InventoryEquipment equipment = ____inventoryController.Inventory.Equipment;
+            InventoryEquipment equipment = __instance._inventoryController.Inventory.Equipment;
 
-            List<Ammo> ammo = [];
+            var ammo = new Il2CppSystem.Collections.Generic.List<Ammo>();
             equipment.GetAllAssembledItems(ammo);
 
             // Just do the first stack
@@ -74,12 +74,12 @@ public class LoadAmmoInRaidPatches
 
             if (bullets != null)
             {
-                int count = GridView.CG_smethod_0(magazine, bullets);
-                __result = ____inventoryController.LoadMagazine(bullets, magazine, count, false);
+                int count = GridView.Method_Internal_Static_Int32_Magazine_Ammo_PDM_0(magazine, bullets);
+                __result = __instance._inventoryController.LoadMagazine(bullets, magazine, count, false);
             }
             else
             {
-                __result = Task.CompletedTask;
+                __result = Task.CompletedTask.ToIl2Cpp();
             }
 
             return false;

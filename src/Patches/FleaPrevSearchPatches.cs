@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.CodeDom;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ using EFT.UI;
 using EFT.UI.Ragfair;
 using EFT.UI.Utilities.LightScroller;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,10 +30,10 @@ public static class FleaPrevSearchPatches
 
     public static void Enable()
     {
-        new RagfairScreenShowPatch().Enable();
-        new OfferViewListCategoryPickedPatch().Enable();
-        new OfferViewListDoneLoadingPatch().Enable();
-        new ChangedViewListTypePatch().Enable();
+        Plugin.TryEnable(new RagfairScreenShowPatch());
+        Plugin.TryEnable(new OfferViewListCategoryPickedPatch());
+        Plugin.TryEnable(new OfferViewListDoneLoadingPatch());
+        Plugin.TryEnable(new ChangedViewListTypePatch());
 
         Settings.EnableFleaHistory.Subscribe(enabled =>
         {
@@ -48,6 +48,8 @@ public static class FleaPrevSearchPatches
 
     public class PreviousFilterButton : MonoBehaviour
     {
+        public PreviousFilterButton(IntPtr ptr) : base(ptr) { }
+
         private RagFair _ragfair;
         private RagfairScreen _ragfairScreen;
         private DefaultUIButton _button;
@@ -233,7 +235,7 @@ public static class FleaPrevSearchPatches
             searches.Add(new(EFilterType.OfferOwnerType, filterRule.OfferOwnerType, filterRule.OfferOwnerType != 0));
             searches.Add(new(EFilterType.OnlyFunctional, filterRule.OnlyFunctional ? 1 : 0, filterRule.OnlyFunctional));
 
-            _ragfair.SetSearches(filterRule.ViewListType, [.. searches], false, out FilterRule newRule);
+            _ragfair.SetSearches(filterRule.ViewListType, searches.ToArray(), false, out FilterRule newRule);
 
             // These properties don't consistute a new search, so much as a different view of the same search
             newRule.Page = filterRule.Page;
@@ -301,7 +303,7 @@ public static class FleaPrevSearchPatches
             }
 
             __state.Show(__instance, session.RagFair);
-            __instance.R().UI.AddDisposable(__state.Close);
+            __instance.R().UI.AddDisposable(Il2.Act(() => __state.Close()));
 
             // Resize the Add Offer button to use less extra space
             var addOfferLayout = __instance._addOfferButton.GetComponent<LayoutElement>();
@@ -344,9 +346,9 @@ public static class FleaPrevSearchPatches
 
         // The first thing this method does is set scrollposition to 0, so grab it first
         [PatchPrefix]
-        public static void Prefix(LightScroller ____scroller)
+        public static void Prefix(OfferViewList __instance)
         {
-            PossibleScrollPosition = ____scroller.NormalizedScrollPosition;
+            PossibleScrollPosition = __instance._scroller.NormalizedScrollPosition;
         }
 
         [PatchPostfix]
@@ -360,15 +362,21 @@ public static class FleaPrevSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(OfferViewList), nameof(OfferViewList.GetOffers), [typeof(bool), typeof(Action)]);
+            return AccessTools.DeclaredMethod(
+                typeof(OfferViewList),
+                nameof(OfferViewList.GetOffers),
+                [typeof(bool), typeof(Il2CppSystem.Action)]);
         }
 
         [PatchPostfix]
-        public static async void Postfix(OfferViewList __instance, Task __result, EViewListType ____viewListType, BrowseCategoriesPanel ____browseCategoriesPanel)
+        public static async void Postfix(OfferViewList __instance, Il2CppSystem.Threading.Tasks.Task __result)
         {
-            await __result;
+            if (__result != null)
+            {
+                await __result.AsManaged();
+            }
 
-            if (____viewListType != EViewListType.AllOffers)
+            if (__instance._viewListType != EViewListType.AllOffers)
             {
                 return;
             }
@@ -380,7 +388,7 @@ public static class FleaPrevSearchPatches
 
             if (Settings.AutoExpandCategories.Value)
             {
-                ____browseCategoriesPanel.AutoExpandCategories();
+                __instance._browseCategoriesPanel.AutoExpandCategories();
             }
         }
     }

@@ -6,6 +6,8 @@ namespace UIFixes;
 
 public class SearchKeyListener : MonoBehaviour
 {
+        public SearchKeyListener(IntPtr ptr) : base(ptr) { }
+
     private Action _onSearch;
 
     public void Init(Action onSearch)

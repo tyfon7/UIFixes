@@ -10,11 +10,13 @@ namespace UIFixes;
 
 public class WindowManager : MonoBehaviour
 {
-    private class OpenWindow(UIInputNode window, MongoID itemId, Type windowType)
+        public WindowManager(IntPtr ptr) : base(ptr) { }
+
+    private class OpenWindow(UIInputNode window, MongoID itemId, Il2CppSystem.Type windowType)
     {
         public UIInputNode Window { get; set; } = window;
         public MongoID ItemId { get; set; } = itemId;
-        public Type WindowType { get; set; } = windowType;
+        public Il2CppSystem.Type WindowType { get; set; } = windowType;
         public Vector2 Position { get; set; }
     }
 
@@ -38,7 +40,7 @@ public class WindowManager : MonoBehaviour
 
     public void OnOpen(ItemUiContext.WindowData windowData)
     {
-        if (windowData.WindowType != typeof(InfoWindow) && windowData.WindowType != typeof(GridWindow))
+        if (!Il2.IsType(windowData.WindowType, typeof(InfoWindow)) && !Il2.IsType(windowData.WindowType, typeof(GridWindow)))
         {
             return;
         }
@@ -54,8 +56,8 @@ public class WindowManager : MonoBehaviour
             _openWindows.Add(openWindow);
         }
 
-        if ((openWindow.WindowType == typeof(InfoWindow) && _inspectWindowPositions.TryGetValue(openWindow.ItemId, out Vector2 position)) ||
-            (openWindow.WindowType == typeof(GridWindow) && _gridWindowPositions.TryGetValue(openWindow.ItemId, out position)))
+        if ((Il2.IsType(openWindow.WindowType, typeof(InfoWindow)) && _inspectWindowPositions.TryGetValue(openWindow.ItemId, out Vector2 position)) ||
+            (Il2.IsType(openWindow.WindowType, typeof(GridWindow)) && _gridWindowPositions.TryGetValue(openWindow.ItemId, out position)))
         {
             openWindow.Window.RectTransform.anchoredPosition = position;
         }
@@ -96,7 +98,7 @@ public class WindowManager : MonoBehaviour
         }
 
         var position = openWindow.Window.RectTransform.anchoredPosition;
-        if (openWindow.WindowType == typeof(InfoWindow))
+        if (Il2.IsType(openWindow.WindowType, typeof(InfoWindow)))
         {
             if (Settings.PerItemInspectPositions.Value)
             {
@@ -107,7 +109,7 @@ public class WindowManager : MonoBehaviour
                 _inspectWindowPositions.Remove(openWindow.ItemId);
             }
         }
-        else if (openWindow.WindowType == typeof(GridWindow))
+        else if (Il2.IsType(openWindow.WindowType, typeof(GridWindow)))
         {
             if (Settings.PerItemContainerPositions.Value)
             {
@@ -137,11 +139,11 @@ public class WindowManager : MonoBehaviour
             }
 
             using var itemContext = baseContext.CreateChild(item);
-            if (openWindow.WindowType == typeof(InfoWindow) && Settings.SaveOpenInspectWindows.Value)
+            if (Il2.IsType(openWindow.WindowType, typeof(InfoWindow)) && Settings.SaveOpenInspectWindows.Value)
             {
                 ItemUiContext.Instance.Inspect(itemContext, null);
             }
-            else if (openWindow.WindowType == typeof(GridWindow) && Settings.SaveOpenContainerWindows.Value && item is CompoundItem compoundItem)
+            else if (Il2.IsType(openWindow.WindowType, typeof(GridWindow)) && Settings.SaveOpenContainerWindows.Value && item is CompoundItem compoundItem)
             {
                 ItemUiContext.Instance.OpenItem(compoundItem, itemContext);
             }

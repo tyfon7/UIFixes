@@ -23,9 +23,7 @@ public static class MultiSelectController
     public static Task Apply(Func<Item, Task> func, ItemUiContext itemUiContext = null)
     {
         itemUiContext ??= ItemUiContext.Instance;
-        var taskSerializer = itemUiContext.gameObject.AddComponent<ItemTaskSerializer>();
+        var taskSerializer = itemUiContext.gameObject.AddComponent<TaskSerializerBase>();
         return taskSerializer.Initialize(GetItems(), func);
     }
 }
-
-public class ItemTaskSerializer : TaskSerializer<Item> { }

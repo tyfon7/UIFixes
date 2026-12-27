@@ -1,48 +1,5 @@
 <Project>
   <PropertyGroup>
     <Version>6.0.5</Version>
-    <SPTPath>$(MSBuildThisFileDirectory)..\..\..\..\SPT\4.1</SPTPath>
-    <FikaPath>$(MSBuildThisFileDirectory)..\..\..\..\SPT\Fika</FikaPath>
-    <AssemblySearchPaths>
-      $(SPTPath)\EscapeFromTarkov_Data\Managed;
-      $(SPTPath)\BepInEx\plugins\spt;
-      $(SPTPath)\BepInEx\plugins\spt\ConfigurationManager;
-      $(FikaPath);
-      $(AssemblySearchPaths)
-    </AssemblySearchPaths>
   </PropertyGroup>
-
-  <Import Project="Shared.props.user" Condition="Exists('Shared.props.user')" />
-
-  <ItemGroup>
-    <DeployTarget Include="Default">
-      <Path>$(SPTPath)</Path>
-    </DeployTarget>
-    <DeployTarget Include="Release" Condition="'$(Configuration)'=='Release'">
-      <Path>$(MSBuildThisFileDirectory)dist</Path>
-    </DeployTarget>
-  </ItemGroup>
-
-  <Target Name="SPTClientDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Client'">
-    <Exec
-      Command='
-        xcopy /F /Y "$(TargetPath)" "%(DeployTarget.Path)\BepInEx\plugins\"
-
-        if $(ConfigurationName) == Debug (
-          xcopy /F /Y "$(ProjectDir)$(OutDir)$(TargetName).pdb" "%(DeployTarget.Path)\BepInEx\plugins\"
-        )'
-    />
-  </Target>
-
-  <Target Name="SPTServerDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Server'">
-    <Exec
-      Command='
-        xcopy /F /Y "$(TargetPath)" "%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)\"
-
-        if $(ConfigurationName) == Debug (
-          xcopy /F /Y "$(ProjectDir)$(OutDir)$(TargetName).pdb" "%(DeployTarget.Path)\SPT_Runtime\user\mods\$(TargetName)\"
-        )'
-    />
-  </Target>
-
 </Project>

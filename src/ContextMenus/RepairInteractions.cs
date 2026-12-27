@@ -8,20 +8,32 @@ using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.Repairing;
 using EFT.UI;
+using Il2CppInterop.Runtime.Injection;
 
 namespace UIFixes;
 
-public class RepairInteractions : ContextInteractions<RepairInteractions.ERepairers>
+public class RepairInteractions : BaseEmptyContextInteractions
 {
     private readonly RepairController _repairController;
     private readonly int _playerRubles;
     private readonly IEnumerable<IRepairStrategy> _repairStrategies;
     private readonly IEnumerable<IRepairer> _repairers;
 
-    public RepairInteractions(Item item, ItemUiContext uiContext, int playerRubles) : this([item], uiContext, playerRubles) { }
-
-    public RepairInteractions(IEnumerable<Item> items, ItemUiContext uiContext, int playerRubles) : base(uiContext)
+    public RepairInteractions(IntPtr pointer) : base(pointer)
     {
+    }
+
+    public RepairInteractions(Item item, ItemUiContext uiContext, int playerRubles)
+        : this((IEnumerable<Item>)[item], uiContext, playerRubles)
+    {
+    }
+
+    public RepairInteractions(IEnumerable<Item> items, ItemUiContext uiContext, int playerRubles)
+        : base(ClassInjector.DerivedConstructorPointer<RepairInteractions>())
+    {
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<BaseEmptyContextInteractions>(this, uiContext);
+
         _repairController = uiContext.Session.RepairController;
 
         // Add empty action because otherwise it's null and it pukes on successful repair
@@ -98,7 +110,7 @@ public class RepairInteractions : ContextInteractions<RepairInteractions.ERepair
                 dedupedText = text + string.Format("<b><color=#C6C4B2> #{0}</color></b>", dupeCount);
             }
 
-            base.method_2(MakeInteractionId(repairer.RepairerId), dedupedText, () => this.Repair(repairer.RepairerId));
+            base.AddDynamicInteraction(MakeInteractionId(repairer.RepairerId), dedupedText, Il2.Act(() => this.Repair(repairer.RepairerId)), null, null, null);
         }
     }
 
@@ -215,29 +227,12 @@ public class RepairInteractions : ContextInteractions<RepairInteractions.ERepair
         return SuccessfulResult.New;
     }
 
-    public override void ExecuteInteractionInternal(ERepairers interaction)
-    {
-    }
-
-    public override bool IsActive(ERepairers button)
-    {
-        return button == ERepairers.None && !_repairController.TraderRepairers.Any();
-    }
-
-    public override IResult IsInteractive(ERepairers button)
-    {
-        return new FailedResult("No repairers?", 0);
-    }
-
     public override bool HasIcons
     {
         get { return false; }
     }
 
-    public enum ERepairers
-    {
-        None
-    }
+    public override bool HasInteractions => true;
     private static string MakeInteractionId(string traderId)
     {
         return "UIFixesRepairerId:" + traderId;

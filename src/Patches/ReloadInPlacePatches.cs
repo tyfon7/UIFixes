@@ -9,7 +9,7 @@ using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -23,14 +23,14 @@ public static class ReloadInPlacePatches
     public static void Enable()
     {
         // These patch ItemUiContext.ReloadWeapon, which is called from the context menu Reload
-        new ReloadInPlacePatch().Enable();
-        new ReloadInPlaceFindMagPatch().Enable();
-        new ReloadInPlaceFindSpotPatch().Enable();
-        new AlwaysSwapPatch().Enable();
+        Plugin.TryEnable(new ReloadInPlacePatch());
+        Plugin.TryEnable(new ReloadInPlaceFindMagPatch());
+        Plugin.TryEnable(new ReloadInPlaceFindSpotPatch());
+        Plugin.TryEnable(new AlwaysSwapPatch());
 
         // This patches the firearmsController code when you hit R in raid with an external magazine class
-        new SwapIfNoSpacePatch().Enable();
-        //new InsertMagDebugPatch().Enable();
+        Plugin.TryEnable(new SwapIfNoSpacePatch());
+        //Plugin.TryEnable(new InsertMagDebugPatch());
     }
 
     public class ReloadInPlacePatch : ModulePatch
@@ -77,27 +77,27 @@ public static class ReloadInPlacePatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemUiContext.CG_ReloadWeapon), nameof(ItemUiContext.CG_ReloadWeapon.method_0));
+            return AccessTools.Method(typeof(Grid), nameof(Grid.FindLocationForItem));
         }
 
         [PatchPrefix]
-        public static void Prefix(Grid grid, ref OperationResult<RemoveResult> __state)
+        public static void Prefix(Grid __instance, ref OperationResult<RemoveResult> __state)
         {
-            if (!Settings.SwapMags.Value)
+            if (!IsReloading || !Settings.SwapMags.Value || FoundMagazine == null)
             {
                 return;
             }
 
-            if (grid.Contains(FoundMagazine))
+            if (__instance.Contains(FoundMagazine))
             {
-                __state = ItemManipulator.Remove(FoundMagazine, grid.ParentItem.Owner as ItemController, false);
+                __state = ItemManipulator.Remove(FoundMagazine, __instance.ParentItem.Owner as ItemController, false);
             }
         }
 
         [PatchPostfix]
         public static void Postfix(OperationResult<RemoveResult> __state)
         {
-            if (!Settings.SwapMags.Value || __state.Value == null)
+            if (!IsReloading || !Settings.SwapMags.Value || __state.Value == null)
             {
                 return;
             }
@@ -113,21 +113,20 @@ public static class ReloadInPlacePatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemUiContext.CG_Class2919), nameof(ItemUiContext.CG_Class2919.method_5));
+            return AccessTools.Method(typeof(Grid), nameof(Grid.FindLocationForItem));
         }
 
         [PatchPostfix]
-        public static void Postfix(GridItemAddress g, ref int __result)
+        public static void Postfix(Grid __instance, Item item, ref ItemAddress __result)
         {
-            if (!Settings.AlwaysSwapMags.Value)
+            if (!IsReloading || !Settings.AlwaysSwapMags.Value || FoundAddress == null || FoundMagazine == null)
             {
                 return;
             }
 
-            if (!g.Equals(FoundAddress))
+            if (item != FoundMagazine && FoundAddress is GridItemAddress found && __instance == found.Grid)
             {
-                // Addresses that aren't the found address get massive value increase so found address is sorted first
-                __result += 1000;
+                __result = FoundAddress;
             }
         }
     }
@@ -197,12 +196,14 @@ public static class ReloadInPlacePatches
                 return true;
             }
 
-            itemAddress = controller.Inventory.Equipment.GetPrioritizedGridsForUnloadedObject(false)
+            itemAddress = controller.Inventory.Equipment.GetAllItems()
+                .OfType<CompoundItem>()
+                .SelectMany(compound => compound.Grids ?? Array.Empty<Grid>())
                 .Select(grid => grid.FindLocationForItem(currentMagazine))
                 .Where(address => address != null)
-                .OrderByDescending(address => Settings.AlwaysSwapMags.Value && address.Equals(magAddress)) // Prioritize swapping if desired
-                .OrderBy(address => address.Grid.GridWidth * address.Grid.GridHeight)
-                .FirstOrDefault(); // BSG's version checks null again, but there's no nulls already. If there's no matches, the enumerable is empty
+                .OrderByDescending(address => Settings.AlwaysSwapMags.Value && address.Equals(magAddress))
+                .ThenBy(address => address is GridItemAddress gridAddress ? gridAddress.Grid.GridWidth * gridAddress.Grid.GridHeight : int.MaxValue)
+                .FirstOrDefault();
 
             // Put the magazine back
             operation.Value.RollBack();

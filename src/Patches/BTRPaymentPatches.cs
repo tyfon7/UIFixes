@@ -1,9 +1,7 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
 using EFT.InventoryLogic;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -11,7 +9,7 @@ public static class BTRPaymentPatches
 {
     public static void Enable()
     {
-        new PaymentSlotsPatch().Enable();
+        Plugin.TryEnable(new PaymentSlotsPatch());
     }
 
     // BSG devs are knuckleheads and copy pasted code. GrenadeThrowingSlots and PaymentSlots use the same cache.
@@ -26,9 +24,15 @@ public static class BTRPaymentPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(InventoryEquipment __instance, ref IReadOnlyList<Slot> __result)
+        public static bool Prefix(InventoryEquipment __instance, ref Il2CppSystem.Collections.Generic.IReadOnlyList<Slot> __result)
         {
-            __result = [.. PaymentSlots.Select(__instance.GetSlot)];
+            var slots = new Il2CppSystem.Collections.Generic.List<Slot>();
+            foreach (var equipmentSlot in PaymentSlots)
+            {
+                slots.Add(__instance.GetSlot(equipmentSlot));
+            }
+
+            __result = slots;
             return false;
         }
     }

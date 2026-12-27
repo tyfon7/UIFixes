@@ -1,14 +1,16 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Comfort.Common;
-using Diz.Utils;
 using EFT;
 using EFT.HandBook;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Common.Http;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -16,9 +18,9 @@ public static class FleaSlotSearchPatches
 {
     public static void Enable()
     {
-        new HandbookWorkaroundPatch().Enable();
-        new LinkedSlotSearchPatch().Enable();
-        new MyOffersPatch().Enable();
+        Plugin.TryEnable(new HandbookWorkaroundPatch());
+        Plugin.TryEnable(new LinkedSlotSearchPatch());
+        Plugin.TryEnable(new MyOffersPatch());
     }
 
     // Ragfair search strings are round-tripped through the handbook, so keeping the added suffix requires these shenanigans
@@ -30,14 +32,26 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(RagFair __instance, RagfairSearch[] searches, ref string __state)
+        public static void Prefix(RagFair __instance, Il2CppReferenceArray<RagfairSearch> searches, ref string __state)
         {
-            if (!Settings.EnableSlotSearch.Value)
+            if (!Settings.EnableSlotSearch.Value || searches == null)
             {
                 return;
             }
 
-            var search = searches.FirstOrDefault(s => s.Type == EFilterType.LinkedSearch && s.StringValue.Contains(":"));
+            RagfairSearch search = null;
+            int searchIndex = -1;
+            for (int i = 0; i < searches.Length; i++)
+            {
+                var candidate = searches[i];
+                if (candidate != null && candidate.Type == EFilterType.LinkedSearch && candidate.StringValue.Contains(":"))
+                {
+                    search = candidate;
+                    searchIndex = i;
+                    break;
+                }
+            }
+
             if (search != null)
             {
                 __state = search.StringValue.Split(':')[0];
@@ -62,7 +76,7 @@ public static class FleaSlotSearchPatches
                     };
                     __instance._handbook.StructuredItems.AddVirtual(__state, dummyNode);
                 }
-                searches[searches.IndexOf(search)] = new(EFilterType.LinkedSearch, __state, search.Add);
+                searches[searchIndex] = new(EFilterType.LinkedSearch, __state, search.Add);
             }
         }
 
@@ -100,29 +114,58 @@ public static class FleaSlotSearchPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(EftClientBackendSession __instance, ref Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
+        public static bool Prefix(ref Il2CppSystem.Threading.Tasks.Task<Result<OffersList>> __result, int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Il2CppSystem.Collections.Generic.Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
         {
             if (string.IsNullOrEmpty(linkedSearchId) || !linkedSearchId.Contains(":"))
             {
                 return true;
             }
 
-            var completionSource = new TaskCompletionSource<Result<OffersList>>();
-
-            __instance.method_5(new SendRequest
-            {
-                Url = __instance._backendUrls.RagFair + "/uifixes/ragfair/find",
-                ParseInBackground = true,
-                Params = new GetOffersRequestParams<int, int, int, int, int, int, int, int, int, int, int, bool, bool, int, bool, bool, string, string, string, Dictionary<string, int>, int, int, int>(page, limit, sortType, direction ? 1 : 0, currency, priceFrom, priceTo, quantityFrom, quantityTo, conditionFrom, conditionTo, oneHourExpiration, removeBartering, offerOwnerType, onlyFunctional, updateOfferCount, handbookId, linkedSearchId, neededSearchId, buildItems, buildCount, 18, 11),
-                Retries = new byte?(1)
-            }, delegate (Result<OffersList> result)
-            {
-                completionSource.SetFromRequestResult<Result<OffersList>>(result);
-            });
-
-            __result = completionSource.Task;
-
+            __result = FetchLinkedOffers(page, limit, sortType, direction, currency, priceFrom, priceTo, quantityFrom, quantityTo, conditionFrom, conditionTo, oneHourExpiration, removeBartering, offerOwnerType, onlyFunctional, handbookId, linkedSearchId, neededSearchId, buildItems, buildCount, updateOfferCount).ToIl2Cpp();
             return false;
+        }
+
+        private static async Task<Result<OffersList>> FetchLinkedOffers(int page, int limit, int sortType, bool direction, int currency, int priceFrom, int priceTo, int quantityFrom, int quantityTo, int conditionFrom, int conditionTo, bool oneHourExpiration, bool removeBartering, int offerOwnerType, bool onlyFunctional, string handbookId, string linkedSearchId, string neededSearchId, Il2CppSystem.Collections.Generic.Dictionary<string, int> buildItems, int buildCount, bool updateOfferCount)
+        {
+            var managedBuildItems = new Dictionary<string, int>();
+            if (buildItems != null)
+            {
+                foreach (var pair in buildItems)
+                {
+                    managedBuildItems[pair.Key] = pair.Value;
+                }
+            }
+
+            var payload = new Dictionary<string, object>
+            {
+                ["page"] = page,
+                ["limit"] = limit,
+                ["sortType"] = sortType,
+                ["sortDirection"] = direction ? 1 : 0,
+                ["currency"] = currency,
+                ["priceFrom"] = priceFrom,
+                ["priceTo"] = priceTo,
+                ["quantityFrom"] = quantityFrom,
+                ["quantityTo"] = quantityTo,
+                ["conditionFrom"] = conditionFrom,
+                ["conditionTo"] = conditionTo,
+                ["oneHourExpiration"] = oneHourExpiration,
+                ["removeBartering"] = removeBartering,
+                ["offerOwnerType"] = offerOwnerType,
+                ["onlyFunctional"] = onlyFunctional,
+                ["updateOffers"] = updateOfferCount,
+                ["handbookId"] = handbookId,
+                ["linkedSearchId"] = linkedSearchId,
+                ["neededSearchId"] = neededSearchId,
+                ["buildItems"] = managedBuildItems,
+                ["buildCount"] = buildCount
+            };
+
+            string json = await RequestHandler.PostJsonAsync("/uifixes/ragfair/find", JsonSerializer.Serialize(payload));
+            OffersList offers = json.ParseJsonTo<OffersList>(null);
+            Result<OffersList> result = default;
+            result.Value = offers;
+            return result;
         }
     }
 

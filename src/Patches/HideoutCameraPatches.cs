@@ -4,7 +4,7 @@ using EFT.Hideout;
 using EFT.UI;
 using EFT.UI.Screens;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -13,8 +13,8 @@ public static class HideoutCameraPatches
 {
     public static void Enable()
     {
-        new HideoutCameraPatch().Enable();
-        new HideoutZoomPatch().Enable();
+        Plugin.TryEnable(new HideoutCameraPatch());
+        Plugin.TryEnable(new HideoutZoomPatch());
     }
 
     // Prevent the hideout camera from moving due to screen-edge when an area is selected or inventory is open

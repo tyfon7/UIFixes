@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using Bsg.GameSettings;
 using Comfort.Common;
 using EFT.InputSystem;
@@ -9,7 +9,7 @@ using EFT.UI;
 using EFT.UI.DragAndDrop;
 using EFT.UI.Settings;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,14 +20,14 @@ public static class QuickAccessPanelPatches
 {
     public static void Enable()
     {
-        new FixWeaponBindsDisplayPatch().Enable();
-        new BoundItemViewTextPatch().Enable();
-        new BindPanelTextPatch().Enable();
-        new RotationPatch().Enable();
+        Plugin.TryEnable(new FixWeaponBindsDisplayPatch());
+        Plugin.TryEnable(new BoundItemViewTextPatch());
+        Plugin.TryEnable(new BindPanelTextPatch());
+        Plugin.TryEnable(new RotationPatch());
 
-        new FixVisibilityPatch().Enable();
-        new TranslateCommandHackPatch().Enable();
-        new LeaveHideoutPatch().Enable();
+        Plugin.TryEnable(new FixVisibilityPatch());
+        Plugin.TryEnable(new TranslateCommandHackPatch());
+        Plugin.TryEnable(new LeaveHideoutPatch());
     }
 
     // Fix the displayed keybinds being hardcoded to "1", "2", "3"
@@ -141,9 +141,10 @@ public static class QuickAccessPanelPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(QuickSlotItemView __instance, Image ___MainImage)
+        public static void Postfix(QuickSlotItemView __instance)
         {
-            if (__instance.IconScale == null)
+            var iconScale = __instance.IconScale;
+            if (!iconScale.HasValue)
             {
                 return;
             }
@@ -152,12 +153,13 @@ public static class QuickAccessPanelPatches
             IntVec2 cellSize = __instance.Item.CalculateCellSize();
             if (cellSize.X == cellSize.Y)
             {
-                Transform transform = ___MainImage.transform;
+                Transform transform = __instance.MainImage.transform;
                 transform.localRotation = Quaternion.identity;
 
-                Vector3 size = ___MainImage.rectTransform.rect.size;
-                float xScale = __instance.IconScale.Value.x / Mathf.Abs(size.x);
-                float yScale = __instance.IconScale.Value.y / Mathf.Abs(size.y);
+                Vector3 size = __instance.MainImage.rectTransform.rect.size;
+                var scale = iconScale.Value;
+                float xScale = scale.x / Mathf.Abs(size.x);
+                float yScale = scale.y / Mathf.Abs(size.y);
                 transform.localScale = Vector3.one * Mathf.Min(xScale, yScale);
             }
         }
@@ -224,7 +226,7 @@ public static class QuickAccessPanelPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.UnSubscribe));
+            return AccessTools.Method(typeof(EftBattleUIScreen.HideoutBattleUIScreenController), nameof(EftBattleUIScreen.HideoutBattleUIScreenController.CloseAction));
         }
 
         // Upon entering the hideout (in first person), the quickbar is disabled. BSG never re-enables it!

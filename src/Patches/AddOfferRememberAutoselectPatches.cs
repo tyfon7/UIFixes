@@ -1,46 +1,41 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using UnityEngine;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
 public static class AddOfferRememberAutoselectPatches
 {
-    private static readonly string PlayerPrefKey = "UIFixes.AddOffer.AutoselectSimilar";
-
     public static void Enable()
     {
-        new RememberAutoselectPatch().Enable();
-        new RestoreAutoselectPatch().Enable();
-
-        Settings.RememberAutoselectSimilar.Subscribe(enabled =>
-        {
-            if (!enabled)
-            {
-                PlayerPrefs.DeleteKey(PlayerPrefKey);
-                PlayerPrefs.Save();
-            }
-        });
+        Plugin.TryEnable(new RememberAutoselectPatch());
+        Plugin.TryEnable(new RestoreAutoselectPatch());
     }
 
     public class RememberAutoselectPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(AddOfferWindow), nameof(AddOfferWindow.AutoSelectSimilarChanged));
+            return AccessTools.PropertySetter(typeof(AddOfferWindow), nameof(AddOfferWindow._autoSelectSimilar));
         }
 
         [PatchPostfix]
-        public static void Postfix(bool value)
+        public static void Postfix(AddOfferWindow __instance)
         {
-            if (Settings.RememberAutoselectSimilar.Value)
+            if (!Settings.RememberAutoselectSimilar.Value)
             {
-                PlayerPrefs.SetInt(PlayerPrefKey, value ? 1 : 0);
-                PlayerPrefs.Save();
+                return;
             }
+
+            var toggle = __instance._autoSelectSimilar;
+            if (toggle == null)
+            {
+                return;
+            }
+
+            Settings.LastAutoselectSimilar.Value = toggle.CurrentValue();
         }
     }
 
@@ -52,12 +47,11 @@ public static class AddOfferRememberAutoselectPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(UpdatableToggle ____autoSelectSimilar)
+        public static void Prefix(AddOfferWindow __instance)
         {
-            if (Settings.RememberAutoselectSimilar.Value && PlayerPrefs.HasKey(PlayerPrefKey))
+            if (Settings.RememberAutoselectSimilar.Value)
             {
-                ____autoSelectSimilar.UpdateValue(PlayerPrefs.GetInt(PlayerPrefKey) == 1);
-                PlayerPrefs.Save();
+                __instance._autoSelectSimilar.UpdateValue(Settings.LastAutoselectSimilar.Value);
             }
         }
     }

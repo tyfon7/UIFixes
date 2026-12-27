@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -9,7 +9,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Builds;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -22,15 +22,15 @@ public static class WeaponPresetConfirmPatches
     {
         // Two patches are required for the edit preset screen - one to grab the value of moveForward from CloseScreenInterruption(), and one to use it.
         // This is because BSG didn't think to pass the argument
-        new DetectWeaponPresetCloseTypePatch().Enable();
-        new ConfirmDiscardWeaponPresetChangesPatch().Enable();
+        Plugin.TryEnable(new DetectWeaponPresetCloseTypePatch());
+        Plugin.TryEnable(new ConfirmDiscardWeaponPresetChangesPatch());
 
         // The save button should just save, not prompt to rename
-        new SavePresetPatch().Enable();
-        new InstantSavePresetPatch().Enable();
+        Plugin.TryEnable(new SavePresetPatch());
+        Plugin.TryEnable(new InstantSavePresetPatch());
 
         // Also BSG just immediately sets the dirty flag on load, because they don't understand what anything is or how it should work
-        new NoUnsavedChangesPatch().Enable();
+        Plugin.TryEnable(new NoUnsavedChangesPatch());
     }
 
     // This patch just caches whether this navigation is a forward navigation, which determines if the preset is actually closing
@@ -38,8 +38,7 @@ public static class WeaponPresetConfirmPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            Type type = typeof(EditBuildScreen).GetNestedTypes().Single(x => x.GetMethod("CloseScreenInterruption") != null); // EditBuildScreen.GClass3591
-            return AccessTools.Method(type, "CloseScreenInterruption");
+            return AccessTools.DeclaredMethod(typeof(EditBuildScreen.EditBuildScreenController), "CloseScreenInterruption");
         }
 
         [PatchPrefix]
@@ -57,7 +56,7 @@ public static class WeaponPresetConfirmPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ref Task<bool> __result)
+        public static bool Prefix(ref Il2CppSystem.Threading.Tasks.Task<bool> __result)
         {
             if (MoveForward && Settings.ShowPresetConfirmations.Value == WeaponPresetConfirmationOption.Always)
             {
@@ -69,7 +68,7 @@ public static class WeaponPresetConfirmPatches
                 return true;
             }
 
-            __result = Task.FromResult(true);
+            __result = Task.FromResult(true).ToIl2Cpp();
             return false;
         }
     }
@@ -128,9 +127,9 @@ public static class WeaponPresetConfirmPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(BindableState<bool> ____itemChanged)
+        public static void Postfix(EditBuildScreen __instance)
         {
-            ____itemChanged.Value = false;
+            __instance._itemChanged.Value = false;
         }
     }
 }

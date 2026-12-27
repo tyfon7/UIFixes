@@ -4,10 +4,12 @@ using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Ragfair;
+using Il2CppInterop.Runtime.Injection;
+using SPTushonka.Reflection.Il2Cpp;
 
 namespace UIFixes;
 
-public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext itemUiContext, Action closeAction) : BaseItemContextInteractions(itemContext, itemUiContext, closeAction)
+public class EmptySlotMenu : BaseItemContextInteractions
 {
     private static readonly List<EItemInfoButton> Actions = [EItemInfoButton.LinkedSearch];
 
@@ -18,9 +20,21 @@ public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext ite
         EItemUiContextType.Hideout,
         EItemUiContextType.TransferItemsScreen];
 
-    private readonly Slot _slot = slot;
+    private readonly Slot _slot;
 
-    public override IEnumerable<EItemInfoButton> AvailableInteractions => Actions;
+    public EmptySlotMenu(IntPtr pointer) : base(pointer)
+    {
+    }
+
+    public EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext itemUiContext, Action closeAction)
+        : base(ClassInjector.DerivedConstructorPointer<EmptySlotMenu>())
+    {
+        ClassInjector.DerivedConstructorBody(this);
+        ClassInjector.InvokeBaseConstructor<BaseItemContextInteractions>(this, itemContext, itemUiContext, Il2.Act(closeAction ?? NoOp));
+        _slot = slot;
+    }
+
+    public override Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> AvailableInteractions => Actions.ToIl2CppList();
 
     public override void ExecuteInteractionInternal(EItemInfoButton interaction)
     {
@@ -68,8 +82,8 @@ public class EmptySlotMenu(Slot slot, ItemContext itemContext, ItemUiContext ite
     }
 
     // Base subscriptions to items redraws, but no item means not necessary (and pukes on mannequins)
-    public override Action SubscribeOnRedraw() => NoOp;
-    public override Action SubscribeOnClose() => NoOp;
+    public override Il2CppSystem.Action SubscribeOnRedraw() => Il2.Act(NoOp);
+    public override Il2CppSystem.Action SubscribeOnClose() => Il2.Act(NoOp);
 
     private static void NoOp() { }
 }

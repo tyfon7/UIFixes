@@ -1,7 +1,7 @@
 using System.Reflection;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,8 +11,8 @@ public static class SliderPatches
 {
     public static void Enable()
     {
-        new IntSliderPatch().Enable();
-        new StepSliderPatch().Enable();
+        Plugin.TryEnable(new IntSliderPatch());
+        Plugin.TryEnable(new StepSliderPatch());
     }
 
     // Change slider values with mouse-wheel
@@ -47,6 +47,8 @@ public static class SliderPatches
 
     public class SliderMouseListener : MonoBehaviour
     {
+        public SliderMouseListener(IntPtr ptr) : base(ptr) { }
+
         private Slider _slider;
 
         public void Init(Slider slider)

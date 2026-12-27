@@ -27,9 +27,11 @@ public static class MultiGrid
     {
         if (!IsMultiGrid(originGrid.ParentItem))
         {
-            // Clamp to the actual grid
-            multigridLocation.x = Math.Max(0, Math.Min(originGrid.GridWidth, multigridLocation.x));
-            multigridLocation.y = Math.Max(0, Math.Min(originGrid.GridHeight, multigridLocation.y));
+            // Clamp to the last valid cell (width/height are counts, not max index)
+            int maxX = Math.Max(0, originGrid.GridWidth - 1);
+            int maxY = Math.Max(0, originGrid.GridHeight - 1);
+            multigridLocation.x = Math.Max(0, Math.Min(maxX, multigridLocation.x));
+            multigridLocation.y = Math.Max(0, Math.Min(maxY, multigridLocation.y));
 
             return new Grid.ProtectedGridItemAddress(originGrid, multigridLocation);
         }

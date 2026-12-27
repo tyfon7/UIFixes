@@ -2,7 +2,7 @@
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,34 +12,46 @@ public class GridWindowButtonsPatch : ModulePatch
 {
     protected override MethodBase GetTargetMethod()
     {
+        var methods = AccessTools.GetDeclaredMethods(typeof(GridWindow));
+        foreach (var method in methods)
+        {
+            if (method.Name != nameof(GridWindow.Show))
+            {
+                continue;
+            }
+
+            var parameters = method.GetParameters();
+            if (parameters.Length == 5 && parameters[0].ParameterType == typeof(CompoundItem))
+            {
+                return method;
+            }
+        }
+
         return AccessTools.DeclaredMethod(typeof(GridWindow), nameof(GridWindow.Show));
     }
 
     [PatchPostfix]
-    public static void Postfix(GridWindow __instance, CompoundItem ____item)
+    public static void Postfix(GridWindow __instance)
     {
         var wrappedInstance = __instance.R();
-        if (Settings.AddContainerButtons.Value && ____item.TotalGridWidth > 3) // Greater than 3 cells wide
+        var item = __instance._item;
+        if (Settings.AddContainerButtons.Value && item != null && item.TotalGridWidth > 3)
         {
             Transform closeButton = __instance.transform.Find("Caption Panel/Close Button");
             Image sortBackground = __instance.transform.Find("Caption Panel/Sort Button")?.GetComponent<Image>();
 
-            // Left button
             Button leftButton = CreateButton(closeButton, sortBackground.sprite, EItemAttributeId.RecoilBack);
             leftButton.onClick.AddListener(() => SnapLeft(__instance));
-            wrappedInstance.UI.AddDisposable(() => leftButton.onClick.RemoveAllListeners());
+            wrappedInstance.UI.AddDisposable(Il2.Act(() => leftButton.onClick.RemoveAllListeners()));
 
-            // Right button
             Button rightButton = CreateButton(closeButton, sortBackground.sprite, EItemAttributeId.RecoilBack);
             rightButton.transform.Find("X").Rotate(0f, 180f, 0f);
             rightButton.onClick.AddListener(() => SnapRight(__instance));
-            wrappedInstance.UI.AddDisposable(() => rightButton.onClick.RemoveAllListeners());
+            wrappedInstance.UI.AddDisposable(Il2.Act(() => rightButton.onClick.RemoveAllListeners()));
 
-            // Put close back on the end
             closeButton.SetAsLastSibling();
         }
 
-        // Keybinds
         LeftRightKeybind leftRightKeybind = __instance.GetOrAddComponent<LeftRightKeybind>();
         leftRightKeybind.Init(__instance);
     }
@@ -52,7 +64,7 @@ public class GridWindowButtonsPatch : ModulePatch
         background.sprite = backgroundSprite;
 
         Image icon = transform.Find("X").GetComponent<Image>();
-        icon.sprite = EFTHardSettings.Instance.StaticIcons.GetAttributeIcon(attributeIcon);
+        icon.sprite = Il2.AttrIcon(attributeIcon);
         icon.overrideSprite = null;
         icon.SetNativeSize();
 
@@ -64,6 +76,8 @@ public class GridWindowButtonsPatch : ModulePatch
 
     public class LeftRightKeybind : MonoBehaviour
     {
+        public LeftRightKeybind(IntPtr ptr) : base(ptr) { }
+
         private GridWindow _window;
 
         public void Init(GridWindow window)

@@ -8,7 +8,7 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -18,14 +18,14 @@ public static class WishlistPatches
 
     public static void Enable()
     {
-        new IsInWishlistPatch().Enable();
-        new AreaDatasPatch().Enable();
-        new RequirementsPatch().Enable();
+        Plugin.TryEnable(new IsInWishlistPatch());
+        Plugin.TryEnable(new AreaDatasPatch());
+        Plugin.TryEnable(new RequirementsPatch());
 
         // The following are all to prevent non-FIR items that are auto-wishlisted for FIR hideout requirements
-        new ItemSpecificationWishlistPatch().Enable();
-        new TraderPurchaseWishlistItemPatch().Enable();
-        new GridItemViewWishlistPatch().Enable();
+        Plugin.TryEnable(new ItemSpecificationWishlistPatch());
+        Plugin.TryEnable(new TraderPurchaseWishlistItemPatch());
+        Plugin.TryEnable(new GridItemViewWishlistPatch());
     }
 
     public class IsInWishlistPatch : ModulePatch
@@ -112,14 +112,23 @@ public static class WishlistPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref List<AreaData> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.List<AreaData> __result)
         {
             if (!InPatch || Settings.AutoWishlistUpgrades.Value != AutoWishlistBehavior.Visible)
             {
                 return;
             }
 
-            __result = [.. __result.Where(IsVisible)];
+            var filtered = new Il2CppSystem.Collections.Generic.List<AreaData>();
+            foreach (var data in __result)
+            {
+                if (IsVisible(data))
+                {
+                    filtered.Add(data);
+                }
+            }
+
+            __result = filtered;
         }
 
         // This logic copied from AreaWorldPanel.SetInfo(), which determines if the area icon is rendered in the hideout world
@@ -153,7 +162,7 @@ public static class WishlistPatches
         }
 
         [PatchPostfix] // This is a postfix to avoid conflicting with HIP
-        public static void Postfix(ref IEnumerator<Requirement> __result)
+        public static void Postfix(ref Il2CppSystem.Collections.Generic.IEnumerator<Requirement> __result)
         {
             if (Settings.AutoWishlistUpgrades.Value == AutoWishlistBehavior.Normal || !InPatch)
             {
@@ -161,18 +170,19 @@ public static class WishlistPatches
             }
 
             // The autowishlist feature will skip over the returned items if there is an unfulfilled area or rep requirement. Just remove all those
-            __result = FilterNonItemRequirements(__result).GetEnumerator();
-        }
-
-        private static IEnumerable<Requirement> FilterNonItemRequirements(IEnumerator<Requirement> enumerator)
-        {
-            while (enumerator.MoveNext())
+            var list = new Il2CppSystem.Collections.Generic.List<Requirement>();
+            if (__result != null)
             {
-                if (enumerator.Current is ItemRequirement)
+                while (__result.MoveNext())
                 {
-                    yield return enumerator.Current;
+                    if (__result.Current is ItemRequirement)
+                    {
+                        list.Add(__result.Current);
+                    }
                 }
             }
+
+            __result = list.GetEnumerator();
         }
     }
 

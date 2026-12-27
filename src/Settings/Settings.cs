@@ -1,6 +1,6 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
-using BepInEx.Bootstrap;
+using BepInEx.Unity.IL2CPP;
 using BepInEx.Configuration;
 using UnityEngine;
 
@@ -150,6 +150,9 @@ internal partial class Settings
     public static ConfigEntry<bool> QuestHandOverQuestItemsIcon { get; set; }
     public static ConfigEntry<bool> RememberLastTrader { get; set; }
     public static ConfigEntry<bool> ShowOutOfStockCheckbox { get; set; }
+    public static ConfigEntry<bool> ShowOutOfStockItems { get; set; }
+    public static ConfigEntry<int> LastRepairerIndex { get; set; }
+    public static ConfigEntry<bool> LastAutoselectSimilar { get; set; }
     public static ConfigEntry<KeyboardShortcut> PurchaseAllKeybind { get; set; }
 
     // FleaMarket
@@ -198,7 +201,7 @@ internal partial class Settings
     {
         var configEntries = AllConfigs;
 
-        ConfigManager = Chainloader.PluginInfos["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
+        ConfigManager = IL2CPPChainloader.Instance.Plugins["com.bepis.bepinex.configurationmanager"].Instance as ConfigurationManager.ConfigurationManager;
 
         // Interface
         configEntries.Add(KeepMessagesOpen = config.Bind(
@@ -1249,6 +1252,35 @@ internal partial class Settings
                 "Whether the show the Out of Stock toggle on the trading screen",
                 null,
                 new ConfigurationManagerAttributes { })));
+
+        // Unity 6 IL2CPP PlayerPrefs icalls throw TypeInitializationException
+        // (GetFloatDelegate vs GetFloat_InjectedDelegate). Persist these in BepInEx cfg.
+        configEntries.Add(ShowOutOfStockItems = config.Bind(
+            Section.Trading,
+            "Show Out of Stock Items",
+            true,
+            new ConfigDescription(
+                "In-game Out of Stock checkbox state on the trader grid",
+                null,
+                new ConfigurationManagerAttributes { Browsable = false })));
+
+        configEntries.Add(LastRepairerIndex = config.Bind(
+            Section.Trading,
+            "Last Repairer Index",
+            -1,
+            new ConfigDescription(
+                "Last selected repairer dropdown index",
+                null,
+                new ConfigurationManagerAttributes { Browsable = false })));
+
+        configEntries.Add(LastAutoselectSimilar = config.Bind(
+            Section.AddOffer,
+            "Last Autoselect Similar",
+            true,
+            new ConfigDescription(
+                "Last Autoselect Similar checkbox state",
+                null,
+                new ConfigurationManagerAttributes { Browsable = false })));
 
         configEntries.Add(PurchaseAllKeybind = config.Bind(
             Section.Trading,

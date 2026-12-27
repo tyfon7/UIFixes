@@ -3,12 +3,15 @@
   <Import Project="Shared.props" />
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.1</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Tyfon.UIFixes</AssemblyName>
+    <RootNamespace>UIFixes</RootNamespace>
     <Description>SPT UI Fixes</Description>
-    <SPTModType>Client</SPTModType>
     <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <DebugType>portable</DebugType>
     <Configurations>Debug;Release</Configurations>
   </PropertyGroup>
 
@@ -17,45 +20,40 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="spt-common" />
-    <Reference Include="spt-reflection" />
-    <Reference Include="AnimationSystem.Types" />
-    <Reference Include="Assembly-CSharp" />
-    <Reference Include="Comfort" />
-    <Reference Include="Comfort.Unity" />
-    <Reference Include="CommonExtensions" />
-    <Reference Include="ConfigurationManager" />
-    <Reference Include="Fika.Core" />
-    <Reference Include="ItemComponent.Types" />
-    <Reference Include="Newtonsoft.Json" />
-    <Reference Include="Sirenix.Serialization" />
-    <Reference Include="Unity.TextMeshPro" />
-    <Reference Include="UnityEngine" />
-    <Reference Include="UnityEngine.AnimationModule" />
-    <Reference Include="UnityEngine.CoreModule" />
-    <Reference Include="UnityEngine.IMGUIModule" />
-    <Reference Include="UnityEngine.InputLegacyModule" />
-    <Reference Include="UnityEngine.TextRenderingModule" />
-    <Reference Include="UnityEngine.UI" />
-    <Reference Include="UnityEngine.UIModule" />
-    <PackageReference Include="BepInEx.Analyzers" Version="1.*" PrivateAssets="all" />
-    <PackageReference Include="BepInEx.Core" Version="5.*" />
-    <PackageReference Include="BepInEx.PluginInfoProps" Version="1.*" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework.TrimEnd(`0123456789`))' == 'net'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.2"
-      PrivateAssets="all" />
+    <Compile Remove="src\Fika\**" />
+    <EmbeddedResource Remove="src\Fika\**" />
+    <None Remove="src\Fika\**" />
+    <Compile Remove="_inspect\**" />
+    <EmbeddedResource Remove="_inspect\**" />
+    <None Remove="_inspect\**" />
+    <Compile Remove="src\Patches\StashSearchPatches.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="UIFixes.Net\UIFixes.Net.csproj" />
+    <PackageReference Include="BepInEx.Unity.IL2CPP" Version="6.0.0-be.*" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="EscapeFromTushonka.GameLibs" Version="1.3.5.1-*" PrivateAssets="all" />
+    <PackageReference Include="SPTushonka.Modules" Version="5.0.0-pre.*" IncludeAssets="compile" PrivateAssets="all" />
   </ItemGroup>
 
-  <Target Name="PostBuildRelease" AfterTargets="PostBuildEvent"
-    Condition="'$(Configuration)'=='Release'">
-    <Exec
-      Command='7z a -tzip dist\$(TargetName.Replace(".", "-"))-$(Version).zip $(SolutionDir)dist\BepInEx $(SolutionDir)dist\SPT_Runtime' />
+  <ItemGroup>
+    <Reference Include="ConfigurationManager">
+      <HintPath>$(SPTPath)\BepInEx\plugins\sptushonka\ConfigurationManager\ConfigurationManager.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="BepInEx.KeyboardShortcut">
+      <HintPath>$(SPTPath)\BepInEx\plugins\sptushonka\ConfigurationManager\BepInEx.KeyboardShortcut.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="DeployToSPT" AfterTargets="Build" Condition="'$(Configuration)'=='Release' And '$(DeployToSPT)' != 'false' And '$(SPTPath)' != ''">
+    <PropertyGroup>
+      <ClientPluginDir>$(SPTPath)\BepInEx\plugins\Tyfon.UIFixes</ClientPluginDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(ClientPluginDir)" />
+    <Delete Files="$(ClientPluginDir)\Newtonsoft.Json.dll" Condition="Exists('$(ClientPluginDir)\Newtonsoft.Json.dll')" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ClientPluginDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetDir)$(TargetName).pdb" DestinationFolder="$(ClientPluginDir)" SkipUnchangedFiles="true" Condition="Exists('$(TargetDir)$(TargetName).pdb')" />
   </Target>
 
 </Project>

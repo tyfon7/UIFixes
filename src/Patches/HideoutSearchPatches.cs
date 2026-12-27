@@ -1,13 +1,14 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.Hideout;
 using EFT.InputSystem;
+using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine.UI;
 
 namespace UIFixes;
@@ -22,14 +23,14 @@ public static class HideoutSearchPatches
 
     public static void Enable()
     {
-        new LazyLoadPatch().Enable();
-        new RestoreHideoutSearchPatch().Enable();
-        new SaveHideoutSearchPatch().Enable();
-        new CloseHideoutSearchPatch().Enable();
-        new FastHideoutSearchPatch().Enable();
-        new FixHideoutSearchAgainPatch().Enable();
-        new CancelScrollOnMouseWheelPatch().Enable();
-        new BlockHideoutEnterPatch().Enable();
+        Plugin.TryEnable(new LazyLoadPatch());
+        Plugin.TryEnable(new RestoreHideoutSearchPatch());
+        Plugin.TryEnable(new SaveHideoutSearchPatch());
+        Plugin.TryEnable(new CloseHideoutSearchPatch());
+        Plugin.TryEnable(new FastHideoutSearchPatch());
+        Plugin.TryEnable(new FixHideoutSearchAgainPatch());
+        Plugin.TryEnable(new CancelScrollOnMouseWheelPatch());
+        Plugin.TryEnable(new BlockHideoutEnterPatch());
     }
 
     // Deactivate ProduceViews as they lazy load if they don't match the search
@@ -37,13 +38,31 @@ public static class HideoutSearchPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ProductionPanel.CG_Class1944), nameof(ProductionPanel.CG_Class1944.method_2));
+            return AccessTools.DeclaredMethod(
+                typeof(ProduceView),
+                nameof(ProduceView.Show),
+                [
+                    typeof(ItemUiContext),
+                    typeof(InventoryController),
+                    typeof(ProductionScheme),
+                    typeof(ItemsProducerBase),
+                    typeof(Il2CppSystem.Action<string>),
+                    typeof(Il2CppSystem.Action<string>),
+                    typeof(bool)
+                ]);
         }
 
         [PatchPostfix]
-        public static void Postfix(ProductionPanel.CG_Class1944 __instance, ProductionScheme scheme, ProduceView view)
+        public static void Postfix(ProduceView __instance, ProductionScheme scheme)
         {
-            ValidationInputField searchField = __instance.productionPanel_0._searchInputField;
+            var panel = __instance.GetComponentInParent<ProductionPanel>();
+            if (panel == null)
+            {
+                return;
+            }
+
+            var view = __instance;
+            ValidationInputField searchField = panel._searchInputField;
             if (searchField.text.Length > 0 && scheme.endProduct.LocalizedName().IndexOf(searchField.text, StringComparison.InvariantCultureIgnoreCase) < 0)
             {
                 view.GameObject.SetActive(false);
@@ -81,11 +100,11 @@ public static class HideoutSearchPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(ProductionPanel __instance, ValidationInputField ____searchInputField)
+        public static void Prefix(ProductionPanel __instance)
         {
             if (LastSearches.TryGetValue(__instance.AreaData.ToString(), out string lastSearch))
             {
-                ____searchInputField.text = lastSearch;
+                __instance._searchInputField.text = lastSearch;
             }
 
             ScrollPatches.KeyScrollListener listener = __instance.GetComponentInParent<ScrollPatches.KeyScrollListener>();
@@ -93,7 +112,7 @@ public static class HideoutSearchPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ProductionPanel __instance, ValidationInputField ____searchInputField)
+        public static void Postfix(ProductionPanel __instance)
         {
             // Force it to render immediately, at full height, even if the search filtering would reduce the number of children
             if (__instance.GetSortedSchemes(true).Count() > 2)
@@ -104,10 +123,10 @@ public static class HideoutSearchPatches
                 areaScreenSubstrate.ViewListCreated();
             }
 
-            ____searchInputField.GetOrAddComponent<SearchKeyListener>();
+            __instance._searchInputField.GetOrAddComponent<SearchKeyListener>();
 
-            ____searchInputField.ActivateInputField();
-            ____searchInputField.Select();
+            __instance._searchInputField.ActivateInputField();
+            __instance._searchInputField.Select();
         }
     }
 
@@ -121,13 +140,28 @@ public static class HideoutSearchPatches
 
         // Copied directly from GetSortedSchemes
         [PatchPrefix]
-        public static bool Prefix(ProductionPanel __instance, ref IEnumerable<ProductionScheme> __result, BaseHideoutScheme[] ____schemes)
+        public static bool Prefix(ProductionPanel __instance, ref Il2CppSystem.Collections.Generic.IEnumerable<ProductionScheme> __result)
         {
-            __result = ____schemes.OfType<ProductionScheme>().Where(scheme => !scheme.locked)
-                .OrderBy(scheme => scheme.endProduct.LocalizedName().Contains(__instance._searchInputField.text) ? 0 : 1) // search-matching items first
-                .ThenBy(__instance.CG_GetSortedSchemes)
+            var schemes = new List<ProductionScheme>();
+            if (__instance._schemes != null)
+            {
+                foreach (var scheme in __instance._schemes)
+                {
+                    if (scheme is ProductionScheme productionScheme && !productionScheme.locked)
+                    {
+                        schemes.Add(productionScheme);
+                    }
+                }
+            }
+
+            // Copied from GetSortedSchemes, plus search-matching items first. Materialize to Il2Cpp List —
+            // a managed LINQ iterator is not an Il2Cpp object (same crash as TagAdditionalTypePatch).
+            __result = schemes
+                .OrderBy(scheme => scheme.endProduct.LocalizedName().Contains(__instance._searchInputField.text) ? 0 : 1)
+                .ThenBy(__instance.Method_Private_Int32_ProductionScheme_PDM_0)
                 .ThenBy(scheme => scheme.FavoriteIndex)
-                .ThenBy(scheme => scheme.Level);
+                .ThenBy(scheme => scheme.Level)
+                .ToIl2CppList();
 
             return false;
         }

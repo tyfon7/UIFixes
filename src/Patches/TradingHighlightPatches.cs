@@ -2,7 +2,7 @@ using System.Reflection;
 using EFT.Trading;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -10,8 +10,8 @@ public static class TradingHighlightPatches
 {
     public static void Enable()
     {
-        new RequisiteChangePatch().Enable();
-        new ClosePatch().Enable();
+        Plugin.TryEnable(new RequisiteChangePatch());
+        Plugin.TryEnable(new ClosePatch());
     }
 
     public class RequisiteChangePatch : ModulePatch
@@ -22,11 +22,11 @@ public static class TradingHighlightPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(TradingGridView __instance, Assortment ____traderAssortment)
+        public static void Postfix(TradingGridView __instance)
         {
-            if (____traderAssortment != null)
+            if (__instance._traderAssortment != null)
             {
-                ____traderAssortment.RequisiteChanged += __instance.RequisiteChangedHandler;
+                __instance._traderAssortment.RequisiteChanged += __instance.RequisiteChangedHandler;
             }
         }
     }
@@ -39,11 +39,11 @@ public static class TradingHighlightPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(TradingGridView __instance, Assortment ____traderAssortment)
+        public static void Prefix(TradingGridView __instance)
         {
-            if (____traderAssortment != null)
+            if (__instance._traderAssortment != null)
             {
-                ____traderAssortment.RequisiteChanged -= __instance.RequisiteChangedHandler;
+                __instance._traderAssortment.RequisiteChanged -= __instance.RequisiteChangedHandler;
             }
         }
     }

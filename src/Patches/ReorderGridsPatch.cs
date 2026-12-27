@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
@@ -6,7 +6,7 @@ using Diz.Utils;
 using EFT.InventoryLogic;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 
 namespace UIFixes;
@@ -15,7 +15,7 @@ public static class ReorderGridsPatches
 {
     public static void Enable()
     {
-        new ReorderGridsPatch().Enable();
+        Plugin.TryEnable(new ReorderGridsPatch());
     }
 
     /* There are 3 cases to handle in TemplatedGridsView.Show
@@ -119,7 +119,7 @@ public static class ReorderGridsPatches
                 GridMaps.Add(compoundItem.TemplateId, map);
             }
 
-            compoundItem.Grids = [.. sortedPairs.Select(pair => pair.Key)];
+            compoundItem.Grids = sortedPairs.Select(pair => pair.Key).ToArray();
             __instance._presetGridViews = orderedGridViews;
 
             compoundItem.SetReordered(true);

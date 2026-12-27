@@ -8,8 +8,8 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPT.Reflection.Patching;
-using SPT.Reflection.Utils;
+using SPTushonka.Reflection.Patching;
+using SPTushonka.Reflection.Utils;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,13 +20,13 @@ public static class TagPatches
 {
     public static void Enable()
     {
-        new OnEnterPatch().Enable();
-        new TagsOverCaptionsPatch().Enable();
+        Plugin.TryEnable(new OnEnterPatch());
+        Plugin.TryEnable(new TagsOverCaptionsPatch());
 
-        new AddTagNewItemPatch().Enable();
-        new AddTagParsedItemPatch().Enable();
-        new TagAdditionalTypePatch().Enable();
-        new KeepTagsLocalPatch().Enable();
+        Plugin.TryEnable(new AddTagNewItemPatch());
+        Plugin.TryEnable(new AddTagParsedItemPatch());
+        Plugin.TryEnable(new TagAdditionalTypePatch());
+        Plugin.TryEnable(new KeepTagsLocalPatch());
     }
 
     // Save the tag when enter is pressed
@@ -51,14 +51,12 @@ public static class TagPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GridItemView), nameof(GridItemView.ResizeTag));
+            return AccessTools.Method(typeof(GridItemView), nameof(GridItemView.UpdateTag));
         }
 
         [PatchPostfix]
-        public static async void Postfix(GridItemView __instance, Task __result)
+        public static async void Postfix(GridItemView __instance)
         {
-            await __result;
-
             // Rerun logic with preferred priority. Running again rather than prefix overwrite because this also fixes the existing race condition
             __instance.TagName.gameObject.SetActive(false);
             __instance.Caption.gameObject.SetActive(true);
@@ -100,33 +98,27 @@ public static class TagPatches
         }
 
         [PatchPostfix]
-        public static IEnumerable<EItemInfoButton> Postfix(IEnumerable<EItemInfoButton> values, Item __instance)
+        public static void Postfix(Item __instance, ref Il2CppSystem.Collections.Generic.IEnumerable<EItemInfoButton> __result)
         {
-            foreach (var value in values)
-            {
-                yield return value;
-            }
-
             if (!IsTaggingEnabled(__instance))
             {
-                yield break;
+                return;
             }
 
-            // Ensure this item has a tag component
             TagComponent tag = __instance.GetItemComponent<TagComponent>();
             if (tag == null)
             {
-                yield break;
+                return;
             }
 
-            yield return EItemInfoButton.Tag;
-
+            var list = __result.ToIl2CppList();
+            list.Add(EItemInfoButton.Tag);
             if (!string.IsNullOrEmpty(tag.Name))
             {
-                yield return EItemInfoButton.ResetTag;
+                list.Add(EItemInfoButton.ResetTag);
             }
 
-            yield break;
+            __result = list;
         }
 
     }
@@ -162,16 +154,34 @@ public static class TagPatches
         [PatchPostfix]
         public static void Postfix(Item item, UnparsedData properties)
         {
-            if (IsTaggingEnabled(item))
+            if (!IsTaggingEnabled(item))
+            {
+                return;
+            }
+
+            try
             {
                 TagComponent tagComponent = new(item);
                 item.Components.Add(tagComponent);
 
-                var propDictionary = properties.JToken.ToObject<Dictionary<string, UnparsedData>>();
-                if (propDictionary.TryGetValue("Tag", out UnparsedData tagProperty))
+                var tagToken = properties?.JToken?["Tag"];
+                if (tagToken == null || tagToken.Type == Newtonsoft.Json.Linq.JTokenType.Null)
                 {
-                    tagProperty.ParseJsonTo(tagComponent.GetType(), tagComponent);
+                    return;
                 }
+
+                var tagData = new UnparsedData();
+                tagData.JToken = tagToken;
+                var parsed = tagData.ParseJsonTo<TagComponent>(null);
+                if (parsed != null)
+                {
+                    tagComponent.Name = parsed.Name;
+                    tagComponent.Color = parsed.Color;
+                }
+            }
+            catch
+            {
+                // Missing or unreadable Tag must not throw on every item deserialize.
             }
         }
     }

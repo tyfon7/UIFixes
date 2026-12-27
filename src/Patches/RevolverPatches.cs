@@ -8,7 +8,7 @@ using Diz.LanguageExtensions;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -16,15 +16,15 @@ public static class RevolverPatches
 {
     public static void Enable()
     {
-        new CylinderMagApplyPatch().Enable();
-        new CylinderMagApplyWithoutRestrictionsPatch().Enable();
+        Plugin.TryEnable(new CylinderMagApplyPatch());
+        Plugin.TryEnable(new CylinderMagApplyWithoutRestrictionsPatch());
 
-        new LoadCylinderPatch().Enable();
-        new UnloadCylinderPatch().Enable();
+        Plugin.TryEnable(new LoadCylinderPatch());
+        Plugin.TryEnable(new UnloadCylinderPatch());
 
-        new IsInteractivePatch().Enable();
-        new LoadAmmoSubInteractionsPatch().Enable();
-        new DisablePresetPatch().Enable();
+        Plugin.TryEnable(new IsInteractivePatch());
+        Plugin.TryEnable(new LoadAmmoSubInteractionsPatch());
+        Plugin.TryEnable(new DisablePresetPatch());
     }
 
     public class CylinderMagApplyPatch : ModulePatch
@@ -77,13 +77,7 @@ public static class RevolverPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(
-            ItemController __instance,
-            Ammo ammo,
-            Magazine magazine,
-            int loadCount,
-            bool ignoreRestrictions,
-            ref Task<IResult> __result)
+        public static bool Prefix(ItemController __instance, Ammo ammo, Magazine magazine, int loadCount, bool ignoreRestrictions, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (InPatch || loadCount < 1 || magazine is not CylinderMagazine cylinder)
             {
@@ -102,31 +96,34 @@ public static class RevolverPatches
             Task task;
             if (loadCount > 1)
             {
-                var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<LoadTaskSerializer>();
+                var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<TaskSerializerBase>();
 
                 // Pass in loadCount - 1 symbolically, in reality this will only ever load 1 at a time
                 task = taskSerializer.Initialize(
                     Enumerable.Range(0, loadCount),
-                    i => __instance.LoadMagazine(ammo, magazine, loadCount - i, ignoreRestrictions));
+                    i => Il2.Managed(__instance.LoadMagazine(ammo, magazine, loadCount - i, ignoreRestrictions)));
             }
             else
             {
                 // BSG doesn't handle 1 bullet correctly, and will have already moved the stack into the magazine
                 task = ammo.Parent.Container.ParentItem == magazine
                     ? Task.CompletedTask
-                    : __instance.LoadMagazine(ammo, magazine, 1, ignoreRestrictions);
+                    : Il2.Managed(__instance.LoadMagazine(ammo, magazine, 1, ignoreRestrictions));
             }
 
             __result = task.ContinueWith(t =>
             {
                 InPatch = false;
                 return SuccessfulResult.New;
-            });
+            }).ToIl2Cpp();
 
             return false;
         }
 
-        private class LoadTaskSerializer : TaskSerializer<int, IResult> { }
+        private class LoadTaskSerializer : TaskSerializerBase
+        {
+            public LoadTaskSerializer(IntPtr ptr) : base(ptr) { }
+        }
     }
 
     public class UnloadCylinderPatch : ModulePatch
@@ -137,23 +134,26 @@ public static class RevolverPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Task<IResult> __result)
+        public static bool Prefix(InventoryController __instance, Magazine magazine, bool equipmentBlocked, ref Il2CppSystem.Threading.Tasks.Task<IResult> __result)
         {
             if (magazine is not CylinderMagazine cylinder)
             {
                 return true;
             }
 
-            var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<UnloadCamorasTaskSerializer>();
+            var taskSerializer = ItemUiContext.Instance.gameObject.AddComponent<TaskSerializerBase>();
             var task = taskSerializer.Initialize(
                 cylinder.Camoras,
                 c => UnloadCamora(__instance, c, equipmentBlocked));
 
-            __result = Task.FromResult(SuccessfulResult.New);
+            __result = Task.FromResult((IResult)SuccessfulResult.New).ToIl2Cpp();
             return false;
         }
 
-        private class UnloadCamorasTaskSerializer : TaskSerializer<Slot, IResult> { }
+        private class UnloadCamorasTaskSerializer : TaskSerializerBase
+        {
+            public UnloadCamorasTaskSerializer(IntPtr ptr) : base(ptr) { }
+        }
 
         private static async Task<IResult> UnloadCamora(InventoryController inventoryController, Slot camora, bool equipmentBlocked)
         {
@@ -162,7 +162,7 @@ public static class RevolverPatches
                 return new FailedResult("InventoryError/You can't unload from this item", 0);
             }
 
-            List<CompoundItem> destinations = [];
+            var destinations = new Il2CppSystem.Collections.Generic.List<CompoundItem>();
             if (!equipmentBlocked)
             {
                 destinations.Add(inventoryController.Inventory.Equipment);

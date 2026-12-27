@@ -1,7 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EFT.Hideout;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
@@ -12,10 +12,10 @@ public static class HideoutLevelPatches
 
     public static void Enable()
     {
-        new SelectAreaPatch().Enable();
-        new ChangeLevelPatch().Enable();
-        new PickInitialLevelPatch().Enable();
-        new ClearLevelPatch().Enable();
+        Plugin.TryEnable(new SelectAreaPatch());
+        Plugin.TryEnable(new ChangeLevelPatch());
+        Plugin.TryEnable(new PickInitialLevelPatch());
+        Plugin.TryEnable(new ClearLevelPatch());
     }
 
     public class SelectAreaPatch : ModulePatch
