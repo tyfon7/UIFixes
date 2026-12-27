@@ -18,8 +18,17 @@ public static class FilterStockPresetsPatches
 {
     public static ModulePatch[] Enable()
     {
-        new BuildsCategoriesPanelPatch().Enable();
-        new StockBuildsCheckboxPatch().Enable();
+        ModulePatch[] patches = [
+            new BuildsCategoriesPanelPatch(),
+            new StockBuildsCheckboxPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class BuildsCategoriesPanelPatch : ModulePatch
@@ -43,10 +52,9 @@ public static class FilterStockPresetsPatches
             EViewListType viewListType,
             EWindowType windowType,
             string initialNodeId,
-            Action<NodeBaseView, string> onSelection,
-            Action<NodeBaseView, string> onConfirmedSelection,
-            TMP_InputField ___SearchInputField,
-            ref Task __result)
+            Il2CppSystem.Action<NodeBaseView, string> onSelection,
+            Il2CppSystem.Action<NodeBaseView, string> onConfirmedSelection,
+            ref Il2CppTasks.Task __result)
         {
             if (InPatch)
             {
@@ -55,7 +63,7 @@ public static class FilterStockPresetsPatches
 
             if (LastSearch != null)
             {
-                ___SearchInputField.text = LastSearch;
+                __instance.SearchInputField.text = LastSearch;
                 LastSearch = null;
             }
 
@@ -63,7 +71,7 @@ public static class FilterStockPresetsPatches
             var originalFilteredNodes = new HandbookNodes(filteredNodes);
             void Reload(object sender, EventArgs args)
             {
-                LastSearch = ___SearchInputField.text;
+                LastSearch = __instance.SearchInputField.text;
                 __instance.Close();
                 __instance.Show(ragfair, handbook, originalNodes, originalFilteredNodes, contextMenu, viewListType, windowType, initialNodeId, onSelection, onConfirmedSelection);
             }
@@ -74,7 +82,7 @@ public static class FilterStockPresetsPatches
             if (!Settings.ShowStockPresets.Value)
             {
                 // These entity node things are a disaster, the only way to filter to is to competely clone the whole tree
-                HandbookNodes root = new(new Dictionary<string, HandbookNode>());
+                HandbookNodes root = new(new Il2CppCollections.Dictionary<string, HandbookNode>());
                 foreach (var node in nodes.Values)
                 {
                     // CreateDummy is in fact dummy and doesn't set child count properly; then I manually clone & add children
@@ -94,8 +102,10 @@ public static class FilterStockPresetsPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(BuildsCategoriesPanel __instance)
+        public static async void Postfix(BuildsCategoriesPanel __instance, Il2CppTasks.Task __result)
         {
+            await __result;
+
             if (Settings.AutoExpandCategories.Value)
             {
                 __instance.AutoExpandCategories();
@@ -146,11 +156,11 @@ public static class FilterStockPresetsPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(BuildsCategoriesPanel ____categoriesPanel)
+        public static void Postfix(OpenBuildWindow __instance)
         {
-            var subPanel = ____categoriesPanel.transform.Find("Panel");
+            var subPanel = __instance._categoriesPanel.transform.Find("Panel");
 
-            var onlyAvailableToggle = ____categoriesPanel.GetComponentInParent<EditBuildScreen>().transform.Find("Toggle Group/OnlyAvailable");
+            var onlyAvailableToggle = __instance._categoriesPanel.GetComponentInParent<EditBuildScreen>().transform.Find("Toggle Group/OnlyAvailable");
             Toggle stockCheckbox = UnityEngine.Object.Instantiate(onlyAvailableToggle.GetComponent<Toggle>(), subPanel, false);
             stockCheckbox.name = "StockCheckbox";
             stockCheckbox.transform.SetSiblingIndex(2);

@@ -8,6 +8,9 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using SPTushonka.Reflection.Utils;
 using TMPro;
@@ -20,13 +23,22 @@ public static class TagPatches
 {
     public static ModulePatch[] Enable()
     {
-        new OnEnterPatch().Enable();
-        new TagsOverCaptionsPatch().Enable();
+        ModulePatch[] patches = [
+            new OnEnterPatch(),
+            new TagsOverCaptionsPatch(),
 
-        new AddTagNewItemPatch().Enable();
-        new AddTagParsedItemPatch().Enable();
-        new TagAdditionalTypePatch().Enable();
-        new KeepTagsLocalPatch().Enable();
+            new AddTagNewItemPatch(),
+            new AddTagParsedItemPatch(),
+            new TagAdditionalTypePatch(),
+            new KeepTagsLocalPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Save the tag when enter is pressed
@@ -51,43 +63,82 @@ public static class TagPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GridItemView), nameof(GridItemView.ResizeTag));
+            return AccessTools.Method(typeof(GridItemView), nameof(GridItemView.UpdateTag));
         }
 
         [PatchPostfix]
-        public static async void Postfix(GridItemView __instance, Task __result)
+        public static void Postfix(GridItemView __instance)
         {
-            await __result;
-
-            // Rerun logic with preferred priority. Running again rather than prefix overwrite because this also fixes the existing race condition
-            __instance.TagName.gameObject.SetActive(false);
-            __instance.Caption.gameObject.SetActive(true);
-            await Task.Yield();
-            RectTransform tagTransform = __instance._tagColor.rectTransform;
-            float tagSpace = __instance.RectTransform.rect.width - __instance.Caption.renderedWidth - 2f;
-            if (tagSpace < 40f)
+            if (__instance._tagColor == null || __instance.TagName == null)
             {
-                tagTransform.sizeDelta = new Vector2(__instance.RectTransform.sizeDelta.x, tagTransform.sizeDelta.y);
-                if (Settings.TagsOverCaptions.Value)
+                return;
+            }
+
+            TagComponent itemComponent = __instance.Item.GetItemComponent<TagComponent>();
+            if (itemComponent == null)
+            {
+                return;
+            }
+
+            // Need to wait a frame, because the inlined method that does the actual work (GridItemView.ResizeTag) is async
+            Action delayedAction = () =>
+            {
+                if (__instance == null)
                 {
-                    __instance.TagName.gameObject.SetActive(true);
-                    float tagSize = Mathf.Clamp(__instance.TagName.preferredWidth + 12f, 40f, __instance.RectTransform.sizeDelta.x - 2f);
-                    tagTransform.sizeDelta = new Vector2(tagSize, __instance._tagColor.rectTransform.sizeDelta.y);
-
-                    __instance.Caption.gameObject.SetActive(false);
+                    return;
                 }
-            }
-            else
-            {
-                __instance.TagName.gameObject.SetActive(true);
-                float tagSize = Mathf.Clamp(__instance.TagName.preferredWidth + 12f, 40f, tagSpace);
-                tagTransform.sizeDelta = new Vector2(tagSize, __instance._tagColor.rectTransform.sizeDelta.y);
-            }
 
-            // Make sure it's on top of the image
-            if (__instance._tagColor.transform.GetSiblingIndex() < __instance.MainImage.transform.GetSiblingIndex())
+                // Rerun logic with preferred priority. Running again rather than prefix overwrite because this also fixes the existing race condition
+                __instance.TagName.gameObject.SetActive(false);
+                __instance.Caption.gameObject.SetActive(true);
+
+                Action furtherDelayed = () =>
+                {
+                    if (__instance == null)
+                    {
+                        return;
+                    }
+
+                    RectTransform tagTransform = __instance._tagColor.rectTransform;
+                    float tagSpace = __instance.RectTransform.rect.width - __instance.Caption.renderedWidth - 2f;
+                    if (tagSpace < 40f)
+                    {
+                        tagTransform.sizeDelta = new Vector2(__instance.RectTransform.sizeDelta.x, tagTransform.sizeDelta.y);
+                        if (Settings.TagsOverCaptions.Value)
+                        {
+                            __instance.TagName.gameObject.SetActive(true);
+                            float tagSize = Mathf.Clamp(__instance.TagName.preferredWidth + 12f, 40f, __instance.RectTransform.sizeDelta.x - 2f);
+                            tagTransform.sizeDelta = new Vector2(tagSize, __instance._tagColor.rectTransform.sizeDelta.y);
+
+                            __instance.Caption.gameObject.SetActive(false);
+                        }
+                    }
+                    else
+                    {
+                        __instance.TagName.gameObject.SetActive(true);
+                        float tagSize = Mathf.Clamp(__instance.TagName.preferredWidth + 12f, 40f, tagSpace);
+                        tagTransform.sizeDelta = new Vector2(tagSize, __instance._tagColor.rectTransform.sizeDelta.y);
+                    }
+
+                    // Make sure it's on top of the image
+                    if (__instance._tagColor.transform.GetSiblingIndex() < __instance.MainImage.transform.GetSiblingIndex())
+                    {
+                        __instance._tagColor.transform.SetSiblingIndex(__instance.MainImage.transform.GetSiblingIndex() + 1);
+                    }
+
+                };
+
+                if (__instance != null && __instance.ItemUiContext != null)
+                {
+                    __instance.ItemUiContext.WaitOneFrame(furtherDelayed);
+                }
+            };
+
+            // Need to use itemUiContext because sometimes __instance gets disable/enabled and the coroutine would be killed
+            // Need to null check because weird corner cases involving stash search
+            if (__instance != null && __instance.ItemUiContext != null)
             {
-                __instance._tagColor.transform.SetSiblingIndex(__instance.MainImage.transform.GetSiblingIndex() + 1);
+                __instance.ItemUiContext.WaitOneFrame(delayedAction);
             }
         }
     }
@@ -100,33 +151,29 @@ public static class TagPatches
         }
 
         [PatchPostfix]
-        public static IEnumerable<EItemInfoButton> Postfix(IEnumerable<EItemInfoButton> values, Item __instance)
+        public static Il2CppCollections.IEnumerable<EItemInfoButton> Postfix(Il2CppCollections.IEnumerable<EItemInfoButton> values, Item __instance)
         {
-            foreach (var value in values)
-            {
-                yield return value;
-            }
-
             if (!IsTaggingEnabled(__instance))
             {
-                yield break;
+                return values;
             }
 
             // Ensure this item has a tag component
             TagComponent tag = __instance.GetItemComponent<TagComponent>();
             if (tag == null)
             {
-                yield break;
+                return values;
             }
 
-            yield return EItemInfoButton.Tag;
+            var result = values.ToIl2CppList();
+            result.Add(EItemInfoButton.Tag);
 
             if (!string.IsNullOrEmpty(tag.Name))
             {
-                yield return EItemInfoButton.ResetTag;
+                result.Add(EItemInfoButton.ResetTag);
             }
 
-            yield break;
+            return result;
         }
 
     }
@@ -140,7 +187,7 @@ public static class TagPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Item __result, object itemDiff)
+        public static void Postfix(UnparsedData itemDiff, Item __result)
         {
             // If itemDiff is null, there's no deserialization, so just create the component
             if (itemDiff == null && IsTaggingEnabled(__result))
@@ -167,10 +214,18 @@ public static class TagPatches
                 TagComponent tagComponent = new(item);
                 item.Components.Add(tagComponent);
 
-                var propDictionary = properties.JToken.ToObject<Dictionary<string, UnparsedData>>();
-                if (propDictionary.TryGetValue("Tag", out UnparsedData tagProperty))
+                var json = properties.JToken.TryCast<JObject>();
+                if (json == null)
                 {
-                    tagProperty.ParseJsonTo(tagComponent.GetType(), tagComponent);
+                    return;
+                }
+
+                if (json.TryGetValue("Tag", out JToken tagToken))
+                {
+                    JsonConvert.PopulateObject(tagToken.ToJson(), tagComponent, new JsonSerializerSettings
+                    {
+                        Converters = EftJsonConverters.Converters.ToIl2CppList()
+                    });
                 }
             }
         }

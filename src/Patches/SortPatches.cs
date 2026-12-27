@@ -14,7 +14,16 @@ public static class SortPatches
 {
     public static ModulePatch[] Enable()
     {
-        new StackFirstPatch().Enable();
+        ModulePatch[] patches = [
+            new StackFirstPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class StackFirstPatch : ModulePatch
@@ -27,14 +36,14 @@ public static class SortPatches
         // Normally this method just calls SortAsync and eats the exceptions
         // This reimplements SortAsync, calling stack before ItemManipulator.Sort()
         [PatchPrefix]
-        public static bool Prefix(GridSortPanel __instance, CompoundItem ____item, InventoryController ____controller)
+        public static bool Prefix(GridSortPanel __instance)
         {
             if (!Settings.StackBeforeSort.Value)
             {
                 return true;
             }
 
-            Sort(__instance, ____item, ____controller).HandleExceptions();
+            Sort(__instance, __instance._item, __instance._controller).HandleExceptions();
             return false;
         }
 

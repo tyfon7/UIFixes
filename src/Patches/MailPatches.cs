@@ -21,9 +21,9 @@ public static class MailPatches
             // new ReadMessagesTimerPatch(),
 
             // Show the new message icons for messages with attachments
-            new AttachmentsAreNewPatch(),
-            new MenuAttachmentsAreNewPatch(),
-            new DialogueViewAttachmentsAreNewPatch(),
+            // new AttachmentsAreNewPatch(),
+            // new MenuAttachmentsAreNewPatch(),
+            // new DialogueViewAttachmentsAreNewPatch(),
 
             // Handle transfer items screen
             new UpdateCountsAfterTransferPatch(),
@@ -31,11 +31,11 @@ public static class MailPatches
             // Block the places that clear AttachmentsNew
             //new DialogueViewSelectedPatch(), // Upon selecting a dialog
             //new MenuTaskBarPatch(), // Also upon selecting a dialog
-            new SocialNetworkDisplayPatch(), // Upon receiving a message via socket
+            // new SocialNetworkDisplayPatch(), // Upon receiving a message via socket
 
             // Best effort to handle expired attachments
             new InvokeAttachmentsChangedPatch(),
-            new HandleExpiredMessagesPatch()
+            // new HandleExpiredMessagesPatch()
         ];
 
         foreach (var patch in patches)
@@ -83,69 +83,69 @@ public static class MailPatches
     //     }
     // }
 
-    public class AttachmentsAreNewPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.DisplayMessage), [typeof(DialogueChatMessage), typeof(UpdatableChatDialogue)]);
-        }
+    // public class AttachmentsAreNewPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.DisplayMessage), [typeof(DialogueChatMessage), typeof(UpdatableChatDialogue)]);
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix(DialogueChatMessage message, UpdatableChatDialogue dialogue)
-        {
-            // Normally it won't increment new if it has rewards
-            if (message.HasRewards)
-            {
-                dialogue.New++;
-            }
-        }
-    }
+    //     [PatchPrefix]
+    //     public static void Prefix(DialogueChatMessage message, UpdatableChatDialogue dialogue)
+    //     {
+    //         // Normally it won't increment new if it has rewards
+    //         if (message.HasRewards)
+    //         {
+    //             dialogue.New++;
+    //         }
+    //     }
+    // }
 
-    public class MenuAttachmentsAreNewPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(MenuTaskBar), nameof(MenuTaskBar.LastMessageUpdatedHandler));
-        }
+    // public class MenuAttachmentsAreNewPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(MenuTaskBar), nameof(MenuTaskBar.LastMessageUpdatedHandler));
+    //     }
 
-        [PatchPostfix]
-        public static void Postfix(MenuTaskBar __instance, Il2CppCollections.KeyValuePair<UpdatableChatDialogue, DialogueChatMessage> pair)
-        {
-            if (!__instance._social.CanReadDialogue(pair.Key))
-            {
-                return;
-            }
+    //     [PatchPostfix]
+    //     public static void Postfix(MenuTaskBar __instance, Il2CppCollections.KeyValuePair<UpdatableChatDialogue, DialogueChatMessage> pair)
+    //     {
+    //         if (!__instance._social.CanReadDialogue(pair.Key))
+    //         {
+    //             return;
+    //         }
 
-            // Normally it won't increment new if it has rewards
-            if (pair.Value.HasRewards)
-            {
-                __instance.NewMessagesCount++;
-            }
-        }
-    }
+    //         // Normally it won't increment new if it has rewards
+    //         if (pair.Value.HasRewards)
+    //         {
+    //             __instance.NewMessagesCount++;
+    //         }
+    //     }
+    // }
 
-    public class DialogueViewAttachmentsAreNewPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(DialogueView), nameof(DialogueView.UpdateLastMessage));
-        }
+    // public class DialogueViewAttachmentsAreNewPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(DialogueView), nameof(DialogueView.UpdateLastMessage));
+    //     }
 
-        [PatchPrefix]
-        public static void Prefix(DialogueView __instance, DialogueChatMessage message)
-        {
-            if (__instance._selected)
-            {
-                return;
-            }
+    //     [PatchPrefix]
+    //     public static void Prefix(DialogueView __instance, DialogueChatMessage message)
+    //     {
+    //         if (__instance._selected)
+    //         {
+    //             return;
+    //         }
 
-            // Normally it won't increment new if it has rewards
-            if (message.HasRewards)
-            {
-                __instance.NewMessagesCount = __instance._dialogue.New;
-            }
-        }
-    }
+    //         // Normally it won't increment new if it has rewards
+    //         if (message.HasRewards)
+    //         {
+    //             __instance.NewMessagesCount = __instance._dialogue.New;
+    //         }
+    //     }
+    // }
 
     public class UpdateCountsAfterTransferPatch : ModulePatch
     {
@@ -218,25 +218,25 @@ public static class MailPatches
     }
 
     // Block places that try to clear AttachmentsNew
-    public class MenuTaskBarPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(MenuTaskBar), nameof(MenuTaskBar.DialogueSelectedHandler));
-        }
+    // public class MenuTaskBarPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(MenuTaskBar), nameof(MenuTaskBar.DialogueSelectedHandler));
+    //     }
 
-        [PatchPrefix]
-        public static bool Prefix(MenuTaskBar __instance, UpdatableChatDialogue dialogue)
-        {
-            if (dialogue != null)
-            {
-                dialogue.New = 0;
-            }
+    //     [PatchPrefix]
+    //     public static bool Prefix(MenuTaskBar __instance, UpdatableChatDialogue dialogue)
+    //     {
+    //         if (dialogue != null)
+    //         {
+    //             dialogue.New = 0;
+    //         }
 
-            __instance.SetNewMessagesCount();
-            return false;
-        }
-    }
+    //         __instance.SetNewMessagesCount();
+    //         return false;
+    //     }
+    // }
 
     // public class DialogueViewSelectedPatch : ModulePatch
     // {
@@ -303,79 +303,79 @@ public static class MailPatches
     //     }
     // }
 
-    public class SocialNetworkDisplayPatch : ModulePatch
-    {
-        //private static FieldInfo AttachmentsField;
+    // public class SocialNetworkDisplayPatch : ModulePatch
+    // {
+    //     //private static FieldInfo AttachmentsField;
 
-        protected override MethodBase GetTargetMethod()
-        {
-            //AttachmentsField = AccessTools.Field(typeof(UpdatableChatDialogue), nameof(UpdatableChatDialogue.AttachmentsNew));
-            return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.DisplayMessage), [typeof(DialogueChatMessage), typeof(UpdatableChatDialogue)]);
-        }
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         //AttachmentsField = AccessTools.Field(typeof(UpdatableChatDialogue), nameof(UpdatableChatDialogue.AttachmentsNew));
+    //         return AccessTools.Method(typeof(SocialNetwork), nameof(SocialNetwork.DisplayMessage), [typeof(DialogueChatMessage), typeof(UpdatableChatDialogue)]);
+    //     }
 
-        [PatchPostfix]
-        public static void Postfix(DialogueChatMessage message, UpdatableChatDialogue dialogue)
-        {
-            if (message.HasRewards)
-            {
-                dialogue.HasMessagesWithRewards = true;
-            }
-        }
+    //     [PatchPostfix]
+    //     public static void Postfix(DialogueChatMessage message, UpdatableChatDialogue dialogue)
+    //     {
+    //         if (message.HasRewards)
+    //         {
+    //             dialogue.HasMessagesWithRewards = true;
+    //         }
+    //     }
 
-        // Skipping the following:
-        // ldarg.2
-        // ldc.i4.0
-        // stfld int32 UpdatableChatDialogue::AttachmentsNew
-        // [PatchTranspiler]
-        // public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        // {
-        //     CodeInstruction loadArgInstruction = null;
-        //     CodeInstruction loadZeroInstruction = null;
+    //     // Skipping the following:
+    //     // ldarg.2
+    //     // ldc.i4.0
+    //     // stfld int32 UpdatableChatDialogue::AttachmentsNew
+    //     // [PatchTranspiler]
+    //     // public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
+    //     // {
+    //     //     CodeInstruction loadArgInstruction = null;
+    //     //     CodeInstruction loadZeroInstruction = null;
 
-        //     bool skipped = false;
-        //     foreach (var instruction in instructions)
-        //     {
-        //         if (skipped)
-        //         {
-        //             yield return instruction;
-        //             continue;
-        //         }
+    //     //     bool skipped = false;
+    //     //     foreach (var instruction in instructions)
+    //     //     {
+    //     //         if (skipped)
+    //     //         {
+    //     //             yield return instruction;
+    //     //             continue;
+    //     //         }
 
-        //         if (instruction.IsLdarg(2))
-        //         {
-        //             loadArgInstruction = instruction;
-        //             continue;
-        //         }
+    //     //         if (instruction.IsLdarg(2))
+    //     //         {
+    //     //             loadArgInstruction = instruction;
+    //     //             continue;
+    //     //         }
 
-        //         if (loadArgInstruction != null && instruction.LoadsConstant(0))
-        //         {
-        //             loadZeroInstruction = instruction;
-        //             continue;
-        //         }
+    //     //         if (loadArgInstruction != null && instruction.LoadsConstant(0))
+    //     //         {
+    //     //             loadZeroInstruction = instruction;
+    //     //             continue;
+    //     //         }
 
-        //         if (loadZeroInstruction != null && instruction.StoresField(AttachmentsField))
-        //         {
-        //             skipped = true;
-        //             continue;
-        //         }
+    //     //         if (loadZeroInstruction != null && instruction.StoresField(AttachmentsField))
+    //     //         {
+    //     //             skipped = true;
+    //     //             continue;
+    //     //         }
 
-        //         // Wasn't the block
-        //         if (loadArgInstruction != null)
-        //         {
-        //             yield return loadArgInstruction;
-        //             loadArgInstruction = null;
-        //         }
+    //     //         // Wasn't the block
+    //     //         if (loadArgInstruction != null)
+    //     //         {
+    //     //             yield return loadArgInstruction;
+    //     //             loadArgInstruction = null;
+    //     //         }
 
-        //         if (loadZeroInstruction != null)
-        //         {
-        //             yield return loadZeroInstruction;
-        //             loadZeroInstruction = null;
-        //         }
+    //     //         if (loadZeroInstruction != null)
+    //     //         {
+    //     //             yield return loadZeroInstruction;
+    //     //             loadZeroInstruction = null;
+    //     //         }
 
-        //         yield return instruction;
-        //     }
-        // }
-    }
+    //     //         yield return instruction;
+    //     //     }
+    //     // }
+    // }
 
     // Normally this event is invoked when HasMessagesWithRewards changes - but it should be invoked on first load, because 
     // even if the value is the same, it's going from unloaded default value (false) to real value
@@ -402,31 +402,31 @@ public static class MailPatches
         }
     }
 
-    public class HandleExpiredMessagesPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(DialogueView), nameof(DialogueView.Show));
-        }
+    // public class HandleExpiredMessagesPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(DialogueView), nameof(DialogueView.Show));
+    //     }
 
-        // AttachmentsNew is only sent in intial load all dialogs request, and may included expired messages
-        // HasMessagesWithRewards is sent when fetching specific dialog and is accurate due to server cleanup
-        // Problem here is I only decrement AttachmentsNew when you transfer items
-        // When you load a dialog it doesn't update AttachmentsNew, and with pagination I can't tell if there are more messages that have attachments
-        // Can handle the 0 attachments case because HasMessagesWithRewards will be false, so in that case can set AttachmentsNew to 0
-        // Leaves problematic case of HasMessagesWithRewards = true, but some have expired since the server cleaned up, so count will be off
-        [PatchPostfix]
-        public static void Postfix(DialogueView __instance)
-        {
-            __instance.UI.AddOnDispose(__instance._dialogue.OnDialogueAttachmentsChanged.Bind(() =>
-            {
-                if (__instance._dialogue.MessagesLoaded && !__instance._dialogue.HasMessagesWithRewards && __instance._dialogue.AttachmentsNew > 0)
-                {
-                    __instance._dialogue.AttachmentsNew = 0;
-                    __instance.NewAttachmentsMessagesCount = 0;
-                    MonoBehaviourSingleton<PreloaderUI>.Instance.MenuTaskBar.SetNewMessagesCount();
-                }
-            }));
-        }
-    }
+    //     // AttachmentsNew is only sent in intial load all dialogs request, and may included expired messages
+    //     // HasMessagesWithRewards is sent when fetching specific dialog and is accurate due to server cleanup
+    //     // Problem here is I only decrement AttachmentsNew when you transfer items
+    //     // When you load a dialog it doesn't update AttachmentsNew, and with pagination I can't tell if there are more messages that have attachments
+    //     // Can handle the 0 attachments case because HasMessagesWithRewards will be false, so in that case can set AttachmentsNew to 0
+    //     // Leaves problematic case of HasMessagesWithRewards = true, but some have expired since the server cleaned up, so count will be off
+    //     [PatchPostfix]
+    //     public static void Postfix(DialogueView __instance)
+    //     {
+    //         __instance.UI.AddOnDispose(__instance._dialogue.OnDialogueAttachmentsChanged.Bind(() =>
+    //         {
+    //             if (__instance._dialogue.MessagesLoaded && !__instance._dialogue.HasMessagesWithRewards && __instance._dialogue.AttachmentsNew > 0)
+    //             {
+    //                 __instance._dialogue.AttachmentsNew = 0;
+    //                 __instance.NewAttachmentsMessagesCount = 0;
+    //                 MonoBehaviourSingleton<PreloaderUI>.Instance.MenuTaskBar.SetNewMessagesCount();
+    //             }
+    //         }));
+    //     }
+    // }
 }

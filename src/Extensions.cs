@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Ragfair;
@@ -116,5 +117,16 @@ public static class Extensions
                 }
             }
         }
+    }
+
+    public static void HandleExceptions(this Task task)
+    {
+        task.ContinueWith(task =>
+        {
+            if (task.IsFaulted)
+            {
+                Plugin.Instance.Log.LogDebug(task.Exception);
+            }
+        });
     }
 }

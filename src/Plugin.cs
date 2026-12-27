@@ -58,11 +58,11 @@ public class Plugin : BasePlugin
         // MultiSelectPatches.Enable(); // TODO: Has issues
         // NetworkTransactionWatcher.Enable(); // TODO: Hopefully I don't need this
 
-        // MailPatches.Enable(); // TODO: Replace transpile patches with something
+        Patches.AddRange(MailPatches.Enable()); // TODO: Replace transpile patches with something
 
         Patches.AddRange(QuickAccessPanelPatches.Enable());
 
-        //Patches.AddRange(HideoutLevelPatches.Enable()); // TODO: What was this for?
+        // Patches.AddRange(HideoutLevelPatches.Enable()); // TODO: What was this for?
 
         Patches.AddRange(InspectWindowResizePatches.Enable());
 
@@ -105,30 +105,32 @@ public class Plugin : BasePlugin
         Patches.AddRange(AimToggleHoldPatches.Enable());
         Patches.AddRange(TacticalBindsPatches.Enable());
 
-        /* Disabled for 5.0
-
         // Patches.AddRange(ReorderGridsPatches.Enable()); // I want to reimplement this anyway
+
         Patches.AddRange(GPCoinPatches.Enable());
         Patches.AddRange(FilterOutOfStockPatches.Enable());
         Patches.AddRange(SortPatches.Enable());
         Patches.AddRange(ReloadInPlacePatches.Enable());
         Patches.AddRange(BarterOfferPatches.Enable());
-        Patches.AddRange(LimitDragPatches.Enable());
+
+        // Patches.AddRange(LimitDragPatches.Enable()); // TODO: With multiselect
+
         Patches.AddRange(WeaponModdingPatches.Enable());
         Patches.AddRange(TagPatches.Enable());
-        Patches.AddRange(new OperationQueuePatch().Enable());
+        Patches.AddRange(OperationQueuePatches.Enable());
         Patches.AddRange(SliderPatches.Enable());
         Patches.AddRange(DropdownPatches.Enable());
-        Patches.AddRange(new FixPlayerInspectPatch().Enable());
         Patches.AddRange(QuestKeysPatches.Enable());
-        Patches.AddRange(new ModifyUnsearchedContainerPatch().Enable());
-        Patches.AddRange(RemoveAdsPatches.Enable());
-        Patches.AddRange(BTRPaymentPatches.Enable());
-        Patches.AddRange(TradingHighlightPatches.Enable());
-        Patches.AddRange(TraderAvatarPatches.Enable());
+        Patches.AddRange(UnsearchedContainerPatches.Enable());
+
+        // Patches.AddRange(RemoveAdsPatches.Enable()); // TBD
+        // Patches.AddRange(TraderAvatarPatches.Enable()); // UI Changes, plus existing perf issues
+
         Patches.AddRange(FilterStockPresetsPatches.Enable());
-        Patches.AddRange(WishlistPatches.Enable());
         Patches.AddRange(StashSearchPatches.Enable());
+
+        /* Disabled for 5.0
+
         Patches.AddRange(InternalMagPatches.Enable());
         Patches.AddRange(BarrelOnlyPatches.Enable());
         Patches.AddRange(RevolverPatches.Enable());
@@ -159,6 +161,7 @@ public class Plugin : BasePlugin
 
         return base.Unload();
     }
+
     public static bool InRaid()
     {
         var instance = Singleton<AbstractGame>.Instance;

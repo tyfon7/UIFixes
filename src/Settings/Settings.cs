@@ -16,7 +16,7 @@ internal partial class Settings
     // public static ConfigEntry<bool> ContextMenuOnRight { get; set; }
     public static ConfigEntry<bool> ContextMenuWhileSearching { get; set; }
     public static ConfigEntry<int> ContextMenuFontSize { get; set; }
-    // public static ConfigEntry<int> OperationQueueTime { get; set; } // Advanced
+    public static ConfigEntry<int> OperationQueueTime { get; set; } // Advanced
     // public static ConfigEntry<int> MailReadQueueTime { get; set; } // Advanced
     // public static ConfigEntry<bool> LimitNonstandardDrags { get; set; } // Advanced
     public static ConfigEntry<bool> RestoreAsyncScrollPositions { get; set; } // Advanced
@@ -27,7 +27,7 @@ internal partial class Settings
     // Dialogs
     public static ConfigEntry<WeaponPresetConfirmationOption> ShowPresetConfirmations { get; set; }
     public static ConfigEntry<bool> OneClickPresetSave { get; set; }
-    // public static ConfigEntry<bool> ShowStockPresets { get; set; }
+    public static ConfigEntry<bool> ShowStockPresets { get; set; }
     public static ConfigEntry<TransferConfirmationOption> ShowTransferConfirmations { get; set; }
     public static ConfigEntry<bool> ClickOutOfDialogs { get; set; } // Advanced
 
@@ -41,10 +41,9 @@ internal partial class Settings
     public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
     public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
     // public static ConfigEntry<bool> VariableScopeFix { get; set; } // Advanced
-    // public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
-    // public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
-    // public static ConfigEntry<bool> ModifyEquippedPlates { get; set; }
-    // public static ConfigEntry<bool> RemoveDisabledActions { get; set; }
+    public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
+    public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
+    public static ConfigEntry<bool> ModifyEquippedPlates { get; set; }
     public static ConfigEntry<bool> EnableLoadAmmoInRaid { get; set; }
     public static ConfigEntry<bool> RebindGrenades { get; set; }
     public static ConfigEntry<bool> RebindConsumables { get; set; }
@@ -101,25 +100,24 @@ internal partial class Settings
     // ItemSwapping
     public static ConfigEntry<bool> SwapItems { get; set; }
     public static ConfigEntry<bool> ExtraSwapFeedback { get; set; }
-    //public static ConfigEntry<bool> SwapMags { get; set; }
-    //public static ConfigEntry<bool> AlwaysSwapMags { get; set; }
+    public static ConfigEntry<bool> SwapMags { get; set; }
+    public static ConfigEntry<bool> AlwaysSwapMags { get; set; }
     public static ConfigEntry<bool> SwapImpossibleContainers { get; set; }
     public static ConfigEntry<ModifierKey> ForceSwapModifier { get; set; }
 
     // // ItemStacking
-    // public static ConfigEntry<bool> StackBeforeSort { get; set; }
-    // public static ConfigEntry<bool> MergeFIROther { get; set; }
+    public static ConfigEntry<bool> StackBeforeSort { get; set; }
 
     // // Containers
-    // public static ConfigEntry<bool> AddToUnsearchedContainers { get; set; }
+    public static ConfigEntry<bool> AddToUnsearchedContainers { get; set; }
     // public static ConfigEntry<bool> ReorderGrids { get; set; }
     // public static ConfigEntry<bool> PrioritizeSmallerGrids { get; set; }
     // public static ConfigEntry<bool> HighlightQuickMove { get; set; }
     // public static ConfigEntry<bool> HighlightQuickEquip { get; set; }
     public static ConfigEntry<bool> OpenAllContextMenu { get; set; }
-    // public static ConfigEntry<bool> TagsOverCaptions { get; set; }
-    // public static ConfigEntry<bool> TagBackpacks { get; set; }
-    // public static ConfigEntry<bool> TagVests { get; set; }
+    public static ConfigEntry<bool> TagsOverCaptions { get; set; }
+    public static ConfigEntry<bool> TagBackpacks { get; set; }
+    public static ConfigEntry<bool> TagVests { get; set; }
     // public static ConfigEntry<bool> NoFitBorder { get; set; }
 
     // // InspectWindows
@@ -137,10 +135,10 @@ internal partial class Settings
     public static ConfigEntry<bool> AddContainerButtons { get; set; } // Advanced
 
     // // Stash
-    // public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
+    public static ConfigEntry<bool> StashSearchContextMenu { get; set; }
     public static ConfigEntry<bool> SynchronizeStashScrolling { get; set; }
     public static ConfigEntry<bool> AutoOpenSortingTable { get; set; }
-    // public static ConfigEntry<bool> ShowGPCurrency { get; set; }
+    public static ConfigEntry<bool> ShowGPCurrency { get; set; }
 
     // // Trading
     public static ConfigEntry<bool> AutoSwitchTrading { get; set; }
@@ -148,12 +146,13 @@ internal partial class Settings
     // public static ConfigEntry<bool> HandOverQuestItemsIcon { get; set; }
     // public static ConfigEntry<bool> QuestHandOverQuestItemsIcon { get; set; }
     public static ConfigEntry<bool> RememberLastTrader { get; set; }
-    // public static ConfigEntry<bool> ShowOutOfStockCheckbox { get; set; }
+    public static ConfigEntry<bool> ShowOutOfStockCheckbox { get; set; }
+    public static ConfigEntry<bool> ShowOutOfStock { get; set; } // Advanced
     public static ConfigEntry<KeyboardShortcut> PurchaseAllKeybind { get; set; }
 
     // // FleaMarket
     public static ConfigEntry<bool> EnableFleaHistory { get; set; }
-    // public static ConfigEntry<bool> ShowBarterIcons { get; set; }
+    public static ConfigEntry<bool> ShowBarterIcons { get; set; }
     public static ConfigEntry<bool> EnableSlotSearch { get; set; }
     public static ConfigEntry<bool> ShowRequiredQuest { get; set; }
     public static ConfigEntry<bool> AutoExpandCategories { get; set; }
@@ -168,8 +167,8 @@ internal partial class Settings
     public static ConfigEntry<bool> AutoselectSimilar { get; set; } // Advanced
 
     // // Hideout
-    // public static ConfigEntry<AutoWishlistBehavior> AutoWishlistUpgrades { get; set; }
-    // public static ConfigEntry<bool> AutoWishlistCheckFiR { get; set; }
+    public static ConfigEntry<AutoWishlistBehavior> AutoWishlistUpgrades { get; set; }
+    public static ConfigEntry<bool> AutoWishlistCheckFiR { get; set; }
     public static ConfigEntry<bool> RememberSearchOnExit { get; set; }
 
     // // Weapons
@@ -245,14 +244,14 @@ internal partial class Settings
                 new AcceptableValueRange<int>(8, 16),
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(OperationQueueTime = config.Bind(
-        //     Section.Interface,
-        //     "Server Operation Queue Time",
-        //     15,
-        //     new ConfigDescription(
-        //         "The client waits this long to batch inventory operations before sending them to the server. Vanilla Tarkov is 60 (!)",
-        //         new AcceptableValueRange<int>(0, 60),
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(OperationQueueTime = config.Bind(
+            Section.Interface,
+            "Server Operation Queue Time",
+            15,
+            new ConfigDescription(
+                "The client waits this long to batch inventory operations before sending them to the server. Vanilla Tarkov is 60 (!)",
+                new AcceptableValueRange<int>(0, 60),
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(MailReadQueueTime = config.Bind(
         //     Section.Interface,
@@ -327,14 +326,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowStockPresets = config.Bind(
-        //     Section.Dialogs,
-        //     "Show Stock Weapon Presets",
-        //     true,
-        //     new ConfigDescription(
-        //         "Shows the built-in stock presets from the list of available build presets",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShowStockPresets = config.Bind(
+            Section.Dialogs,
+            "Show Stock Weapon Presets",
+            true,
+            new ConfigDescription(
+                "Shows the built-in stock presets from the list of available build presets",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(ShowTransferConfirmations = config.Bind(
             Section.Dialogs,
@@ -436,41 +435,32 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(ModifyEquippedWeapons = config.Bind(
-        //     Section.Gameplay,
-        //     "Modify Equipped Weapons",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable the modification of equipped weapons, including vital parts, out of raid",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ModifyEquippedWeapons = config.Bind(
+            Section.Gameplay,
+            "Modify Equipped Weapons",
+            true,
+            new ConfigDescription(
+                "Enable the modification of equipped weapons, including vital parts, out of raid",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ModifyRaidWeapons = config.Bind(
-        //     Section.Gameplay,
-        //     "Modify Weapons In Raid",
-        //     ModRaidWeapon.Never,
-        //     new ConfigDescription(
-        //         "When to enable the modification of vital parts of unequipped weapons, in raid",
-        //         null,
-        //         new ConfigurationManagerAttributes { Synced = true })));
+        configEntries.Add(ModifyRaidWeapons = config.Bind(
+            Section.Gameplay,
+            "Modify Weapons In Raid",
+            ModRaidWeapon.Never,
+            new ConfigDescription(
+                "When to enable the modification of vital parts of unequipped weapons, in raid",
+                null,
+                new ConfigurationManagerAttributes { Synced = true })));
 
-        // configEntries.Add(ModifyEquippedPlates = config.Bind(
-        //     Section.Gameplay,
-        //     "Modify Equipped Armor Plates In Raid",
-        //     false,
-        //     new ConfigDescription(
-        //         "Allow armor plates to be removed and inserted on equipped armor, in raid",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(RemoveDisabledActions = config.Bind(
-        //     Section.Gameplay,
-        //     "Hide Unimplemented Door Actions",
-        //     true,
-        //     new ConfigDescription(
-        //         "Hides actions you can't actually do, like \"Bang and Clear\", etc from locked doors",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ModifyEquippedPlates = config.Bind(
+            Section.Gameplay,
+            "Modify Equipped Armor Plates In Raid",
+            false,
+            new ConfigDescription(
+                "Allow armor plates to be removed and inserted on equipped armor, in raid",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(EnableLoadAmmoInRaid = config.Bind(
             Section.Gameplay,
@@ -876,23 +866,23 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SwapMags = config.Bind(
-        //     Section.ItemSwapping,
-        //     "Reload Magazines In-Place",
-        //     true,
-        //     new ConfigDescription(
-        //         "When reloading a weapon with a magazine, swap locations with the new magazine if necessary (and possible)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SwapMags = config.Bind(
+            Section.ItemSwapping,
+            "Reload Magazines In-Place",
+            true,
+            new ConfigDescription(
+                "When reloading a weapon with a magazine, swap locations with the new magazine if necessary (and possible)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AlwaysSwapMags = config.Bind(
-        //     Section.ItemSwapping,
-        //     "Always Reload Magazines In-Place",
-        //     false,
-        //     new ConfigDescription(
-        //         "Force the reload to always be in-place, even if there's space to reload normally. Note that in-place reloads are slower.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AlwaysSwapMags = config.Bind(
+            Section.ItemSwapping,
+            "Always Reload Magazines In-Place",
+            false,
+            new ConfigDescription(
+                "Force the reload to always be in-place, even if there's space to reload normally. Note that in-place reloads are slower.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(SwapImpossibleContainers = config.Bind(
             Section.ItemSwapping,
@@ -912,34 +902,25 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // // Item Stacking
-        // configEntries.Add(StackBeforeSort = config.Bind(
-        //     Section.ItemStacking,
-        //     "Combine Stacks Before Sorting",
-        //     true,
-        //     new ConfigDescription(
-        //         "When sorting containers, first combine stacks of the same type. This will not be undone if the sorting fails.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Item Stacking
+        configEntries.Add(StackBeforeSort = config.Bind(
+            Section.ItemStacking,
+            "Combine Stacks Before Sorting",
+            true,
+            new ConfigDescription(
+                "When sorting containers, first combine stacks of the same type. This will not be undone if the sorting fails.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(MergeFIROther = config.Bind(
-        //     Section.ItemStacking,
-        //     "Autostack Items with FiR Items",
-        //     false,
-        //     new ConfigDescription(
-        //         "Allows automatic stacking of Found In Raid items with other items, making container interaction easier",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
-
-        // // Containers
-        // configEntries.Add(AddToUnsearchedContainers = config.Bind(
-        //     Section.Containers,
-        //     "Allow Adding to Unsearched Containers",
-        //     false,
-        //     new ConfigDescription(
-        //         "Allow items to be placed into unsearched containers",
-        //         null,
-        //         new ConfigurationManagerAttributes { Synced = true })));
+        // Containers
+        configEntries.Add(AddToUnsearchedContainers = config.Bind(
+            Section.Containers,
+            "Allow Adding to Unsearched Containers",
+            false,
+            new ConfigDescription(
+                "Allow items to be placed into unsearched containers",
+                null,
+                new ConfigurationManagerAttributes { Synced = true })));
 
         // configEntries.Add(ReorderGrids = config.Bind(
         //     Section.Containers,
@@ -986,32 +967,32 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(TagsOverCaptions = config.Bind(
-        //     Section.Containers,
-        //     "Prioritize Tags Over Names",
-        //     true,
-        //     new ConfigDescription(
-        //         "When there isn't enough space to show both the tag and the name of an item, show the tag",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(TagsOverCaptions = config.Bind(
+            Section.Containers,
+            "Prioritize Tags Over Names",
+            true,
+            new ConfigDescription(
+                "When there isn't enough space to show both the tag and the name of an item, show the tag",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(TagBackpacks = config.Bind(
-        //     Section.Containers,
-        //     "Tag Backpacks (requires restart)",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enabling adding tags to backpacks. For reasons, the game client must be restarted for changes to take effect.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(TagBackpacks = config.Bind(
+            Section.Containers,
+            "Tag Backpacks (requires restart)",
+            true,
+            new ConfigDescription(
+                "Enabling adding tags to backpacks. For reasons, the game client must be restarted for changes to take effect.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(TagVests = config.Bind(
-        //     Section.Containers,
-        //     "Tag Vests (requires restart)",
-        //     true,
-        //     new ConfigDescription(
-        //         "Enable adding tags to vests. For reasons, the game client must be restarted for changes to take effect.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(TagVests = config.Bind(
+            Section.Containers,
+            "Tag Vests (requires restart)",
+            true,
+            new ConfigDescription(
+                "Enable adding tags to vests. For reasons, the game client must be restarted for changes to take effect.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // configEntries.Add(NoFitBorder = config.Bind(
         //     Section.Containers,
@@ -1131,15 +1112,15 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // // Stash
-        // configEntries.Add(StashSearchContextMenu = config.Bind(
-        //     Section.Stash,
-        //     "Search in Stash Context Menu",
-        //     true,
-        //     new ConfigDescription(
-        //         "Add a context menu action to open the search panel and search for more of the item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Stash
+        configEntries.Add(StashSearchContextMenu = config.Bind(
+            Section.Stash,
+            "Search in Stash Context Menu",
+            true,
+            new ConfigDescription(
+                "Add a context menu action to open the search panel and search for more of the item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(SynchronizeStashScrolling = config.Bind(
             Section.Stash,
@@ -1159,14 +1140,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowGPCurrency = config.Bind(
-        //     Section.Stash,
-        //     "Show GP Coins in Currency",
-        //     true,
-        //     new ConfigDescription(
-        //         "Show your GP coins wherever your currency is displayed",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShowGPCurrency = config.Bind(
+            Section.Stash,
+            "Show GP Coins in Currency",
+            true,
+            new ConfigDescription(
+                "Show your GP coins wherever your currency is displayed",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // Trading
         configEntries.Add(AutoSwitchTrading = config.Bind(
@@ -1214,14 +1195,23 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowOutOfStockCheckbox = config.Bind(
-        //     Section.Trading,
-        //     "Show Out of Stock Toggle",
-        //     true,
-        //     new ConfigDescription(
-        //         "Whether the show the Out of Stock toggle on the trading screen",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShowOutOfStockCheckbox = config.Bind(
+            Section.Trading,
+            "Show Out of Stock Toggle",
+            true,
+            new ConfigDescription(
+                "Whether the show the Out of Stock toggle on the trading screen",
+                null,
+                new ConfigurationManagerAttributes { })));
+
+        configEntries.Add(ShowOutOfStock = config.Bind(
+            Section.Trading,
+            "Show Out of Stock Items",
+            true,
+            new ConfigDescription(
+                "Whether the show the Out of Stock toggle on the trading screen",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         configEntries.Add(PurchaseAllKeybind = config.Bind(
             Section.Trading,
@@ -1242,14 +1232,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowBarterIcons = config.Bind(
-        //     Section.FleaMarket,
-        //     "Show Barter Icons",
-        //     true,
-        //     new ConfigDescription(
-        //         "Show item icons for barters instead of the generic barter icon",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(ShowBarterIcons = config.Bind(
+            Section.FleaMarket,
+            "Show Barter Icons",
+            true,
+            new ConfigDescription(
+                "Show item icons for barters instead of the generic barter icon",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(EnableSlotSearch = config.Bind(
             Section.FleaMarket,
@@ -1342,27 +1332,27 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // // Hideout
-        // configEntries.Add(AutoWishlistUpgrades = config.Bind(
-        //     Section.Hideout,
-        //     "Hideout Upgrade Wishlisting",
-        //     AutoWishlistBehavior.Normal,
-        //     new ConfigDescription(
-        //         "Change the behavior of auto-wishlisting hideout upgrades, if you have that EFT feature enabled:\n" +
-        //         "Normal: EFT default, items will only be wishlisted if all other requirements are met\n" +
-        //         "Visible Upgrades: Items in any upgrade you can view will be wishlisted, even if there are rep, skill, or other upgrade requirements\n" +
-        //         "All Upgrades: Items will be wishlisted for every upgrade, even for areas you haven't unlocked yet",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Hideout
+        configEntries.Add(AutoWishlistUpgrades = config.Bind(
+            Section.Hideout,
+            "Hideout Upgrade Wishlisting",
+            AutoWishlistBehavior.Normal,
+            new ConfigDescription(
+                "Change the behavior of auto-wishlisting hideout upgrades, if you have that EFT feature enabled:\n" +
+                "Normal: EFT default, items will only be wishlisted if all other requirements are met\n" +
+                "Visible Upgrades: Items in any upgrade you can view will be wishlisted, even if there are rep, skill, or other upgrade requirements\n" +
+                "All Upgrades: Items will be wishlisted for every upgrade, even for areas you haven't unlocked yet",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(AutoWishlistCheckFiR = config.Bind(
-        //     Section.Hideout,
-        //     "Hideout Upgrade Wishlist Respects FiR",
-        //     true,
-        //     new ConfigDescription(
-        //         "Auto-wishlisted hideout upgrades will only show the hideout icon if they are FiR (and upgrades requires FiR)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(AutoWishlistCheckFiR = config.Bind(
+            Section.Hideout,
+            "Hideout Upgrade Wishlist Respects FiR",
+            true,
+            new ConfigDescription(
+                "Auto-wishlisted hideout upgrades will only show the hideout icon if they are FiR (and upgrades requires FiR)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(RememberSearchOnExit = config.Bind(
             Section.Hideout,
@@ -1446,8 +1436,8 @@ internal partial class Settings
         // EnableMultiClick.MakeExclusive(AutoOpenSortingTable, false);
 
         ExtraSwapFeedback.DependOn(SwapItems);
-        // SwapMags.DependOn(SwapItems);
-        // AlwaysSwapMags.DependOn(SwapMags, false);
+        SwapMags.DependOn(SwapItems);
+        AlwaysSwapMags.DependOn(SwapMags, false);
         SwapImpossibleContainers.DependOn(SwapItems, false);
 
         // ReorderGrids.Require(!Plugin.FikaPresent(), "Incompatible with Fika");

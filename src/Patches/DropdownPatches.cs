@@ -20,19 +20,29 @@ public static class DropdownPatches
 
     public static ModulePatch[] Enable()
     {
-        new ModdingScreenListenOpenPatch().Enable();
-        new ModdingScreenListenClosePatch().Enable();
+        ModulePatch[] patches = [
+            new ModdingScreenListenOpenPatch(),
+            new ModdingScreenListenClosePatch(),
 
-        new SlotViewClickOpenPatch().Enable();
-        new ItemSelectionCellClickOpenPatch().Enable();
+            new SlotViewClickOpenPatch(),
+            new ItemSelectionCellClickOpenPatch(),
+            new FuelSelectionCellClickOpenPatch(),
 
-        new EmptySlotRemovePointerDownPatch().Enable();
-        new EmptySlotInteractablePatch().Enable();
-        new EmptySlotClickPatch().Enable();
+            new EmptySlotRemovePointerDownPatch(),
+            new EmptySlotInteractablePatch(),
+            new EmptySlotClickPatch(),
 
-        new BackgroundClickClosePatch().Enable();
+            new BackgroundClickClosePatch(),
 
-        new FixBlockedItemSwapPatch().Enable();
+            new FixBlockedItemSwapPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class ModdingScreenListenOpenPatch : ModulePatch
@@ -115,7 +125,27 @@ public static class DropdownPatches
     {
         protected override MethodBase GetTargetMethod()
         {
+#pragma warning disable SPT0002 // Some calls never reach this patch - FuelSelectionCell, handled below
             return AccessTools.Method(typeof(ItemSelectionCell), nameof(ItemSelectionCell.Awake));
+#pragma warning restore SPT0002 
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ItemSelectionCell __instance)
+        {
+            __instance.GetOrAddComponent<ClickHandler>().Init(() =>
+            {
+                Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ButtonOver);
+                __instance.DropdownButtonClickHandler();
+            });
+        }
+    }
+
+    public class FuelSelectionCellClickOpenPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(FuelSelectionCell), nameof(FuelSelectionCell.Awake));
         }
 
         [PatchPostfix]
@@ -153,9 +183,14 @@ public static class DropdownPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(bool value, ref bool ____interactable)
+        public static bool Prefix(EmptyItemView __instance, bool value)
         {
-            ____interactable = value;
+            __instance._interactable = value;
+
+            // Force these true so click works
+            __instance._highlight.interactable = true;
+            __instance._highlight.blocksRaycasts = true;
+
             return false;
         }
     }
@@ -168,16 +203,27 @@ public static class DropdownPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(EmptyItemView __instance, ref bool ____interactable, ModdingSelectableItemContext ____itemContext)
+        public static void Postfix(EmptyItemView __instance)
         {
             // initialize _interactable since BSG can't be bothered to
-            ____interactable = true;
+            __instance._interactable = true;
+            __instance._highlight.interactable = true;
+            __instance._highlight.blocksRaycasts = true;
+
+            // Something makes this uninteractable that I can't see, but next frame I can turn it back.
+            Action keepInteractable = () =>
+            {
+                __instance._highlight.interactable = true;
+                __instance._highlight.blocksRaycasts = true;
+            };
+
+            __instance.WaitOneFrame(keepInteractable);
 
             __instance.GetOrAddComponent<ClickHandler>().Init(() =>
             {
                 if (__instance.Interactable) // normal behavior
                 {
-                    ____itemContext?.ToggleSelection();
+                    __instance._itemContext?.ToggleSelection();
                 }
                 else // Patched behavior
                 {
@@ -248,6 +294,8 @@ public static class DropdownPatches
     private class ClickHandler : MonoBehaviour, IPointerClickHandler
     {
         private Action _onClick;
+
+        public ClickHandler(IntPtr pointer) : base(pointer) { }
 
         public void Init(Action onClick)
         {

@@ -580,13 +580,11 @@ public static class ContextMenuPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            ModdingContextInteractions._interactions = ModdingContextInteractions._interactions.Append(EItemInfoButton.AddToWishlist).ToIl2CppList();
-
             return AccessTools.Method(typeof(ModdingSelectableItemContext), nameof(ModdingSelectableItemContext.GetItemContextInteractions));
         }
 
         [PatchPrefix]
-        public static bool Prefix(ModdingSelectableItemContext __instance, Action closeAction, ref ContextInteractions<EItemInfoButton> __result)
+        public static bool Prefix(ModdingSelectableItemContext __instance, Il2CppSystem.Action closeAction, ref ContextInteractions<EItemInfoButton> __result)
         {
             __result = new ExtraModdingItemInteractions(__instance, ItemUiContext.Instance, closeAction);
             return false;
@@ -594,6 +592,14 @@ public static class ContextMenuPatches
 
         public class ExtraModdingItemInteractions : ModdingContextInteractions
         {
+            public override Il2CppCollections.IEnumerable<EItemInfoButton> AvailableInteractions
+            {
+                get
+                {
+                    return base.AvailableInteractions.Append(EItemInfoButton.AddToWishlist).ToIl2CppList();
+                }
+            }
+
             public override Il2CppCollections.IEnumerable<EItemInfoButton> SubInteractions
             {
                 get

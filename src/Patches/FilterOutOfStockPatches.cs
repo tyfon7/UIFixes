@@ -7,6 +7,9 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
+using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
@@ -16,29 +19,23 @@ namespace UIFixes;
 
 public static class FilterOutOfStockPatches
 {
-    private static readonly string PlayerPrefKey = "UIFixes.OutOfStock.Show";
-
     private static GameObject OutOfStockPanel;
 
     public static ModulePatch[] Enable()
     {
-        new CreateButtonPatch().Enable();
-        new ShowButtonPatch().Enable();
+        ModulePatch[] patches = [
+            new CreateButtonPatch(),
+            new ShowButtonPatch(),
 
-        new FilterPanelPatch().Enable();
-    }
+            new FilterPanelPatch()
+        ];
 
-    private static bool ShowOutOfStockItems
-    {
-        get
+        foreach (var patch in patches)
         {
-            return !PlayerPrefs.HasKey(PlayerPrefKey) || PlayerPrefs.GetInt(PlayerPrefKey) == 1;
+            patch.Enable();
         }
-        set
-        {
-            PlayerPrefs.SetInt(PlayerPrefKey, value ? 1 : 0);
-            PlayerPrefs.Save();
-        }
+
+        return patches;
     }
 
     public class CreateButtonPatch : ModulePatch
@@ -49,9 +46,9 @@ public static class FilterOutOfStockPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(TraderDealScreen __instance, DefaultUIButton ____updateAssort, TradingGridView ____traderGridView)
+        public static void Postfix(TraderDealScreen __instance)
         {
-            OutOfStockPanel = new GameObject("OutOfStockPanel", [typeof(RectTransform)]);
+            OutOfStockPanel = new GameObject("OutOfStockPanel", [Il2CppType.Of<RectTransform>()]);
             OutOfStockPanel.transform.SetParent(__instance.transform.Find("Left Person/Possessions Grid"), false);
             OutOfStockPanel.transform.SetAsLastSibling();
             OutOfStockPanel.SetActive(true);
@@ -74,9 +71,9 @@ public static class FilterOutOfStockPatches
             Image check = UnityEngine.Object.Instantiate(__instance.transform.Find("TradeControll/Tabs/FillButton/Checkmark").GetComponent<Image>(), checkbox.transform, false);
             check.RectTransform().anchoredPosition = new Vector2(-2f, 0f);
             check.RectTransform().sizeDelta = new Vector2(13f, 12f);
-            check.gameObject.SetActive(ShowOutOfStockItems);
+            check.gameObject.SetActive(Settings.ShowOutOfStock.Value);
 
-            LocalizedText text = UnityEngine.Object.Instantiate(____updateAssort.transform.Find("TextWhite").GetComponent<LocalizedText>(), OutOfStockPanel.transform, false);
+            LocalizedText text = UnityEngine.Object.Instantiate(__instance._updateAssort.transform.Find("TextWhite").GetComponent<LocalizedText>(), OutOfStockPanel.transform, false);
             text._stringCase = EStringCase.Upper;
             text.LocalizationKey = "OUT OF STOCK";
 
@@ -91,12 +88,12 @@ public static class FilterOutOfStockPatches
             button.navigation = new Navigation() { mode = Navigation.Mode.None };
             button.onClick.AddListener(() =>
             {
-                ShowOutOfStockItems = !ShowOutOfStockItems;
-                check.gameObject.SetActive(ShowOutOfStockItems);
+                Settings.ShowOutOfStock.Value = !Settings.ShowOutOfStock.Value;
+                check.gameObject.SetActive(Settings.ShowOutOfStock.Value);
 
                 Singleton<GUISounds>.Instance.PlayUISound(EUISoundType.ButtonOver);
-                ____traderGridView.ApplyFilterAndRefresh(); // Refreshes the grid
-                ____traderGridView.InvokeFilterChanged(); // Resets scrolling position, which has the necessary side effect of refreshing what the scrollview is masking
+                __instance._traderGridView.ApplyFilterAndRefresh(); // Refreshes the grid
+                __instance._traderGridView.InvokeFilterChanged(); // Resets scrolling position, which has the necessary side effect of refreshing what the scrollview is masking
             });
         }
     }
@@ -123,14 +120,14 @@ public static class FilterOutOfStockPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ref IEnumerable<Item> __result)
+        public static void Postfix(ref Il2CppCollections.IEnumerable<Item> __result)
         {
-            if (ShowOutOfStockItems)
+            if (Settings.ShowOutOfStock.Value)
             {
                 return;
             }
 
-            __result = __result.Where(item => item.StackObjectsCount > 0);
+            __result = __result.Where(item => item.StackObjectsCount > 0).ToIl2CppList();
         }
     }
 }

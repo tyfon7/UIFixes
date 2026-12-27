@@ -1,11 +1,10 @@
-using System.Collections.Generic;
 using EFT.InventoryLogic;
 
 namespace UIFixes;
 
 public static class ItemCacheHelper
 {
-    private static readonly List<Item> AllItemsCache = [];
+    private static readonly Il2CppCollections.List<Item> AllItemsCache = [];
 
     public static void UpdateAllItemsCache(InventoryController inventoryController)
     {
@@ -15,7 +14,7 @@ public static class ItemCacheHelper
         inventoryController.Inventory.QuestRaidItems.GetAllAssembledItemsNonAlloc(AllItemsCache);
     }
 
-    public static List<Item> GetAllItemsCache()
+    public static Il2CppCollections.List<Item> GetAllItemsCache()
     {
         return AllItemsCache;
     }

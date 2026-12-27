@@ -1,3 +1,4 @@
+using System;
 using System.Reflection;
 using EFT.UI;
 using HarmonyLib;
@@ -11,8 +12,17 @@ public static class SliderPatches
 {
     public static ModulePatch[] Enable()
     {
-        new IntSliderPatch().Enable();
-        new StepSliderPatch().Enable();
+        ModulePatch[] patches = [
+            new IntSliderPatch(),
+            new StepSliderPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Change slider values with mouse-wheel
@@ -48,6 +58,8 @@ public static class SliderPatches
     public class SliderMouseListener : MonoBehaviour
     {
         private Slider _slider;
+
+        public SliderMouseListener(IntPtr pointer) : base(pointer) { }
 
         public void Init(Slider slider)
         {

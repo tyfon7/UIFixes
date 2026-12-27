@@ -22,15 +22,23 @@ public static class ReloadInPlacePatches
 
     public static ModulePatch[] Enable()
     {
-        // These patch ItemUiContext.ReloadWeapon, which is called from the context menu Reload
-        new ReloadInPlacePatch().Enable();
-        new ReloadInPlaceFindMagPatch().Enable();
-        new ReloadInPlaceFindSpotPatch().Enable();
-        new AlwaysSwapPatch().Enable();
+        ModulePatch[] patches = [
+            // These patch ItemUiContext.ReloadWeapon, which is called from the context menu Reload
+            new ReloadInPlacePatch(),
+            new ReloadInPlaceFindMagPatch(),
+            new ReloadInPlaceFindSpotPatch(),
+            new AlwaysSwapPatch(),
 
-        // This patches the firearmsController code when you hit R in raid with an external magazine class
-        new SwapIfNoSpacePatch().Enable();
-        //new InsertMagDebugPatch().Enable();
+            // This patches the firearmsController code when you hit R in raid with an external magazine class
+            new SwapIfNoSpacePatch(),
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class ReloadInPlacePatch : ModulePatch
@@ -77,27 +85,27 @@ public static class ReloadInPlacePatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemUiContext.CG_ReloadWeapon), nameof(ItemUiContext.CG_ReloadWeapon.method_0));
+            return AccessTools.Method(typeof(Grid), nameof(Grid.FindLocationForItem));
         }
 
         [PatchPrefix]
-        public static void Prefix(Grid grid, ref OperationResult<RemoveResult> __state)
+        public static void Prefix(Grid __instance, ref OperationResult<RemoveResult> __state)
         {
-            if (!Settings.SwapMags.Value)
+            if (FoundMagazine == null || !Settings.SwapMags.Value)
             {
                 return;
             }
 
-            if (grid.Contains(FoundMagazine))
+            if (__instance.Contains(FoundMagazine))
             {
-                __state = ItemManipulator.Remove(FoundMagazine, grid.ParentItem.Owner as ItemController, false);
+                __state = ItemManipulator.Remove(FoundMagazine, __instance.ParentItem.Owner as ItemController, false);
             }
         }
 
         [PatchPostfix]
-        public static void Postfix(OperationResult<RemoveResult> __state)
+        public static void Postfix(OperationResult<RemoveResult> __state, GridItemAddress __result)
         {
-            if (!Settings.SwapMags.Value || __state.Value == null)
+            if (!Settings.SwapMags.Value || __state?.Value == null)
             {
                 return;
             }
@@ -111,24 +119,35 @@ public static class ReloadInPlacePatches
 
     public class AlwaysSwapPatch : ModulePatch
     {
+        private static bool InPatch = false;
+
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ItemUiContext.CG_Class2919), nameof(ItemUiContext.CG_Class2919.method_5));
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.Swap));
         }
 
-        [PatchPostfix]
-        public static void Postfix(GridItemAddress g, ref int __result)
+        [PatchPrefix]
+        public static bool Prefix(Item item, ItemAddress toLocation, Item item1, ItemAddress toLocation1, ItemController itemController, bool simulate, ref OperationResult<SwapResult> __result)
         {
-            if (!Settings.AlwaysSwapMags.Value)
+            if (InPatch || !IsReloading || FoundAddress == null || !Settings.AlwaysSwapMags.Value)
             {
-                return;
+                return true;
             }
 
-            if (!g.Equals(FoundAddress))
+            InPatch = true;
+
+            // Try to force it
+            var forcedResult = ItemManipulator.Swap(item, FoundAddress, item1, toLocation1, itemController, simulate);
+
+            InPatch = false;
+
+            if (forcedResult.Succeeded)
             {
-                // Addresses that aren't the found address get massive value increase so found address is sorted first
-                __result += 1000;
+                __result = forcedResult;
+                return false;
             }
+
+            return true;
         }
     }
 
@@ -217,40 +236,6 @@ public static class ReloadInPlacePatches
                 ItemManipulator.Swap(currentMagazine, itemAddress, magazine, __instance.Weapon.GetMagazineSlot().CreateItemAddress(), controller, true),
                 callback);
             return false;
-        }
-    }
-
-    // Dumps the animator parameters, lol. Desparate times and all that
-    public class InsertMagDebugPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.DeclaredMethod(typeof(Player.FirearmController.InsertMagOperation), nameof(Player.FirearmController.InsertMagOperation.Start));
-        }
-
-        [PatchPrefix]
-        public static void Prefix(Player.FirearmController.InsertMagOperation __instance)
-        {
-            StringBuilder sb = new();
-            if (__instance.FirearmsAnimator.Animator is UnityAnimatorWrapper animator)
-            {
-                for (int i = 0; i < animator.parameterCount; i++)
-                {
-                    AnimatorParameterInfo paramInfo = animator.GetParameter(i);
-                    string name = animator.GetParameterName(paramInfo.nameHash);
-                    string value = paramInfo.type switch
-                    {
-                        AnimatorControllerParameterType.Bool => animator.GetBool(paramInfo.nameHash).ToString(),
-                        AnimatorControllerParameterType.Float => animator.GetFloat(paramInfo.nameHash).ToString(),
-                        AnimatorControllerParameterType.Int => animator.GetInteger(paramInfo.nameHash).ToString(),
-                        _ => "Unknown",
-                    };
-
-                    sb.AppendLine($"{name} ({paramInfo.type}) = {value}");
-                }
-
-                Plugin.Instance.Logger.LogInfo(sb.ToString());
-            }
         }
     }
 }

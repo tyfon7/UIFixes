@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using EFT;
@@ -15,8 +16,17 @@ public static class QuestKeysPatches
 
     public static ModulePatch[] Enable()
     {
-        new BigButtonPatch().Enable();
-        new DebounceStatusNotifyPatch().Enable();
+        ModulePatch[] patches = [
+            new BigButtonPatch(),
+            new DebounceStatusNotifyPatch()
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     // Hook up listener to Accept/Complete button
@@ -28,10 +38,10 @@ public static class QuestKeysPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(DefaultUIButton ____button)
+        public static void Postfix(QuestView __instance)
         {
-            var listener = ____button.GetOrAddComponent<ButtonListener>();
-            listener.Button = ____button;
+            var listener = __instance._button.GetOrAddComponent<ButtonListener>();
+            listener.Button = __instance._button;
         }
     }
 
@@ -55,7 +65,9 @@ public static class QuestKeysPatches
             if (ItemUiContext.Instance != null)
             {
                 RecentQuestStatuses[quest.Template.Id] = quest.QuestStatus;
-                ItemUiContext.Instance.WaitSeconds(1, () => RecentQuestStatuses.Remove(quest.Template.Id));
+
+                Action removeQuest = () => RecentQuestStatuses.Remove(quest.Template.Id);
+                ItemUiContext.Instance.WaitSeconds(1, removeQuest);
             }
 
             return true;
@@ -65,6 +77,8 @@ public static class QuestKeysPatches
     private class ButtonListener : MonoBehaviour
     {
         public DefaultUIButton Button { get; set; }
+
+        public ButtonListener(IntPtr pointer) : base(pointer) { }
 
         public void Update()
         {

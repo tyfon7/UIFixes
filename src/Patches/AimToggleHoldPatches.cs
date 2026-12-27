@@ -29,7 +29,6 @@ public static class AimToggleHoldPatches
             new AddOneKeyStatesPatch(),
             new UpdateInputPatch(),
 
-            //new ForceTacticalModePatch(),
             new ToggleInteractionPatch()
         ];
 
@@ -116,24 +115,6 @@ public static class AimToggleHoldPatches
             }
         }
     }
-
-    // // If using toggle/hold tactical, need to force the "tactical device mode" to be press.
-    // public class ForceTacticalModePatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Property(typeof(FirearmHandsInputTranslator), nameof(FirearmHandsInputTranslator.IsPressTacticalInteraction)).SetMethod;
-    //     }
-
-    //     [PatchPrefix]
-    //     public static void Prefix(ref bool value)
-    //     {
-    //         if (ToggleHold.IsEnabled(EGameKey.Tactical))
-    //         {
-    //             value = true;
-    //         }
-    //     }
-    // }
 
     // Begin/End Interacting is implemented as a two-state keybind, but unlike the others it's not toggle/end, it's begin/end. 
     // And none of the interactions handle receiving begin while they're active

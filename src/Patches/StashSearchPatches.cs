@@ -8,6 +8,7 @@ using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
+using static EFT.UI.ErrorScreen;
 
 namespace UIFixes;
 
@@ -19,11 +20,20 @@ public static class StashSearchPatches
 
     public static ModulePatch[] Enable()
     {
-        new FocusStashSearchPatch().Enable();
-        new OpenSearchPatch().Enable();
+        ModulePatch[] patches = [
+            new FocusStashSearchPatch(),
+            new OpenSearchPatch(),
 
-        new AddSearchStashPatch().Enable();
-        new PositionSearchStashPatch().Enable();
+            new AddSearchStashPatch(),
+            new PositionSearchStashPatch(),
+        ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class FocusStashSearchPatch : ModulePatch
@@ -34,18 +44,18 @@ public static class StashSearchPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(TMP_InputField ____searchField)
+        public static void Postfix(StashSearchWindow __instance)
         {
-            ____searchField.GetOrAddComponent<SearchKeyListener>();
+            __instance._searchField.GetOrAddComponent<SearchKeyListener>();
 
             if (!string.IsNullOrEmpty(Query))
             {
-                ____searchField.text = Query;
+                __instance._searchField.text = Query;
                 Query = null;
             }
 
-            ____searchField.ActivateInputField();
-            ____searchField.Select();
+            __instance._searchField.ActivateInputField();
+            __instance._searchField.Select();
         }
     }
 
@@ -57,16 +67,16 @@ public static class StashSearchPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ToggleEFT ____searchTab)
+        public static void Postfix(SimpleStashPanel __instance)
         {
-            if (____searchTab == null || Plugin.InRaid())
+            if (__instance._searchTab == null || Plugin.InRaid())
             {
                 return;
             }
 
-            SearchButton = ____searchTab;
+            SearchButton = __instance._searchTab;
 
-            var listener = ____searchTab.GetOrAddComponent<SearchKeyListener>();
+            var listener = __instance._searchTab.GetOrAddComponent<SearchKeyListener>();
             listener.Init(() =>
             {
                 if (Settings.StashSearchContextMenu.Value)
@@ -88,11 +98,8 @@ public static class StashSearchPatches
             // Item under cursor
             ItemContext itemContext = ItemUiContext.Instance.CurrentItemContext;
 
-            // Item being dragged
-            DragItemContext dragItemContext = ItemUiContext.Instance.R().DragItemContext;
-
             // Only do anything if the mouse is over an item and nothing is being dragged
-            if (itemContext == null || dragItemContext != null)
+            if (itemContext == null || ItemUiContext.Instance._dragItemContext != null)
             {
                 return;
             }
@@ -146,15 +153,20 @@ public static class StashSearchPatches
             }
 
             var text = "UI/SearchWindow/Tooltip/SearchInStash".Localized(EFT.EStringCase.Upper);
-            __result._dynamicInteractions["StashSearch"] = new(
+
+            Action callback = () =>
+            {
+                Query = item.Name.Localized();
+                OpenSearch();
+            };
+
+            __result._dynamicInteractions["StashSearch"] = new DynamicContextInteraction(
                 "StashSearch",
                 text,
-                () =>
-                {
-                    Query = item.Name.Localized();
-                    OpenSearch();
-                },
-                ResourcesCache.Pop<Sprite>("Characteristics/Icons/FilterSearch"));
+                callback,
+                ResourcesCache.Pop<Sprite>("Characteristics/Icons/FilterSearch"),
+                EButtonType.OkButton.ToIl2CppEnum(),
+                string.Empty);
         }
     }
 
@@ -167,7 +179,7 @@ public static class StashSearchPatches
             return AccessTools.Method(
                 typeof(InteractionButtonsContainer),
                 nameof(InteractionButtonsContainer.CreateContextButton),
-                [typeof(string), typeof(string), typeof(SimpleContextMenuButton), typeof(RectTransform), typeof(Sprite), typeof(Action), typeof(Action), typeof(bool), typeof(bool)]);
+                [typeof(string), typeof(string), typeof(SimpleContextMenuButton), typeof(RectTransform), typeof(Sprite), typeof(Il2CppSystem.Action), typeof(Il2CppSystem.Action), typeof(bool), typeof(bool)]);
         }
 
         [PatchPostfix]
@@ -181,6 +193,7 @@ public static class StashSearchPatches
             if (key == EItemInfoButton.NeededSearch.ToString())
             {
                 TargetSibling = __result.Transform;
+                return;
             }
 
             // Dynamic actions use the localized string for the key, because BSG

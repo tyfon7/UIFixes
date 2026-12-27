@@ -15,12 +15,10 @@ public static class Sorter
             minimumStackSpace = itemToMerge.StackObjectsCount;
         }
 
-        bool ignoreSpawnedInSession = Settings.MergeFIROther.Value;
-
         mergeableItem = containers.SelectMany(x => x.Items)
             .Where(x => x != itemToMerge)
             .Where(x => x.TemplateId == itemToMerge.TemplateId)
-            .Where(x => ignoreSpawnedInSession || x.SpawnedInSession == itemToMerge.SpawnedInSession)
+            .Where(x => x.SpawnedInSession == itemToMerge.SpawnedInSession)
             .Where(x => x.StackObjectsCount < x.StackMaxSize)
             .FirstOrDefault(x => minimumStackSpace <= x.StackMaxSize - x.StackObjectsCount);
 
