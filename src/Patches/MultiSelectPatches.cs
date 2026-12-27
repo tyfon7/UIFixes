@@ -1024,7 +1024,6 @@ public static class MultiSelectPatches
 
             MultiSelect.CombineSecondary();
             var items = MultiSelect.SortedItemContexts(itemContext).ToList();
-            MsLog($"drop gridPlacement={gridPlacement} items={items.Count} dests={PreviewDests.Count} picked={picked?.LocalizedName() ?? "null"}");
 
             GridView gridView = __instance;
             ItemContext dropTargetContext = targetItemContext;
@@ -1052,7 +1051,6 @@ public static class MultiSelectPatches
                             }
 
                             ItemContext target = ResolveAcceptTarget(gridView, dropTargetContext);
-                            MsLog($"accept {selectedItemContext.Item?.LocalizedName()} target={target?.Item?.LocalizedName() ?? "null"}");
                             var merge = gridView.AcceptItem(selectedItemContext, target);
                             if (merge != null)
                             {
@@ -1089,7 +1087,7 @@ public static class MultiSelectPatches
                         }
                         catch (Exception ex)
                         {
-                            MsLog($"accept exception: {ex}");
+                            Plugin.Instance?.Logger.LogError($"MultiSelect accept failed: {ex}");
                         }
                         finally
                         {
@@ -1111,17 +1109,11 @@ public static class MultiSelectPatches
                     DropDests = null;
                     DropTargetItem = null;
                     HidePreviews();
-                    MsLog("drop done");
                 }
             }
 
             __result = PlaceAll().ToIl2Cpp();
             return false;
-        }
-
-        private static void MsLog(string message)
-        {
-            Plugin.Instance?.Logger.LogWarning("MultiSelect " + message);
         }
 
         /// <summary>
@@ -1151,7 +1143,6 @@ public static class MultiSelectPatches
                 y = preview.Y;
                 rotation = preview.Rotation;
                 targetView = GridViewFor(gridView, grid);
-                MsLog($"place preview {selectedItemContext.Item?.LocalizedName()} {x},{y} grid={grid.GridWidth}x{grid.GridHeight}");
             }
             else
             {
@@ -1180,24 +1171,20 @@ public static class MultiSelectPatches
                 y = placed?.LocationInGrid.y ?? -1;
                 rotation = placed?.LocationInGrid.r ?? selectedItemContext.ItemRotation;
                 targetView = GridViewFor(gridView, grid);
-                MsLog($"place probe {selectedItemContext.Item?.LocalizedName()} {x},{y} grid={grid?.GridWidth}x{grid?.GridHeight} ok={operation.Succeeded} err={operation.Error}");
 
                 if (operation.Failed)
                 {
-                    MsLog($"place skip {selectedItemContext.Item?.LocalizedName()}");
                     return;
                 }
             }
 
             if (grid == null || x < 0 || y < 0 || x >= grid.GridWidth || y >= grid.GridHeight)
             {
-                MsLog($"place skip {selectedItemContext.Item?.LocalizedName()}");
                 return;
             }
 
             selectedItemContext.ItemRotation = rotation;
             AimDragAtCell(targetView, selectedItemContext, x, y);
-            GridViewForceLocationPatch.Hits = 0;
             GridViewForceLocationPatch.Forced = new LocationInGrid(x, y, rotation);
             GridViewForceLocationPatch.Active = true;
             var savedFallback = GridViewPickTargetPatch.FallbackResult;
@@ -1221,8 +1208,6 @@ public static class MultiSelectPatches
             {
                 sourceView.Kill();
             }
-
-            MsLog($"place accept {selectedItemContext.Item?.LocalizedName()} locHits={GridViewForceLocationPatch.Hits}");
         }
 
         private static GridView GridViewFor(GridView from, Grid grid)
@@ -1350,7 +1335,6 @@ public static class MultiSelectPatches
     {
         public static bool Active;
         public static LocationInGrid Forced;
-        public static int Hits;
 
         protected override MethodBase GetTargetMethod()
         {
@@ -1365,7 +1349,6 @@ public static class MultiSelectPatches
                 return true;
             }
 
-            Hits++;
             __result = Forced;
             return false;
         }
