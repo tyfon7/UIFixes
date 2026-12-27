@@ -5,6 +5,8 @@ using SPTushonka.Reflection.Patching;
 
 namespace UIFixes;
 
+#pragma warning disable SPT0013 // May or may not be enabled
+
 public class TracePatch<T>(string method, Type[] parameters = null) : ModulePatch
 {
     protected override MethodBase GetTargetMethod()

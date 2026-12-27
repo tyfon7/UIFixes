@@ -18,8 +18,8 @@ public enum TransferConfirmationOption
 
 public enum MultiSelectStrategy
 {
-    [Description("First Available Space")]
-    FirstOpenSpace,
+    // [Description("First Available Space")]
+    // FirstOpenSpace,
     [Description("Same Row or Below (Wrapping)")]
     SameRowOrLower,
     [Description("Keep Original Spacing (Best Effort)")]

@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
 using EFT.Communications;
+using EFT.Interactive;
 using EFT.InventoryLogic;
 using EFT.InventoryLogic.Operations;
 using EFT.UI;
@@ -105,12 +107,14 @@ public static class MultiSelectPatches
             new AdjustQuickFindFlagsPatch(),
             new ReorderContainersPatch(),
             new AllowFindSameSpotPatch(),
+            new FindFreeSpacePatch(),
 
             // Cylinders
             new ReloadCylinderPatch(),
 
-            new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(Item), typeof(bool), typeof(bool)]),
-            new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(ItemAddress), typeof(bool), typeof(bool)]),
+            //new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(Item), typeof(bool), typeof(bool)]),
+            //new TracePatch<ItemController>(nameof(ItemController.ExecutePossibleAction), [typeof(ItemContext), typeof(ItemAddress), typeof(bool), typeof(bool)]),
+            //new TracePatch<CompoundItem>(nameof(CompoundItem.Apply)),
        ];
 
         foreach (var patch in patches)
@@ -792,6 +796,8 @@ public static class MultiSelectPatches
 
     public class GridViewCanAcceptPatch : ModulePatch
     {
+        public static bool InGridViewCanAccept = false;
+
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(GridView), nameof(GridView.CanAccept));
@@ -810,14 +816,11 @@ public static class MultiSelectPatches
                 return true;
             }
 
+            InGridViewCanAccept = true;
+
             if (InPatch)
             {
-                Plugin.Instance.Log.LogInfo($"CanAccept real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
                 return true;
-            }
-            else
-            {
-                Plugin.Instance.Log.LogInfo($"CanAccept patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
             }
 
             MultiGrid.Cache(__instance);
@@ -876,7 +879,6 @@ public static class MultiSelectPatches
                 if (isGridPlacement)
                 {
                     FindOrigin = GetTargetGridAddress(itemContext, dragItemContext, hoveredAddress);
-                    Plugin.Instance.Log.LogInfo($"CanAccept patch processing {dragItemContext.Item} FindOrigin={FindOrigin}");
 
                     FindVerticalFirst = dragItemContext.ItemRotation == ItemRotation.Vertical;
                 }
@@ -892,7 +894,6 @@ public static class MultiSelectPatches
                         : __instance._itemController.ExecutePossibleAction(dragItemContext, hoveredAddress, false /* splitting */, false /* simulate */);
                 }
 
-                Plugin.Instance.Log.LogInfo($"CanAccept patch {dragItemContext.Item} operation succeeded={operation.Succeeded}");
                 FindOrigin = null;
                 FindVerticalFirst = false;
 
@@ -924,8 +925,6 @@ public static class MultiSelectPatches
                 // Set this after the first one
                 targetItem ??= __instance.Grid.ParentItem;
             }
-
-            Plugin.Instance.Log.LogInfo($"CanAccept successes: {operations.Count}/{MultiSelect.Count}");
 
             DisableMerge = false;
 
@@ -959,11 +958,7 @@ public static class MultiSelectPatches
         [PatchPostfix]
         public static void Postfix(ref OperationResult operation)
         {
-            if (InPatch)
-            {
-                string result = operation.Succeeded ? "success" : operation.Error.ToString();
-                Plugin.Instance.Log.LogInfo($"CanAccept real method postfix result: {result}");
-            }
+            InGridViewCanAccept = false;
         }
 
         // GridView.HighlightItemViewPosition has a blacklist of errors it won't show, but it shows other types.
@@ -1026,12 +1021,7 @@ public static class MultiSelectPatches
             if (InPatch)
             {
                 targetItemContext ??= FallbackItemContext;
-                Plugin.Instance.Log.LogInfo($"AcceptItem real method started. item={itemContext.Item}, target={targetItemContext?.Item}");
                 return true;
-            }
-            else
-            {
-                Plugin.Instance.Log.LogInfo($"AcceptItem patch started. item={itemContext.Item}, target={targetItemContext?.Item}");
             }
 
             var target = targetItemContext; // Since targetItemContext is ref, need another variable for the lambdas below
@@ -1048,57 +1038,55 @@ public static class MultiSelectPatches
                 target = new DefaultItemContext(__instance.Grid.ParentItem, EItemViewType.Empty);
             }
 
+            // Declare return Task, convert to Il2CppTask later
+            Func<MultiSelectItem, Task> acceptItem = async item =>
+            {
+                FindOrigin = GetTargetGridAddress(itemContext, item.Context, hoveredAddress);
+                FindVerticalFirst = item.Context.ItemRotation == ItemRotation.Vertical;
+
+                // Depending on a bunch of stuff and special cases for bullets, need to await different things
+                if (!Plugin.InRaid() || item.Item is not Ammo)
+                {
+                    using var watcher = NetworkTransactionWatcher.WatchNext();
+                    await __instance.AcceptItem(item.Context, target);
+
+                    // I have no way of knowing that AcceptItem succeeded - it doesn't wait
+                    // To allow partial success, there will be failures
+                    // The network call should have least started by now in the success case
+                    if (watcher.Started())
+                    {
+                        await watcher.Task;
+                    }
+
+                    return;
+                }
+
+                // InRaid and dealing with bullets
+                await __instance.AcceptItem(item.Context, target); // Will return immediately
+                if (target?.Item is Magazine)
+                {
+                    await (LoadMagazinePatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                    LoadMagazinePatch.CurrentTask = null;
+                }
+                else if (target?.Item is Weapon weapon)
+                {
+                    if (weapon.SupportsInternalReload)
+                    {
+                        await (LoadWeaponWithAmmoPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                        LoadWeaponWithAmmoPatch.CurrentTask = null;
+                    }
+                    else if (weapon.IsMultiBarrel)
+                    {
+                        await (LoadMultiBarrelWeaponPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                        LoadMultiBarrelWeaponPatch.CurrentTask = null;
+                    }
+                }
+            };
+
             var serializer = MultiSelect.CreateTaskSerializer(__instance.gameObject);
             __result = serializer.Initialize(
                 MultiSelect.SortedItems(itemContext),
-                async item =>
-                {
-                    Plugin.Instance.Log.LogInfo($"AcceptItem processing item: {item.Item}, target={target?.Item}");
-                    FindOrigin = GetTargetGridAddress(itemContext, item.Context, hoveredAddress);
-                    Plugin.Instance.Log.LogInfo($"AcceptItem FindOrigin: {FindOrigin}");
-                    FindVerticalFirst = item.Context.ItemRotation == ItemRotation.Vertical;
-
-                    // Depending on a bunch of stuff and special cases for bullets, need to await different things
-                    if (!Plugin.InRaid() || item.Item is not Ammo)
-                    {
-                        using var watcher = NetworkTransactionWatcher.WatchNext();
-                        await __instance.AcceptItem(item.Context, target);
-
-                        // I have no way of knowing that AcceptItem succeeded - it doesn't wait
-                        // To allow partial success, there will be failures
-                        // The network call should have least started by now in the success case
-                        if (watcher.Started())
-                        {
-                            await watcher.Task;
-                        }
-
-                        return;
-                    }
-
-                    // InRaid and dealing with bullets
-                    await __instance.AcceptItem(item.Context, target); // Will return immediately
-                    if (target?.Item is Magazine)
-                    {
-                        await (LoadMagazinePatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                        LoadMagazinePatch.CurrentTask = null;
-                    }
-                    else if (target?.Item is Weapon weapon)
-                    {
-                        if (weapon.SupportsInternalReload)
-                        {
-                            await (LoadWeaponWithAmmoPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                            LoadWeaponWithAmmoPatch.CurrentTask = null;
-                        }
-                        else if (weapon.IsMultiBarrel)
-                        {
-                            await (LoadMultiBarrelWeaponPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                            LoadMultiBarrelWeaponPatch.CurrentTask = null;
-                        }
-                    }
-                });
-
-            // Setting the fallback after initializing means it only applies after the first item is already moved
-            // GridViewPickTargetPatch.FallbackResult = __instance.Grid.ParentItem;
+                item => acceptItem(item).ToIl2Cpp());
 
             // Override the target for items after the first, so it can potentially hit a different grid
             FallbackItemContext = new DefaultItemContext(__instance.Grid.ParentItem, EItemViewType.Empty)
@@ -1132,6 +1120,25 @@ public static class MultiSelectPatches
             itemUiContext.Tooltip?.Close();
 
             Singleton<GUISounds>.Instance.PlayItemSound(itemContext.Item.ItemSound, EInventorySoundType.pickup, false);
+        }
+    }
+
+    public class FindFreeSpacePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(Grid), nameof(Grid.FindFreeSpace));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ref LocationInGrid __result)
+        {
+            // This is a super weird hack. There is a specific case inside GridView.CanAccept that calls Grid.FindFreeSpace and uses the result without null checking
+            // The result isn't even necessary. So I need to give it something, but only for that scenario. 
+            if (GridViewCanAcceptPatch.InGridViewCanAccept && !ReorderContainersPatch.InQuickFindAppropriatePlace && __result == null)
+            {
+                __result = new LocationInGrid();
+            }
         }
     }
 
@@ -1269,69 +1276,73 @@ public static class MultiSelectPatches
             var slotView = __instance;
             var slotViewName = __instance.transform.name;
             var parentTransform = __instance.transform.parent;
-            var serializer = MultiSelect.CreateTaskSerializer(__instance is ModSlotView ? parentTransform.gameObject : __instance.gameObject);
-            __result = serializer.Initialize(
-                MultiSelect.SortedItems(),
-                async item =>
+
+            // Declare return Task, convert to Il2CppTask later
+            Func<MultiSelectItem, Task> acceptItem = async item =>
+            {
+                // There is a case with SlotViews where the slot view is recreated after each item, so I need to check and refind the instance)
+                if (slotView == null)
                 {
-                    // There is a case with SlotViews where the slot view is recreated after each item, so I need to check and refind the instance)
-                    if (slotView == null)
+                    if (parentTransform == null)
                     {
-                        if (parentTransform == null)
-                        {
-                            return;
-                        }
-
-                        var child = parentTransform.Find(slotViewName);
-                        if (child != null)
-                        {
-                            slotView = child.GetComponent<SlotView>();
-                        }
-
-                        if (slotView == null)
-                        {
-                            return;
-                        }
-                    }
-
-                    // Depending on a bunch of stuff and special cases for bullets, need to await different things
-                    if (!Plugin.InRaid() || item.Item is not Ammo)
-                    {
-                        using var watcher = NetworkTransactionWatcher.WatchNext();
-                        await slotView.AcceptItem(item.Context, targetItemContext);
-
-                        // I have no way of knowing that AcceptItem succeeded -it doesn't wait
-                        // To allow partial success, there will be failures
-                        // The network call should have least started by now in the success case
-                        if (watcher.Started())
-                        {
-                            await watcher.Task;
-                        }
-
                         return;
                     }
 
-                    // InRaid and dealing with bullets
-                    await slotView.AcceptItem(item.Context, targetItemContext); // Will return immediately
-                    if (targetItemContext?.Item is Magazine)
+                    var child = parentTransform.Find(slotViewName);
+                    if (child != null)
                     {
-                        await (LoadMagazinePatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                        LoadMagazinePatch.CurrentTask = null;
+                        slotView = child.GetComponent<SlotView>();
                     }
-                    else if (targetItemContext?.Item is Weapon weapon)
+
+                    if (slotView == null)
                     {
-                        if (weapon.SupportsInternalReload)
-                        {
-                            await (LoadWeaponWithAmmoPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                            LoadWeaponWithAmmoPatch.CurrentTask = null;
-                        }
-                        else if (weapon.IsMultiBarrel)
-                        {
-                            await (LoadMultiBarrelWeaponPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
-                            LoadMultiBarrelWeaponPatch.CurrentTask = null;
-                        }
+                        return;
                     }
-                });
+                }
+
+                // Depending on a bunch of stuff and special cases for bullets, need to await different things
+                if (!Plugin.InRaid() || item.Item is not Ammo)
+                {
+                    using var watcher = NetworkTransactionWatcher.WatchNext();
+                    await slotView.AcceptItem(item.Context, targetItemContext);
+
+                    // I have no way of knowing that AcceptItem succeeded -it doesn't wait
+                    // To allow partial success, there will be failures
+                    // The network call should have least started by now in the success case
+                    if (watcher.Started())
+                    {
+                        await watcher.Task;
+                    }
+
+                    return;
+                }
+
+                // InRaid and dealing with bullets
+                await slotView.AcceptItem(item.Context, targetItemContext); // Will return immediately
+                if (targetItemContext?.Item is Magazine)
+                {
+                    await (LoadMagazinePatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                    LoadMagazinePatch.CurrentTask = null;
+                }
+                else if (targetItemContext?.Item is Weapon weapon)
+                {
+                    if (weapon.SupportsInternalReload)
+                    {
+                        await (LoadWeaponWithAmmoPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                        LoadWeaponWithAmmoPatch.CurrentTask = null;
+                    }
+                    else if (weapon.IsMultiBarrel)
+                    {
+                        await (LoadMultiBarrelWeaponPatch.CurrentTask ?? Il2CppTasks.Task.CompletedTask);
+                        LoadMultiBarrelWeaponPatch.CurrentTask = null;
+                    }
+                }
+            };
+
+            var serializer = MultiSelect.CreateTaskSerializer(__instance is ModSlotView ? parentTransform.gameObject : __instance.gameObject);
+            __result = serializer.Initialize(
+                MultiSelect.SortedItems(),
+                item => acceptItem(item).ToIl2Cpp());
 
             Action<Il2CppTasks.Task> continuation = _ => InPatch = false;
             __result.ContinueWith(continuation);
@@ -1626,6 +1637,8 @@ public static class MultiSelectPatches
     // Reorder the grids to start with the same grid as FindOrigin, then loop around
     public class ReorderContainersPatch : ModulePatch
     {
+        public static bool InQuickFindAppropriatePlace = false;
+
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(
@@ -1641,11 +1654,10 @@ public static class MultiSelectPatches
                 return;
             }
 
-            Plugin.Instance.Log.LogInfo($"QuickFindAppropriatePlace reordering containersToPut to start with FindOrigin={FindOrigin}");
+            InQuickFindAppropriatePlace = true;
 
             if (!containersToPut.Any(g => (Il2CppObjectBase)g == FindOrigin.Grid))
             {
-                Plugin.Instance.Log.LogError("ReorderContainersPatch: None of the grids are FindOrigin's grid, bad comparison??");
                 return;
             }
 
@@ -1660,8 +1672,6 @@ public static class MultiSelectPatches
                 list.RemoveAt(0);
             }
 
-            Plugin.Instance.Log.LogInfo($"QuickFindAppropriatePlace reordered containersToPut: {string.Join(",", list.Select(c => c.ID))}");
-
             containersToPut = list;
         }
 
@@ -1669,6 +1679,7 @@ public static class MultiSelectPatches
         public static void Postfix()
         {
             AllowFindSameSpotPatch.DisableItemAddressEquals = false;
+            InQuickFindAppropriatePlace = false;
         }
     }
 
@@ -1723,11 +1734,8 @@ public static class MultiSelectPatches
                 return true;
             }
 
-            Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch for grid={__instance.ID}, FindOrigin={FindOrigin}");
-
             if (FindOrigin.Grid != __instance)
             {
-                Plugin.Instance.Log.LogInfo("Wrong grid, skipping...");
                 return true;
             }
 
@@ -1771,18 +1779,14 @@ public static class MultiSelectPatches
                             if (!invertDimensions)
                             {
                                 __result = new LocationInGrid(secondDim, firstDim, rotation);
-                                Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch found a spot: {__result}");
                                 return false;
                             }
                             __result = new LocationInGrid(firstDim, secondDim, rotation);
-                            Plugin.Instance.Log.LogInfo($"FindPlaceToPutPatch found a spot: {__result}");
                             return false;
                         }
                     }
                 }
             }
-
-            Plugin.Instance.Log.LogWarning($"FindPlaceToPutPatch failed?");
 
             __result = null;
             return false;
@@ -1897,10 +1901,10 @@ public static class MultiSelectPatches
     private static GridItemAddress GetTargetGridAddress(
         DragItemContext itemContext, DragItemContext selectedItemContext, GridItemAddress hoveredGridAddress)
     {
-        if (Settings.MultiSelectStrat.Value == MultiSelectStrategy.FirstOpenSpace)
-        {
-            return null;
-        }
+        // if (Settings.MultiSelectStrat.Value == MultiSelectStrategy.FirstOpenSpace)
+        // {
+        //     return null;
+        // }
 
         if (Settings.MultiSelectStrat.Value == MultiSelectStrategy.OriginalSpacing &&
             itemContext.Item != selectedItemContext.Item &&
