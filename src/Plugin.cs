@@ -128,24 +128,18 @@ public class Plugin : BasePlugin
 
         Patches.AddRange(FilterStockPresetsPatches.Enable());
         Patches.AddRange(StashSearchPatches.Enable());
-
-        /* Disabled for 5.0
-
         Patches.AddRange(InternalMagPatches.Enable());
-        Patches.AddRange(BarrelOnlyPatches.Enable());
         Patches.AddRange(RevolverPatches.Enable());
         Patches.AddRange(TextboxPatches.Enable());
-        Patches.AddRange(VariableScopeFixPatches.Enable());
-        Patches.AddRange(new TransferMergePatch().Enable());
+
+        // Patches.AddRange(VariableScopeFixPatches.Enable()); // Are these needed?
+
         Patches.AddRange(GridHighlightPatches.Enable());
-        Patches.AddRange(QueueInputPatches.Enable());
-        Patches.AddRange(new CompassGogglesPatch().Enable());
-        Patches.AddRange(new FixTraderFiltersPatch().Enable());
         Patches.AddRange(QuickMovePreviewPatches.Enable());
-        Patches.AddRange(new RotateKeybindPatch().Enable());
-        Patches.AddRange(new HideInviteUIPatch().Enable());
+
+
         Patches.AddRange(ServicesPatches.Enable());
-        */
+        Patches.AddRange(QueueInputPatches.Enable());
 
         CheckForOldInterop();
     }

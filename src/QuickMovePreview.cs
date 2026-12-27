@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -17,6 +18,8 @@ public class QuickMovePreview : MonoBehaviour, IPointerEnterHandler, IPointerExi
     private ItemUiContext _itemUiContext;
 
     private bool _hovered = false;
+
+    public QuickMovePreview(IntPtr pointer) : base(pointer) { }
 
     public void Init(ItemContext itemContext, ItemController itemController, ItemUiContext itemUiContext)
     {
@@ -101,14 +104,16 @@ public class QuickMovePreview : MonoBehaviour, IPointerEnterHandler, IPointerExi
         if (MultiSelect.Active)
         {
             // Special handling for multiselect, which behaves a little different
-            MultiSelectPatches.DisableMerge = !Settings.MultiQuickMoveMerge.Value;
-            MultiSelectPatches.IgnoreItemParent = true;
+            // TODO: With multiselect
+            // MultiSelectPatches.DisableMerge = !Settings.MultiQuickMoveMerge.Value;
+            // MultiSelectPatches.IgnoreItemParent = true;
         }
 
         var quickMoveOperation = _itemUiContext.QuickFindAppropriatePlace(_itemContext, _itemController, false, false, true);
 
-        MultiSelectPatches.DisableMerge = false;
-        MultiSelectPatches.IgnoreItemParent = false;
+        // TODO: With multiselect
+        // MultiSelectPatches.DisableMerge = false;
+        // MultiSelectPatches.IgnoreItemParent = false;
 
         if (quickMoveOperation.Failed || !_itemController.CanExecute(quickMoveOperation.Value))
         {
@@ -159,13 +164,12 @@ public class QuickMovePreview : MonoBehaviour, IPointerEnterHandler, IPointerExi
             return;
         }
 
-        var equipment = _itemUiContext.R().InventoryEquipment;
-        if (equipment.IsItemEquipped(_itemContext.Item))
+        if (_itemUiContext._equipment.IsItemEquipped(_itemContext.Item))
         {
             return;
         }
 
-        var itemAddress = equipment.FindSlotToPickUp(_itemContext.Item);
+        var itemAddress = _itemUiContext._equipment.FindSlotToPickUp(_itemContext.Item);
         if (itemAddress is not SlotItemAddress slotAddress)
         {
             return;

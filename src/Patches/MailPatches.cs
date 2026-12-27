@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using ChatShared;
 using EFT;
+using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.Chat;
 using HarmonyLib;
@@ -36,6 +37,7 @@ public static class MailPatches
             // Best effort to handle expired attachments
             new InvokeAttachmentsChangedPatch(),
             // new HandleExpiredMessagesPatch()
+            new TransferMergePatch()
         ];
 
         foreach (var patch in patches)
@@ -429,4 +431,22 @@ public static class MailPatches
     //         }));
     //     }
     // }
+
+    public class TransferMergePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.DeclaredProperty(typeof(ItemContext), nameof(ItemContext.MergeAvailable)).GetMethod;
+        }
+
+        [PatchPostfix]
+        public static void Postfix(ItemContext __instance, ref bool __result)
+        {
+            // Allow merges from mail, like how it's already allowed from Scav transfer
+            if (__instance.ViewType == EItemViewType.TransferTrader)
+            {
+                __result = true;
+            }
+        }
+    }
 }

@@ -31,8 +31,8 @@ internal partial class Settings
     public static ConfigEntry<TransferConfirmationOption> ShowTransferConfirmations { get; set; }
     public static ConfigEntry<bool> ClickOutOfDialogs { get; set; } // Advanced
 
-    // // Gameplay
-    // public static ConfigEntry<bool> QueueHeldInputs { get; set; }
+    // Gameplay
+    public static ConfigEntry<bool> QueueHeldInputs { get; set; }
     public static ConfigEntry<bool> ToggleOrHoldAim { get; set; }
     public static ConfigEntry<bool> ToggleOrHoldInteract { get; set; }
     public static ConfigEntry<bool> ToggleOrHoldSprint { get; set; }
@@ -59,7 +59,7 @@ internal partial class Settings
 
     // Interface Keybinds
     public static ConfigEntry<KeyboardShortcut> SearchKeyBind { get; set; }
-    // public static ConfigEntry<bool> SuppressKeybindsInTextbox { get; set; }
+    public static ConfigEntry<bool> SuppressKeybindsInTextbox { get; set; }
 
     // Item Keybinds
     public static ConfigEntry<KeyboardShortcut> InspectKeyBind { get; set; }
@@ -81,7 +81,7 @@ internal partial class Settings
     public static ConfigEntry<KeyboardShortcut> LockKeyBind { get; set; }
     public static ConfigEntry<KeyboardShortcut> SelectAllOfTypeKeyBind { get; set; }
     public static ConfigEntry<KeyboardShortcut> SortingTableKeyBind { get; set; }
-    // public static ConfigEntry<KeyboardShortcut> RotateKeyBind { get; set; }
+    public static ConfigEntry<KeyboardShortcut> RotateKeyBind { get; set; }
     public static ConfigEntry<bool> DefaultSortingTableBind { get; set; } // Advanced
     public static ConfigEntry<bool> ItemContextBlocksTextInputs { get; set; } // Advanced
 
@@ -112,13 +112,13 @@ internal partial class Settings
     public static ConfigEntry<bool> AddToUnsearchedContainers { get; set; }
     // public static ConfigEntry<bool> ReorderGrids { get; set; }
     // public static ConfigEntry<bool> PrioritizeSmallerGrids { get; set; }
-    // public static ConfigEntry<bool> HighlightQuickMove { get; set; }
-    // public static ConfigEntry<bool> HighlightQuickEquip { get; set; }
+    public static ConfigEntry<bool> HighlightQuickMove { get; set; }
+    public static ConfigEntry<bool> HighlightQuickEquip { get; set; }
     public static ConfigEntry<bool> OpenAllContextMenu { get; set; }
     public static ConfigEntry<bool> TagsOverCaptions { get; set; }
     public static ConfigEntry<bool> TagBackpacks { get; set; }
     public static ConfigEntry<bool> TagVests { get; set; }
-    // public static ConfigEntry<bool> NoFitBorder { get; set; }
+    public static ConfigEntry<bool> NoFitBorder { get; set; }
 
     // // InspectWindows
     public static ConfigEntry<bool> ShowModStats { get; set; }
@@ -171,9 +171,9 @@ internal partial class Settings
     public static ConfigEntry<bool> AutoWishlistCheckFiR { get; set; }
     public static ConfigEntry<bool> RememberSearchOnExit { get; set; }
 
-    // // Weapons
-    // public static ConfigEntry<bool> ShowReloadOnInternalMags { get; set; } // Advanced
-    // public static ConfigEntry<bool> LoadAmmoOnInternalMags { get; set; }
+    // Weapons
+    public static ConfigEntry<bool> ShowReloadOnInternalMags { get; set; } // Advanced
+    public static ConfigEntry<bool> LoadAmmoOnInternalMags { get; set; }
     // public static ConfigEntry<bool> FullyDisassemble { get; set; } // Advanced
 
     // // Windows
@@ -353,15 +353,15 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // // Gameplay
-        // configEntries.Add(QueueHeldInputs = config.Bind(
-        //     Section.Gameplay,
-        //     "Queue Held Inputs",
-        //     true,
-        //     new ConfigDescription(
-        //         "Certain actions will occur as soon as the current action is complete when holding the button. Works for Aim, Reload, and Sprint. Requires that they are set to Press or Continuous (or Toggle/Hold is enabled)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        // Gameplay
+        configEntries.Add(QueueHeldInputs = config.Bind(
+            Section.Gameplay,
+            "Queue Held Inputs",
+            true,
+            new ConfigDescription(
+                "Certain actions will occur as soon as the current action is complete when holding the button. Works for Aim, Reload, and Sprint. Requires that they are set to Press or Continuous (or Toggle/Hold is enabled)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(ToggleOrHoldAim = config.Bind(
             Section.Gameplay,
@@ -564,14 +564,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(SuppressKeybindsInTextbox = config.Bind(
-        //     Section.InterfaceKeybinds,
-        //     "Block Keybinds While Typing",
-        //     true,
-        //     new ConfigDescription(
-        //         "When using a textbox, prevent keybinds bound to alphanumeric keys from firing",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(SuppressKeybindsInTextbox = config.Bind(
+            Section.InterfaceKeybinds,
+            "Block Keybinds While Typing",
+            true,
+            new ConfigDescription(
+                "When using a textbox, prevent keybinds bound to alphanumeric keys from firing",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // Item Keybinds
         configEntries.Add(InspectKeyBind = config.Bind(
@@ -745,14 +745,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(RotateKeyBind = config.Bind(
-        //     Section.ItemKeybinds,
-        //     "Rotate Item",
-        //     new KeyboardShortcut(KeyCode.R),
-        //     new ConfigDescription(
-        //         "Keybind to rotate the currently dragged item.",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(RotateKeyBind = config.Bind(
+            Section.ItemKeybinds,
+            "Rotate Item",
+            new KeyboardShortcut(KeyCode.R),
+            new ConfigDescription(
+                "Keybind to rotate the currently dragged item.",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(DefaultSortingTableBind = config.Bind(
             Section.ItemKeybinds,
@@ -940,23 +940,23 @@ internal partial class Settings
         //         null,
         //         new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(HighlightQuickMove = config.Bind(
-        //     Section.Containers,
-        //     "Highlight Quick Move Target",
-        //     true,
-        //     new ConfigDescription(
-        //         "When holding CTRL and mousing over an item, show a border around where quick moving (CTRL-clicking) will put the item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(HighlightQuickMove = config.Bind(
+            Section.Containers,
+            "Highlight Quick Move Target",
+            true,
+            new ConfigDescription(
+                "When holding CTRL and mousing over an item, show a border around where quick moving (CTRL-clicking) will put the item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(HighlightQuickEquip = config.Bind(
-        //     Section.Containers,
-        //     "Highlight Quick Equip Target",
-        //     true,
-        //     new ConfigDescription(
-        //         "When holding ALT and mousing over an item, show a border around where quick equipping (ALT-clicking) will put the item",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(HighlightQuickEquip = config.Bind(
+            Section.Containers,
+            "Highlight Quick Equip Target",
+            true,
+            new ConfigDescription(
+                "When holding ALT and mousing over an item, show a border around where quick equipping (ALT-clicking) will put the item",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         configEntries.Add(OpenAllContextMenu = config.Bind(
             Section.Containers,
@@ -994,14 +994,14 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(NoFitBorder = config.Bind(
-        //     Section.Containers,
-        //     "Show Border for Oversized Items",
-        //     true,
-        //     new ConfigDescription(
-        //         "When an item won't fit in a grid, show an outline so you can tell how it doesn't fit by",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(NoFitBorder = config.Bind(
+            Section.Containers,
+            "Show Border for Oversized Items",
+            true,
+            new ConfigDescription(
+                "When an item won't fit in a grid, show an outline so you can tell how much it doesn't fit by",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // // Inspect Windows
         configEntries.Add(ShowModStats = config.Bind(
@@ -1363,23 +1363,23 @@ internal partial class Settings
                 null,
                 new ConfigurationManagerAttributes { })));
 
-        // configEntries.Add(ShowReloadOnInternalMags = config.Bind(
-        //     Section.Weapons,
-        //     "Show Internal Mag (Re)load Context Menu",
-        //     false,
-        //     new ConfigDescription(
-        //         "The Load and Reload context menu actions are permanently disabled for weapons with internal magazines. Enable this setting if you want to see it anyway.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
+        configEntries.Add(ShowReloadOnInternalMags = config.Bind(
+            Section.Weapons,
+            "Show Internal Mag (Re)load Context Menu",
+            false,
+            new ConfigDescription(
+                "The Load and Reload context menu actions are permanently disabled for weapons with internal magazines. Enable this setting if you want to see it anyway.",
+                null,
+                new ConfigurationManagerAttributes { IsAdvanced = true })));
 
-        // configEntries.Add(LoadAmmoOnInternalMags = config.Bind(
-        //     Section.Weapons,
-        //     "Show Internal Mag Load/Unload Ammo",
-        //     true,
-        //     new ConfigDescription(
-        //         "Add context menu actions to load and unload ammo for weapons with internal magazines or multiple barrels (shotguns, revolvers, bolt actions)",
-        //         null,
-        //         new ConfigurationManagerAttributes { })));
+        configEntries.Add(LoadAmmoOnInternalMags = config.Bind(
+            Section.Weapons,
+            "Show Internal Mag Load/Unload Ammo",
+            true,
+            new ConfigDescription(
+                "Add context menu actions to load and unload ammo for weapons with internal magazines or multiple barrels (shotguns, revolvers, bolt actions)",
+                null,
+                new ConfigurationManagerAttributes { })));
 
         // configEntries.Add(FullyDisassemble = config.Bind(
         //     Section.Weapons,

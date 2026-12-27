@@ -8,9 +8,18 @@ namespace UIFixes;
 
 public static class TextboxPatches
 {
-    public static void Enable()
+    public static ModulePatch[] Enable()
     {
-        new SuppressAlphanumericCommandsPatch().Enable();
+        ModulePatch[] patches = [
+            new SuppressAlphanumericCommandsPatch()
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class SuppressAlphanumericCommandsPatch : ModulePatch
@@ -38,7 +47,10 @@ public static class TextboxPatches
                 return true;
             }
 
-            __instance.Press = InputManager.UpdateInputMatrix[0, (int)__instance.Press];
+            var array = InputManager.UpdateInputMatrix.Cast<Il2CppSystem.Array>();
+            __instance.Press = array.GetValue(0, (int)__instance.Press).Unbox<EKeyPress>();
+
+            //__instance.Press = InputManager.UpdateInputMatrix[0, (int)__instance.Press];
             return false;
         }
     }

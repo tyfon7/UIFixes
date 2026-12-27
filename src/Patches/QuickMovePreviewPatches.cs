@@ -1,6 +1,4 @@
 using System.Reflection;
-using EFT.InventoryLogic;
-using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
@@ -11,8 +9,17 @@ public static class QuickMovePreviewPatches
 {
     public static ModulePatch[] Enable()
     {
-        new InitPreviewPatch().Enable();
-        new KillPreviewPatch().Enable();
+        ModulePatch[] patches = [
+            new InitPreviewPatch(),
+            new KillPreviewPatch()
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class InitPreviewPatch : ModulePatch
@@ -23,12 +30,12 @@ public static class QuickMovePreviewPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(ItemView __instance, ItemController ___ItemController, ItemUiContext ___ItemUiContext)
+        public static void Postfix(ItemView __instance)
         {
             var previewer = __instance.GetOrAddComponent<QuickMovePreview>();
             if (previewer != null)
             {
-                previewer.Init(__instance.ItemContext, ___ItemController, ___ItemUiContext);
+                previewer.Init(__instance.ItemContext, __instance.ItemController, __instance.ItemUiContext);
             }
         }
     }

@@ -10,6 +10,8 @@ public class InputRepeater : MonoBehaviour
     private Func<bool> _retry;
     private float _timer = 0f;
 
+    public InputRepeater(IntPtr pointer) : base(pointer) { }
+
     public void BeginTrying(EGameKey gameKey, Func<bool> retry)
     {
         Reset();
@@ -62,7 +64,7 @@ public class InputRepeater : MonoBehaviour
             }
             catch (Exception ex)
             {
-                Plugin.Instance.Logger.LogError($"Error repeating {_gameKey}: {ex}");
+                Plugin.Instance.Log.LogError($"Error repeating {_gameKey}: {ex}");
                 StopTrying();
             }
         }

@@ -11,15 +11,24 @@ public static class QueueInputPatches
 {
     public static ModulePatch[] Enable()
     {
-        new AimPatch().Enable();
-        new ReloadPatch().Enable();
+        ModulePatch[] patches = [
+            new AimPatch(),
+            new ReloadPatch(),
 
-        new SprintPatch().Enable();
-        new PreSprintPatch().Enable();
+            new SprintPatch(),
+            new PreSprintPatch(),
 
-        new BreathPatch().Enable();
+            new BreathPatch(),
 
-        new MapKeyBindingsPatch().Enable();
+            new MapKeyBindingsPatch()
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class AimPatch : ModulePatch
@@ -32,13 +41,13 @@ public static class QueueInputPatches
         }
 
         [PatchPostfix]
-        public static void Postfix(Player.FirearmController __instance, bool value, Player ____player)
+        public static void Postfix(Player.FirearmController __instance, bool value)
         {
             var firearmController = __instance;
-            if (firearmController == null && ____player != null)
+            if (firearmController == null && __instance._player != null)
             {
                 // At certain times during weapon switch, the old firearm controller has been destroyed but is still hooked up, grab the new one
-                firearmController = ____player.HandsController as Player.FirearmController;
+                firearmController = __instance._player.HandsController as Player.FirearmController;
             }
 
             if (!Settings.QueueHeldInputs.Value || InAttempt || firearmController == null)
@@ -49,12 +58,12 @@ public static class QueueInputPatches
             InputRepeater repeater;
             if (value && !firearmController.IsAiming)
             {
-                repeater = ____player.GetOrAddComponent<InputRepeater>();
+                repeater = __instance._player.GetOrAddComponent<InputRepeater>();
                 repeater.BeginTrying(EGameKey.Aim, () =>
                 {
                     if (firearmController == null)
                     {
-                        firearmController = ____player.HandsController as Player.FirearmController;
+                        firearmController = __instance._player.HandsController as Player.FirearmController;
                         if (firearmController == null)
                         {
                             return true;
@@ -70,7 +79,7 @@ public static class QueueInputPatches
             }
             else if (!value)
             {
-                repeater = ____player.GetComponent<InputRepeater>();
+                repeater = __instance._player.GetComponent<InputRepeater>();
                 if (repeater != null)
                 {
                     repeater.StopTrying();
@@ -161,28 +170,25 @@ public static class QueueInputPatches
         }
     }
 
-    // Replaces Player.ToggleSprint in order to not pass true (isToggle) to EnableSprint()
+    // isToggle is seemingly always true, but it should be false
     // BSG literally wrote the code that allows you to press sprint before you start running, then made that code
     // unreachable because the sprint command is *always* a toggle.
     public class SprintPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(Player), nameof(Player.ToggleSprint));
+            return AccessTools.Method(typeof(IdlePlayerState), nameof(IdlePlayerState.EnableSprint));
         }
 
         [PatchPrefix]
-        public static bool Prefix(Player __instance)
+        public static void Prefix(ref bool isToggle)
         {
             if (!Settings.QueueHeldInputs.Value)
             {
-                return true;
+                return;
             }
 
-            bool enable = !__instance.Physical.Sprinting;
-            __instance.CurrentManagedState.EnableSprint(enable, false);
-
-            return false;
+            isToggle = false;
         }
     }
 
@@ -196,14 +202,14 @@ public static class QueueInputPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(MovementContext __instance, Player ____player)
+        public static bool Prefix(MovementContext __instance)
         {
             if (!Settings.QueueHeldInputs.Value)
             {
                 return true;
             }
 
-            if (____player.UsedSimplifiedSkeleton)
+            if (__instance._player.UsedSimplifiedSkeleton)
             {
                 return false;
             }
@@ -223,9 +229,6 @@ public static class QueueInputPatches
     // the hold-breath state when the key is held after moving.
     public class BreathPatch : ModulePatch
     {
-        private static readonly AccessTools.FieldRef<MovementContext, Player> PlayerField =
-            AccessTools.FieldRefAccess<MovementContext, Player>("_player");
-
         protected override MethodBase GetTargetMethod()
         {
             return AccessTools.Method(typeof(IdlePlayerState), nameof(IdlePlayerState.Enter));
@@ -239,7 +242,7 @@ public static class QueueInputPatches
                 return;
             }
 
-            var player = PlayerField(__instance.MovementContext);
+            var player = __instance.MovementContext._player;
             if (!player.IsYourPlayer || !player.HandsController.IsAiming)
             {
                 return;

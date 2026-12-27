@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
 using Comfort.Common;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -16,9 +14,18 @@ public static class GridHighlightPatches
 {
     public static ModulePatch[] Enable()
     {
-        new NoFitOutlinePatch().Enable();
-        new HideNoFitOutlinePatch().Enable();
-        new SilencePixelPerfectSpriteScalerPatch().Enable();
+        ModulePatch[] patches = [
+            new NoFitOutlinePatch(),
+            new HideNoFitOutlinePatch(),
+            //new SilencePixelPerfectSpriteScalerPatch()
+       ];
+
+        foreach (var patch in patches)
+        {
+            patch.Enable();
+        }
+
+        return patches;
     }
 
     public class NoFitOutlinePatch : ModulePatch
@@ -31,7 +38,7 @@ public static class GridHighlightPatches
         }
 
         [PatchPostfix]
-        public static void PatchPostfix(GridView __instance, DragItemContext itemContext, bool preview, Color ___InvalidOperationColor)
+        public static void PatchPostfix(GridView __instance, DragItemContext itemContext, bool preview)
         {
             if (!Settings.NoFitBorder.Value || preview)
             {
@@ -39,7 +46,7 @@ public static class GridHighlightPatches
             }
 
             var border = __instance.transform.Find("NoFitBorder")?.gameObject;
-            if (!__instance._highlightPanel.IsActive() || __instance._highlightPanel.color != ___InvalidOperationColor)
+            if (!__instance._highlightPanel.IsActive() || __instance._highlightPanel.color != GridView.InvalidOperationColor)
             {
                 if (border != null)
                 {
@@ -125,7 +132,7 @@ public static class GridHighlightPatches
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(GridView), nameof(GridView.HideHighlightPanel));
+            return AccessTools.Method(typeof(GridView), nameof(GridView.DisableHighlight));
         }
 
         [PatchPostfix]
@@ -141,39 +148,39 @@ public static class GridHighlightPatches
         }
     }
 
-    public class SilencePixelPerfectSpriteScalerPatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(PixelPerfectSpriteScaler), nameof(PixelPerfectSpriteScaler.Awake));
-        }
+    // public class SilencePixelPerfectSpriteScalerPatch : ModulePatch
+    // {
+    //     protected override MethodBase GetTargetMethod()
+    //     {
+    //         return AccessTools.Method(typeof(PixelPerfectSpriteScaler), nameof(PixelPerfectSpriteScaler.Awake));
+    //     }
 
-        [PatchTranspiler]
-        public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
-        {
-            bool skipping = false;
-            foreach (var instruction in instructions)
-            {
-                // Stop skipping when it hits ret
-                if (skipping && instruction.opcode == OpCodes.Ret)
-                {
-                    skipping = false;
-                }
+    //     [PatchTranspiler]
+    //     public static IEnumerable<CodeInstruction> Transpile(IEnumerable<CodeInstruction> instructions)
+    //     {
+    //         bool skipping = false;
+    //         foreach (var instruction in instructions)
+    //         {
+    //             // Stop skipping when it hits ret
+    //             if (skipping && instruction.opcode == OpCodes.Ret)
+    //             {
+    //                 skipping = false;
+    //             }
 
-                if (skipping)
-                {
-                    continue;
-                }
+    //             if (skipping)
+    //             {
+    //                 continue;
+    //             }
 
-                // Start skipping when it calls ldstr
-                if (instruction.opcode == OpCodes.Ldstr)
-                {
-                    skipping = true;
-                    continue;
-                }
+    //             // Start skipping when it calls ldstr
+    //             if (instruction.opcode == OpCodes.Ldstr)
+    //             {
+    //                 skipping = true;
+    //                 continue;
+    //             }
 
-                yield return instruction;
-            }
-        }
-    }
+    //             yield return instruction;
+    //         }
+    //     }
+    // }
 }
