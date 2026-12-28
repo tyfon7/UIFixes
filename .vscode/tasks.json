@@ -2,15 +2,21 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build",
-            "command": "dotnet",
+            "type": "dotnet",
+            "task": "build",
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
-            "type": "process",
-            "args": ["build", "-tl:off", "-clp:DisableConsoleColor", "-p:GenerateFullPaths=true"],
-            "problemMatcher": "$msCompile"
+            "label": "dotnet: build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": false,
+                "clear": true
+            }
         }
     ]
 }
