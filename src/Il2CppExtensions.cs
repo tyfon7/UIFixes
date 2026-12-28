@@ -25,4 +25,9 @@ public static class Il2CppExtensions
     {
         ui.AddDisposable((Il2CppSystem.Action)action);
     }
+
+    public static Il2CppSystem.Predicate<T> ToIl2Cpp<T>(this Predicate<T> predicate)
+    {
+        return DelegateSupport.ConvertDelegate<Il2CppSystem.Predicate<T>>(predicate);
+    }
 }

@@ -228,7 +228,7 @@ namespace UIFixes;
 
 //             if (template is MoneyTemplate)
 //             {
-//                 var sums = InventoryExtension.GetMoneySums(inventory.Stash.Grid.ContainedItems.Keys);
+//                 var sums = InventoryExtension.GetMoneySums(inventory.Stash.GetAllItems());
 //                 ECurrencyType currencyTypeById = CurrencyUtil.GetCurrencyTypeById(conditionHandoverItem.target[0]);
 //                 return sums[currencyTypeById] > 0;
 //             }
