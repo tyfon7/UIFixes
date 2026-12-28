@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Reflection;
 using Comfort.Common;
+using EFT;
 using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
+using EFT.UI.Screens;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using TMPro;
@@ -22,6 +24,7 @@ public static class ContextMenuShortcutPatches
             new ItemUiContextPatch(),
             new RotateKeybindPatch(),
             new HideoutItemViewRegisterContextPatch(),
+            new UnregisterOnScreenChangePatch(),
 
             new TradingPanelRegisterContextPatch(),
             new TradingPanelUnregisterContextPatch(),
@@ -282,6 +285,24 @@ public static class ContextMenuShortcutPatches
             // Without waiting, this somehow causes a race condition and doesn't work.
             Action registerContext = () => __instance.ItemUiContext.RegisterCurrentItemContext(__instance.ItemContext);
             __instance.WaitForEndOfFrame(registerContext);
+        }
+    }
+
+    // This is for hideout, but applies everywhere - force the current context to unregister on screen change
+    public class UnregisterOnScreenChangePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.ScreenChangeHandler));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(MainMenuShowOperation __instance, EEftScreenType eftScreenType)
+        {
+            if (ItemUiContext.Instance != null && ItemUiContext.Instance.CurrentItemContext != null)
+            {
+                ItemUiContext.Instance.UnregisterCurrentItemContext(ItemUiContext.Instance.CurrentItemContext);
+            }
         }
     }
 

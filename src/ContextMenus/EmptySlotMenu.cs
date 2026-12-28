@@ -37,7 +37,6 @@ public class EmptySlotMenu : BaseItemContextInteractions
         switch (interaction)
         {
             case EItemInfoButton.LinkedSearch:
-                Plugin.Instance.Log.LogInfo("Doing empty slot linked search");
                 Search(new(EFilterType.LinkedSearch, _slot.ParentItem.TemplateId + ":" + _slot.ID, true));
                 break;
             default:

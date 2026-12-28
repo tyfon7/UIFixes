@@ -75,7 +75,7 @@ public static class TagPatches
             }
 
             TagComponent itemComponent = __instance.Item.GetItemComponent<TagComponent>();
-            if (itemComponent == null)
+            if (itemComponent == null || string.IsNullOrEmpty(itemComponent.Name))
             {
                 return;
             }
