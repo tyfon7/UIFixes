@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Threading.Tasks;
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
+using Il2CppSystem.Threading.Tasks;
 
 using Version = SemanticVersioning.Version;
 

@@ -4,8 +4,6 @@ Quality of life improvements and fixes for SPT
 
 _Tarkov is full of annoyances, but we can fix them! Sometimes._
 
-✨ Recently added
-
 ## Added features
 
 New UI features enabled by this mod
@@ -19,9 +17,9 @@ New UI features enabled by this mod
 - Linked flea search from empty slots - find mods that fit that specific slot
 - Keybinds for most context menu actions
 - Toggle/Hold input - tap a key for "Press" mechanics, hold the key for "Continuous" mechanics
-    - Can be set for aiming, sprinting, tactical devices, headlights, and goggles/faceshields, and ✨ interact/place quest item
-- ✨ Highlight quick-move and quick-equip destination
-- ✨ Window manager remembers the status and location of open containers and inspect windows
+    - Can be set for aiming, sprinting, tactical devices, headlights, and goggles/faceshields, and interact/place quest item
+- Highlight quick-move and quick-equip destination
+- Window manager remembers the status and location of open containers and inspect windows
 
 ## Improved features
 
@@ -30,22 +28,19 @@ Existing SPT features made better
 #### Inventory
 
 - Modify equipped weapons
-- Rebind Home/End, PageUp/PageDown to work like you would expect
 - Customizable mouse scrolling speed
 - Moving stacks into containers always moves entire stack
 - Items made stackable by other mods follow normal stacking behavior
-- Synchronize stash scroll position everywhere your stash is visible
 - Insure and repair items directly from the context menu
 - Load ammo via context menu _in raid_
 - Load ammo preset will pull ammo from inventory, not just stash
-- Multi-grid vest and backpack grids reordered to be left to right, top to bottom
 - Vests and backpacks are taggable
 - Sorting will stack and combine stacks of items
 - Open->All context flyout that will recursively open nested containers to get at that innermost bag
 - Improve modding/preset dropdown usability
 - Enable context menu while searching (off by default)
-- ✨ Search In Stash - add item context menu to open the search window for that item
-- ✨ Rebind rotate key
+- Search In Stash - add item context menu to open the search window for that item
+- Rebind rotate key
 
 #### Inspect windows
 
@@ -57,14 +52,12 @@ Existing SPT features made better
 - Auto-expand descriptions when possible (great for showing extra text from mods like Item Info)
 - Quickbinds will not be removed from items you keep when you die
 - Compatible slots are now outlined in green, like the paper doll already does
-- ✨ Resize fonts for stats and description
+- Resize fonts for stats and description
 
 #### Traders
 
-- Autoswitch between buy and sell when you click trader items or control-click your own items
 - Autoselect quest items when turning in
-- Repair window remembers last used repairer, and actually updates the repair amount when you switch repairers
-- More icons on trader avatars - when their only new quests are operational (dailies/weeklies) and when you have items you could turn in
+- Repair window remembers last used repairer
 - Trader window remembers which tab you had open, and can optionally remember which trader you last looked at even when you completely close the trading screen
 
 #### Flea market
@@ -79,31 +72,26 @@ Existing SPT features made better
 
 #### Weapon modding/presets
 
-- Weapons can grow left or up, not just right and down
 - Enable zooming with mousewheel
 - Skip needless unsaved changes warnings when not actually closing the screen
-- Saving the current preset is now one-click; you don't have to confirm the name. That's what Save As... is for.
 - Open build window can filter out stock presets so you only see yours
 
 #### Hideout
 
 - Remember window state when you leave hideout without closing (e.g. when searching for a recipe item on flea)
-- Tools used in crafting will be returned to the container they were in
 
 #### In raid
 
 - Quickbind tactical devices to control them individually
-- Option to make unequipped weapons moddable in raid, optionally with multitool
 - Reloading will swap magazines in-place, instead of dropping them on the ground when there's no room
-- Grenade (✨ and consumable) quickbinds will transfer to the next grenade of the same type after throwing
-- ✨ Queued input
+- Grenade and consumable quickbinds will transfer to the next grenade/consumable of the same type after throwing
+- Queued input
     - Holding sprint before forward will work (you will sprint)
     - Holding certain actions (aim, reload, hold breath) during some other action will cause you to immediately do it when the current action is complete
 
 #### Mail
 
 - The messages window stays open when you return from transfering items
-- ✨ Attachment icon now tracks attachments, not just _new_ attachments.
 
 #### Misc
 
@@ -119,19 +107,15 @@ Fixing bugs that BSG won't or can't
 
 #### Inventory
 
-- Fix item tooltips disapparing if your mouse goes through the Quest/FoundInRaid icon (great for MoreCheckmarks)
 - Fix windows appearing partially offscreen
 - Fix modding/preset UI breaking when you click not allowed (red outlined) items
 - Fix trader items not showing "Compatible with Available" with your items
 - Fix selected barter items not being highlighted correctly
-- ✨ Disassemble weapon actually works
-- ✨ Debounce duplicate quest notifications and their ear-splitting sounds
-- ✨ Fix Revolvers/Multibarrel guns not handling most ammo interactions
-- ✨ Block alphanumeric keybinds when you're typing in a textbox
+- Block alphanumeric keybinds when you're typing in a textbox
 
 #### Weapon Modding
 
-- ✨ Fix Edit Build -> Assemble not handling duplicate mods or putting mods in the wrong slot
+- Fix Edit Build -> Assemble not handling duplicate mods or putting mods in the wrong slot
 
 #### Hideout
 
@@ -139,11 +123,7 @@ Fixing bugs that BSG won't or can't
 
 #### In raid
 
-- Remove the unimplemented door actions like "Bang & clear" that are never going to happen
 - Fix the keybind for weapons always showing up as 1, 2, and 3. Now shows your actual keybind like every other slot
-- Fix issue where clicking the eye at the wrong time during raid load would break your equipment UI for the rest of the raid
-- Fix not being able to pay the BTR man with money from your backpack or secure container if you happened to be carrying grenades
-- ✨ Fix not putting your compass away when swapping weapons
 
 #### Mail
 
@@ -171,6 +151,6 @@ public static class MultiSelect
     // Passing an ItemUiContext is optional as it will use ItemUiContext.Instance if needed
     // The second overload takes an async operation and returns a task representing the aggregate.
     public static void Apply(Action<Item> action, ItemUiContext context = null);
-    public static Task Apply(Func<Item, Task> func, ItemUiContext context = null);
+    public static Task Apply(Func<Item, Il2CppSystem.Threading.Tasks.Task> func, ItemUiContext context = null);
 }
 ```
