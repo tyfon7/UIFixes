@@ -66,7 +66,7 @@ public static class SwapPatches
             new WeaponApplyPatch(),
 
             new DetectFilterForSwapPatch(),
-            //new FixNoGridErrorPatch(),
+            new FixNoGridErrorPatch(),
             new SwapOperationRaiseEventsPatch(),
             new RememberSwapGridHoverPatch(),
             new InspectWindowUpdateStatsOnSwapPatch(),
@@ -147,7 +147,9 @@ public static class SwapPatches
             }
         }
 
-        return error is NoPossibleActionsError or CannotApplyItemError or NoPossibleActionsError or null;
+        // These errors are normal when dragging an item onto another that it can't interact with
+        // Slot.ItemFiltersWontAllowError occurs when dragging onto equipped items that have slots
+        return error is NoPossibleActionsError or CannotApplyItemError or NoPossibleActionsError or Slot.ItemFiltersWontAllowError or null;
     }
 
     private static bool CouldEverFit(DragItemContext itemContext, Item containerItem)
@@ -902,23 +904,24 @@ public static class SwapPatches
     }
 
     // Since 3.9 EFT handles slots in addition to containers here, they get the wrong error
-    // TODO: Is this fixable in 5.0? Can't patch generated methods like this anymore, they only exist in cpp (if at all)
-    // public class FixNoGridErrorPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(ItemManipulator.CG_QuickFindAppropriatePlace), nameof(ItemManipulator.CG_QuickFindAppropriatePlace.method_1));
-    //     }
+    public class FixNoGridErrorPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(
+                typeof(ItemManipulator.__c__DisplayClass27_0),
+                nameof(ItemManipulator.__c__DisplayClass27_0.Method_Internal_OperationResult_1_IItemOperationResult_IEnumerable_1_IContainer_PDM_0));
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix(ItemManipulator.CG_QuickFindAppropriatePlace __instance, IEnumerable<IContainer> containersToPut, ref OperationResult<IItemOperationResult> __result)
-    //     {
-    //         if (!containersToPut.Any(c => c is Grid) && __result.Error == __instance.noSpaceError)
-    //         {
-    //             __result = new(__instance.noActionsError);
-    //         }
-    //     }
-    // }
+        [PatchPostfix]
+        public static void Postfix(ItemManipulator.__c__DisplayClass27_0 __instance, Il2CppCollections.IEnumerable<IContainer> containersToPut, ref OperationResult<IItemOperationResult> __result)
+        {
+            if (!containersToPut.Any(c => c is Grid) && __result.Error == __instance.noSpaceError)
+            {
+                __result = new(__instance.noActionsError);
+            }
+        }
+    }
 
     // When dragging an item around, by default it updates an ItemSpecificationPanel when you drag an item on top of a slot
     // It doesn't do anything when you drag an item from a slot onto some other item elsewhere. But with swap, update the item panel then too.
