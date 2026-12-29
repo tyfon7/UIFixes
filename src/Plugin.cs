@@ -13,7 +13,7 @@ using UnityEngine.EventSystems;
 
 namespace UIFixes;
 
-[BepInPlugin("com.tyfon.uifixes", "Tyfon.UIFixes", "7.0.1")]
+[BepInPlugin("com.tyfon.uifixes", "Tyfon.UIFixes", BuildConstants.Version)]
 // [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 // [BepInDependency("xyz.pit.fireteam", BepInDependency.DependencyFlags.SoftDependency)]
 // [BepInDependency("com.lacyway.mc", BepInDependency.DependencyFlags.SoftDependency)]

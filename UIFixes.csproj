@@ -24,9 +24,7 @@
 
   <ItemGroup>
     <Reference Include="ConfigurationManager" />
-    <Reference Include="Fika.Core">
-      <HintPath>$(FikaPath)\Fika.Core.dll</HintPath>
-    </Reference>
+    <Reference Include="Fika.Core" />
   </ItemGroup>
 
   <ItemGroup>
