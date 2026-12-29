@@ -18,6 +18,7 @@ namespace UIFixes;
 // [BepInDependency("xyz.pit.fireteam", BepInDependency.DependencyFlags.SoftDependency)]
 // [BepInDependency("com.lacyway.mc", BepInDependency.DependencyFlags.SoftDependency)]
 [BepInDependency("com.bepis.bepinex.configurationmanager", BepInDependency.DependencyFlags.HardDependency)]
+[BepInDependency("com.sptushonka.seasonbackport.client", BepInDependency.DependencyFlags.SoftDependency)]
 public class Plugin : BasePlugin
 {
     public static Plugin Instance { get; private set; }
@@ -138,6 +139,7 @@ public class Plugin : BasePlugin
 
         Patches.AddRange(ServicesPatches.Enable());
         Patches.AddRange(QueueInputPatches.Enable());
+        Patches.AddRange(SeasonBackportCompatPatches.Enable());
 
         CheckForOldInterop();
     }
