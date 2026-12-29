@@ -68,6 +68,8 @@ public static class SwapPatches
             new DetectFilterForSwapPatch(),
             new FixNoGridErrorPatch(),
             new SwapOperationRaiseEventsPatch(),
+            new SilenceChattyItemRemovedExceptionPatch(),
+            new SilenceChattyRefreshItemExceptionPatch(),
             new RememberSwapGridHoverPatch(),
             new InspectWindowUpdateStatsOnSwapPatch(),
             new FixAddModFirearmOperationPatch(),
@@ -671,6 +673,56 @@ public static class SwapPatches
             {
                 LastHoveredGridItemView.OnPointerEnter(new PointerEventData(EventSystem.current));
             }
+        }
+    }
+
+    // In-raid, swapping with an equipped weapon pukes while raising one of the removed events
+    // It's inside a "Safe" invoke, so the exception is suppressed, but it spams the error log.
+    // This just silences that particular log event
+    public class SilenceChattyItemRemovedExceptionPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemRelatedViewExtensions), nameof(ItemRelatedViewExtensions.SafeOnItemRemovedInvoke));
+        }
+
+        [PatchPrefix]
+        public static bool Prefix(IRemoveHandler handler, RemoveItemEventArgs obj)
+        {
+            try
+            {
+                handler.OnItemRemoved(obj);
+            }
+            catch (Exception)
+            {
+                // ItemRelatedViewExtensions.LogException<IRemoveHandler>(handler, ex, "SafeOnItemRemovedInvoke");
+            }
+
+            return false;
+        }
+    }
+
+    public class SilenceChattyRefreshItemExceptionPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemRelatedViewExtensions), nameof(ItemRelatedViewExtensions.SafeOnRefreshItemInvoke));
+        }
+
+        [PatchPrefix]
+        public static bool Prefix(IRefreshHandler handler, RefreshItemEventArgs args)
+        {
+            try
+            {
+                handler.OnRefreshItem(args);
+            }
+            catch (Exception)
+            {
+                // ItemRelatedViewExtensions.LogException<IRefreshHandler>(handler, ex, "SafeOnRefreshItemInvoke");
+
+            }
+
+            return false;
         }
     }
 

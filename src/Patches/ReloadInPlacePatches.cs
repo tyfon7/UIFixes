@@ -199,6 +199,10 @@ public static class ReloadInPlacePatches
                 return false;
             }
 
+            // Normally this would call into Idling.ReloadMag, which does some stuff I copied here
+            __instance.CurrentOperation.DisableAimingOnReload();
+            __instance.CurrentOperation.SetTriggerPressed(false);
+
             // Weapon doesn't currently have a magazine, let the default run (will load one)
             Magazine currentMagazine = __instance.Weapon.GetCurrentMagazine();
             if (currentMagazine == null)
