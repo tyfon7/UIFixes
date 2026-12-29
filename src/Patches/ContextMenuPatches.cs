@@ -392,12 +392,7 @@ public static class ContextMenuPatches
             }
 
             IEnumerable<Item> items = MultiSelect.Active ? MultiSelect.Items.Select(ic => ic.Item) : [__instance._item];
-            IEnumerable<InsuredItem> insuranceItemes = items.Select(InsuredItem.FindOrCreate);
-            IEnumerable<InsuredItem> insurableItems = insuranceItemes.SelectMany(__instance._insurance.GetItemChildren)
-                .SelectMany(__instance._insurance.GetItemChildren)
-                .Concat(insuranceItemes)
-                .Where(i => __instance._insurance.ItemTypeAvailableForInsurance(i) && !__instance._insurance.InsuredItems.Contains(i));
-
+            IEnumerable<InsuredItem> insurableItems = InsuranceInteractions.GetInsuranceItems(items, __instance._insurance);
             if (insurableItems.Any())
             {
                 __result = SuccessfulResult.New;

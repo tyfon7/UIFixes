@@ -36,13 +36,7 @@ public class InsuranceInteractions : EmptyContextInteractions
 
     public void LoadAsync(Action callback)
     {
-        IEnumerable<InsuredItem> insuranceItems = _items.Select(InsuredItem.FindOrCreate);
-
-        _insurableItems = insuranceItems.SelectMany(_insurance.GetItemChildren)
-            .SelectMany(_insurance.GetItemChildren)
-            .Concat(insuranceItems)
-            .Where(i => _insurance.ItemTypeAvailableForInsurance(i) && !_insurance.InsuredItems.Contains(i))
-            .ToIl2CppList();
+        _insurableItems = GetInsuranceItems(_items, _insurance).ToIl2CppList();
 
         _insurance.GetInsurePriceAsync(_insurableItems, _ =>
         {
@@ -55,8 +49,8 @@ public class InsuranceInteractions : EmptyContextInteractions
 
                 string text = string.Format("<b><color=#C6C4B2>{0}</color> <color={1}>({2} ₽)</color></b>", insurer.LocalizedName, priceColor, price);
 
-                Action onClick = () => this.Insure(insurer.Id);
-                base.AddDynamicInteraction(MakeInteractionId(insurer.Id), text, onClick);
+                Action onClick = () => Insure(insurer.Id);
+                AddDynamicInteraction(MakeInteractionId(insurer.Id), text, onClick);
             }
 
             callback();
@@ -80,21 +74,25 @@ public class InsuranceInteractions : EmptyContextInteractions
         return SuccessfulResult.New;
     }
 
-    // public override bool IsActive(EInsurers button)
-    // {
-    //     return button == EInsurers.None && !_insurance.Insurers.Any();
-    // }
-
-    // public override IResult IsInteractive(EInsurers button)
-    // {
-    //     return new FailedResult("No insurers?", 0);
-    // }
-
     public override bool HasInteractions => _insurance.Insurers.Any();
 
     public override bool HasIcons
     {
         get { return false; }
+    }
+
+    public static IEnumerable<InsuredItem> GetInsuranceItems(IEnumerable<Item> items, InsuranceCompany insuranceCompany)
+    {
+        IEnumerable<InsuredItem> insuranceItems = items.Select(InsuredItem.FindOrCreate);
+
+        var children = insuranceItems.SelectMany(insuranceCompany.GetItemChildren);
+        while (children.Any())
+        {
+            insuranceItems = insuranceItems.Concat(children);
+            children = children.SelectMany(insuranceCompany.GetItemChildren);
+        }
+
+        return insuranceItems.Where(i => insuranceCompany.ItemTypeAvailableForInsurance(i) && !insuranceCompany.InsuredItems.Contains(i));
     }
 
     private static string MakeInteractionId(string traderId)
