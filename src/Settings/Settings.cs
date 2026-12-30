@@ -39,9 +39,6 @@ internal partial class Settings
     public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
     public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
     // public static ConfigEntry<bool> VariableScopeFix { get; set; } // Advanced
-    public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
-    public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
-    public static ConfigEntry<bool> ModifyEquippedPlates { get; set; }
     public static ConfigEntry<bool> EnableLoadAmmoInRaid { get; set; }
     public static ConfigEntry<bool> RebindGrenades { get; set; }
     public static ConfigEntry<bool> RebindConsumables { get; set; }
@@ -163,8 +160,6 @@ internal partial class Settings
     public static ConfigEntry<bool> AutoselectSimilar { get; set; } // Advanced
 
     // Hideout
-    public static ConfigEntry<AutoWishlistBehavior> AutoWishlistUpgrades { get; set; }
-    public static ConfigEntry<bool> AutoWishlistCheckFiR { get; set; }
     public static ConfigEntry<bool> RememberSearchOnExit { get; set; }
 
     // Weapons
@@ -400,42 +395,6 @@ internal partial class Settings
             true,
             new ConfigDescription(
                 "Prevent mousewheel actions in the inventory from affecting your scope zoom",
-                null,
-                new ConfigurationManagerAttributes { })));
-
-        // configEntries.Add(VariableScopeFix = config.Bind(
-        //     Section.Gameplay,
-        //     "Variable Scope Fix (requires restart)",
-        //     true,
-        //     new ConfigDescription(
-        //         "Fix for variable scope bug that spams errors and eventually bricks your raid. Only enabled when Fika is NOT present, since Fika has the same fix.",
-        //         null,
-        //         new ConfigurationManagerAttributes { IsAdvanced = true })));
-
-        configEntries.Add(ModifyEquippedWeapons = config.Bind(
-            Section.Gameplay,
-            "Modify Equipped Weapons",
-            true,
-            new ConfigDescription(
-                "Enable the modification of equipped weapons, including vital parts, out of raid",
-                null,
-                new ConfigurationManagerAttributes { })));
-
-        configEntries.Add(ModifyRaidWeapons = config.Bind(
-            Section.Gameplay,
-            "Modify Weapons In Raid",
-            ModRaidWeapon.Never,
-            new ConfigDescription(
-                "When to enable the modification of vital parts of unequipped weapons, in raid",
-                null,
-                new ConfigurationManagerAttributes { Synced = true })));
-
-        configEntries.Add(ModifyEquippedPlates = config.Bind(
-            Section.Gameplay,
-            "Modify Equipped Armor Plates In Raid",
-            false,
-            new ConfigDescription(
-                "Allow armor plates to be removed and inserted on equipped armor, in raid",
                 null,
                 new ConfigurationManagerAttributes { })));
 
@@ -1291,27 +1250,6 @@ internal partial class Settings
                 new ConfigurationManagerAttributes { IsAdvanced = true })));
 
         // Hideout
-        configEntries.Add(AutoWishlistUpgrades = config.Bind(
-            Section.Hideout,
-            "Hideout Upgrade Wishlisting",
-            AutoWishlistBehavior.Normal,
-            new ConfigDescription(
-                "Change the behavior of auto-wishlisting hideout upgrades, if you have that EFT feature enabled:\n" +
-                "Normal: EFT default, items will only be wishlisted if all other requirements are met\n" +
-                "Visible Upgrades: Items in any upgrade you can view will be wishlisted, even if there are rep, skill, or other upgrade requirements\n" +
-                "All Upgrades: Items will be wishlisted for every upgrade, even for areas you haven't unlocked yet",
-                null,
-                new ConfigurationManagerAttributes { })));
-
-        configEntries.Add(AutoWishlistCheckFiR = config.Bind(
-            Section.Hideout,
-            "Hideout Upgrade Wishlist Respects FiR",
-            true,
-            new ConfigDescription(
-                "Auto-wishlisted hideout upgrades will only show the hideout icon if they are FiR (and upgrades requires FiR)",
-                null,
-                new ConfigurationManagerAttributes { })));
-
         configEntries.Add(RememberSearchOnExit = config.Bind(
             Section.Hideout,
             "Remember Craft Search",
