@@ -33,16 +33,16 @@ public static class WeaponModdingPatches
 
             new SwapModsPatch(),
 
-            // new ModEquippedPatch(),
-            // new InspectLockedPatch(),
-            // new MoveCanExecutePatch(),
-            // new ModCanBeMovedPatch(),
-            // new CanDetachPatch(),
-            // new CanApplyPatch(),
-            // new LockedStatePatch(),
+            new ModEquippedPatch(),
+            new InspectLockedPatch(),
+            new MoveCanExecutePatch(),
+            new ModCanBeMovedPatch(),
+            new CanDetachPatch(),
+            new CanApplyPatch(),
+            new LockedStatePatch(),
             // new ArmorSlotAcceptRaidPatch(),
-            // // new ModRaidModdablePatch(), // Do I need this?
-            // new EmptyVitalPartsPatch(),
+            new ModRaidModdablePatch(),
+            new EmptyVitalPartsPatch(),
 
             new InAssemblePatch(),
             new LongerFullIdPatch(),
@@ -362,224 +362,224 @@ public static class WeaponModdingPatches
         }
     }
 
-    // public class ModEquippedPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(ItemContextInteractionsSwitcher), nameof(ItemContextInteractionsSwitcher.IsInteractive));
-    //     }
+    public class ModEquippedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemContextInteractionsSwitcher), nameof(ItemContextInteractionsSwitcher.IsInteractive));
+        }
 
-    //     // Enable/disable options in the context menu
-    //     [PatchPostfix]
-    //     public static void Postfix(ItemContextInteractionsSwitcher __instance, EItemInfoButton button, ref IResult __result)
-    //     {
-    //         // These two are only visible out of raid, enable them
-    //         if (Settings.ModifyEquippedWeapons.Value && (button == EItemInfoButton.Modding || button == EItemInfoButton.EditBuild))
-    //         {
-    //             if (__result.Succeed || !Singleton<BonusController>.Instance.HasBonus(EBonusType.UnlockWeaponModification))
-    //             {
-    //                 return;
-    //             }
+        // Enable/disable options in the context menu
+        [PatchPostfix]
+        public static void Postfix(ItemContextInteractionsSwitcher __instance, EItemInfoButton button, ref IResult __result)
+        {
+            // These two are only visible out of raid, enable them
+            if (Settings.ModifyEquippedWeapons.Value && (button == EItemInfoButton.Modding || button == EItemInfoButton.EditBuild))
+            {
+                if (__result.Succeed || !Singleton<BonusController>.Instance.HasBonus(EBonusType.UnlockWeaponModification))
+                {
+                    return;
+                }
 
-    //             __result = SuccessfulResult.New;
-    //             return;
-    //         }
+                __result = SuccessfulResult.New;
+                return;
+            }
 
-    //         // This is surprisingly active in raid? Only enable out of raid.
-    //         if (button == EItemInfoButton.Disassemble)
-    //         {
-    //             if (!Plugin.InRaid() && Settings.ModifyEquippedWeapons.Value)
-    //             {
-    //                 __result = SuccessfulResult.New;
-    //                 return;
-    //             }
-    //         }
+            // This is surprisingly active in raid? Only enable out of raid.
+            if (button == EItemInfoButton.Disassemble)
+            {
+                if (!Plugin.InRaid() && Settings.ModifyEquippedWeapons.Value)
+                {
+                    __result = SuccessfulResult.New;
+                    return;
+                }
+            }
 
-    //         // These are on mods & armor plates; normally the context menu is disabled so these are individually not disabled
-    //         // Need to do the disabling as appropriate
-    //         if (button == EItemInfoButton.Uninstall || button == EItemInfoButton.Discard)
-    //         {
-    //             if (!CanModify(__instance._item, __instance._itemController as InventoryController, out string error))
-    //             {
-    //                 __result = new FailedResult(error);
-    //                 return;
-    //             }
-    //         }
-    //     }
-    // }
+            // These are on mods & armor plates; normally the context menu is disabled so these are individually not disabled
+            // Need to do the disabling as appropriate
+            if (button == EItemInfoButton.Uninstall || button == EItemInfoButton.Discard)
+            {
+                if (!CanModify(__instance._item, __instance._itemController as InventoryController, out string error))
+                {
+                    __result = new FailedResult(error);
+                    return;
+                }
+            }
+        }
+    }
 
-    // public class InspectLockedPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(ModSlotView), nameof(ModSlotView.ModLock));
-    //     }
+    public class InspectLockedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ModSlotView), nameof(ModSlotView.ModLock));
+        }
 
-    //     // Enable context menu on normally unmoddable slots, maybe keep them gray
-    //     [PatchPostfix]
-    //     public static void Postfix(ModSlotView __instance)
-    //     {
-    //         if (__instance.Slot.Locked)
-    //         {
-    //             // Soft armor slots - make them interactable for basic functionality (still can't be moved)
-    //             if (__instance.TryGetArmorSlot(out _, out _))
-    //             {
-    //                 __instance._canvasGroup.blocksRaycasts = true;
-    //                 __instance._canvasGroup.interactable = true;
-    //             }
+        // Enable context menu on normally unmoddable slots, maybe keep them gray
+        [PatchPostfix]
+        public static void Postfix(ModSlotView __instance)
+        {
+            if (__instance.Slot.Locked)
+            {
+                // Soft armor slots - make them interactable for basic functionality (still can't be moved)
+                if (__instance.TryGetArmorSlot(out _, out _))
+                {
+                    __instance._canvasGroup.blocksRaycasts = true;
+                    __instance._canvasGroup.interactable = true;
+                }
 
-    //             return;
-    //         }
+                return;
+            }
 
-    //         // Keep it grayed out and warning text if its not draggable, even if context menu is enabled
-    //         if (CanModify(__instance.Slot.ContainedItem, __instance.ItemController as InventoryController, out _))
-    //         {
-    //             __instance._locked = false;
-    //             __instance._canvasGroup.alpha = 1f;
-    //         }
+            // Keep it grayed out and warning text if its not draggable, even if context menu is enabled
+            if (CanModify(__instance.Slot.ContainedItem, __instance.ItemController as InventoryController, out _))
+            {
+                __instance._locked = false;
+                __instance._canvasGroup.alpha = 1f;
+            }
 
-    //         __instance._canvasGroup.blocksRaycasts = true;
-    //         __instance._canvasGroup.interactable = true;
-    //     }
-    // }
+            __instance._canvasGroup.blocksRaycasts = true;
+            __instance._canvasGroup.interactable = true;
+        }
+    }
 
-    // public class MoveCanExecutePatch : ModulePatch
-    // {
-    //     public static ItemController TraderController;
+    public class MoveCanExecutePatch : ModulePatch
+    {
+        public static ItemController TraderController;
 
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(MoveResult), nameof(MoveResult.CanExecute));
-    //     }
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(MoveResult), nameof(MoveResult.CanExecute));
+        }
 
-    //     [PatchPrefix]
-    //     public static void Prefix(ItemController itemController)
-    //     {
-    //         TraderController = itemController;
-    //     }
+        [PatchPrefix]
+        public static void Prefix(ItemController itemController)
+        {
+            TraderController = itemController;
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix()
-    //     {
-    //         TraderController = null;
-    //     }
-    // }
+        [PatchPostfix]
+        public static void Postfix()
+        {
+            TraderController = null;
+        }
+    }
 
-    // public class ModCanBeMovedPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(Mod), nameof(Mod.CanBeMoved));
-    //     }
+    public class ModCanBeMovedPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(Mod), nameof(Mod.CanBeMoved));
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix(Mod __instance, IContainer toContainer, ref Option<bool> __result)
-    //     {
-    //         if (__result.Succeeded)
-    //         {
-    //             return;
-    //         }
+        [PatchPostfix]
+        public static void Postfix(Mod __instance, IContainer toContainer, ref Option<bool> __result)
+        {
+            if (__result.Succeeded)
+            {
+                return;
+            }
 
-    //         var inventoryController = MoveCanExecutePatch.TraderController as InventoryController;
-    //         if (!CanModify(__instance, inventoryController, out _))
-    //         {
-    //             return;
-    //         }
+            var inventoryController = MoveCanExecutePatch.TraderController as InventoryController;
+            if (!CanModify(__instance, inventoryController, out _))
+            {
+                return;
+            }
 
-    //         if (toContainer is not Slot toSlot || !CanModify(new Slot.ProtectedSlotItemAddress(toSlot), inventoryController, out _))
-    //         {
-    //             return;
-    //         }
+            if (toContainer is not Slot toSlot || !CanModify(new Slot.ProtectedSlotItemAddress(toSlot), inventoryController, out _))
+            {
+                return;
+            }
 
-    //         __result = true;
-    //     }
-    // }
+            __result = true;
+        }
+    }
 
-    // public class CanDetachPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.MovePathCheck));
-    //     }
+    public class CanDetachPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemManipulator), nameof(ItemManipulator.MovePathCheck));
+        }
 
-    //     // This gets invoked when dragging items around between slots
-    //     [PatchPostfix]
-    //     public static void Postfix(Item item, ItemAddress to, ItemController itemController, ref Option<None> __result)
-    //     {
-    //         if (item is not Mod && item is not ArmorPlate)
-    //         {
-    //             return;
-    //         }
+        // This gets invoked when dragging items around between slots
+        [PatchPostfix]
+        public static void Postfix(Item item, ItemAddress to, ItemController itemController, ref Option<None> __result)
+        {
+            if (item is not Mod && item is not ArmorPlate)
+            {
+                return;
+            }
 
-    //         var inventoryController = itemController as InventoryController;
+            var inventoryController = itemController as InventoryController;
 
-    //         bool canModify = CanModify(item, inventoryController, out _) && CanModify(to, inventoryController, out _);
-    //         if (canModify == __result.Succeeded)
-    //         {
-    //             // In agreement, just check the error is best to show
-    //             if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool &&
-    //                 (__result.Error is NotRaidModdableError || __result.Error is CannotModifyVitalInRaidError))
-    //             {
-    //                 // Double check this is an unequipped weapon
-    //                 Weapon weapon = item.GetRootItemNotEquipment() as Weapon ?? to.GetRootItemNotEquipment() as Weapon;
+            bool canModify = CanModify(item, inventoryController, out _) && CanModify(to, inventoryController, out _);
+            if (canModify == __result.Succeeded)
+            {
+                // In agreement, just check the error is best to show
+                if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool &&
+                    (__result.Error is NotRaidModdableError || __result.Error is CannotModifyVitalInRaidError))
+                {
+                    // Double check this is an unequipped weapon
+                    Weapon weapon = item.GetRootItemNotEquipment() as Weapon ?? to.GetRootItemNotEquipment() as Weapon;
 
-    //                 if (weapon != null)
-    //                 {
-    //                     bool equipped = inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
-    //                     __result = equipped ? new VitalPartInHandsError() : new NotModdableWithoutMultitoolError(item);
-    //                 }
-    //             }
-    //         }
+                    if (weapon != null)
+                    {
+                        bool equipped = inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
+                        __result = equipped ? new VitalPartInHandsError() : new NotModdableWithoutMultitoolError(item);
+                    }
+                }
+            }
 
-    //         if (__result.Failed && canModify)
-    //         {
-    //             // Override result with success if DestinationCheck passes
-    //             var destinationCheck = ItemManipulator.DestinationCheck(item.Parent, to, itemController);
-    //             if (destinationCheck.Failed)
-    //             {
-    //                 return;
-    //             }
+            if (__result.Failed && canModify)
+            {
+                // Override result with success if DestinationCheck passes
+                var destinationCheck = ItemManipulator.DestinationCheck(item.Parent, to, itemController);
+                if (destinationCheck.Failed)
+                {
+                    return;
+                }
 
-    //             __result = default;
-    //         }
-    //         else if (__result.Succeeded && !canModify)
-    //         {
-    //             // Some actions had nothing preventing them except making the slot not block raycasts. Need to supply the error in these cases
-    //             if (item is Mod)
-    //             {
-    //                 __result = new VitalPartInHandsError();
-    //             }
-    //             else if (item is ArmorPlate)
-    //             {
-    //                 __result = new ArmorPlatesInRaidError();
-    //             }
-    //             else
-    //             {
-    //                 __result = new StringError("UIFixes: Unexpected type failed CanModify");
-    //             }
-    //         }
-    //     }
+                __result = default;
+            }
+            else if (__result.Succeeded && !canModify)
+            {
+                // Some actions had nothing preventing them except making the slot not block raycasts. Need to supply the error in these cases
+                if (item is Mod)
+                {
+                    __result = new VitalPartInHandsError();
+                }
+                else if (item is ArmorPlate)
+                {
+                    __result = new ArmorPlatesInRaidError();
+                }
+                else
+                {
+                    __result = new StringError("UIFixes: Unexpected type failed CanModify");
+                }
+            }
+        }
 
-    //     private class VitalPartInHandsError : InventoryError
-    //     {
-    //         public VitalPartInHandsError(IntPtr pointer) : base(pointer) { }
+        private class VitalPartInHandsError : InventoryError
+        {
+            public VitalPartInHandsError(IntPtr pointer) : base(pointer) { }
 
-    //         public VitalPartInHandsError() : base(ClassInjector.DerivedConstructorPointer<VitalPartInHandsError>())
-    //         {
-    //             ClassInjector.DerivedConstructorBody(this);
-    //             ClassInjector.InvokeBaseConstructor<InventoryError>(this);
-    //         }
+            public VitalPartInHandsError() : base(ClassInjector.DerivedConstructorPointer<VitalPartInHandsError>())
+            {
+                ClassInjector.DerivedConstructorBody(this);
+                ClassInjector.InvokeBaseConstructor<InventoryError>(this);
+            }
 
-    //         public override string GetLocalizedDescription()
-    //         {
-    //             return ToString().Localized();
-    //         }
+            public override string GetLocalizedDescription()
+            {
+                return ToString().Localized();
+            }
 
-    //         public override string ToString()
-    //         {
-    //             return "Vital mod weapon in hands";
-    //         }
-    //     }
+            public override string ToString()
+            {
+                return "Vital mod weapon in hands";
+            }
+        }
 
     //     private class ArmorPlatesInRaidError : InventoryError
     //     {
@@ -601,115 +601,115 @@ public static class WeaponModdingPatches
     //             return "Equipped locked slot";
     //         }
     //     }
-    // }
+    }
 
-    // public class CanApplyPatch : ModulePatch
-    // {
-    //     public static bool SuccessOverride = false;
+    public class CanApplyPatch : ModulePatch
+    {
+        public static bool SuccessOverride = false;
 
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(CompoundItem), nameof(CompoundItem.Apply));
-    //     }
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(CompoundItem), nameof(CompoundItem.Apply));
+        }
 
-    //     [PatchPrefix]
-    //     public static void Prefix(CompoundItem __instance, ItemController itemController, Item item)
-    //     {
-    //         if (!Plugin.InRaid())
-    //         {
-    //             return;
-    //         }
+        [PatchPrefix]
+        public static void Prefix(CompoundItem __instance, ItemController itemController, Item item)
+        {
+            if (!Plugin.InRaid())
+            {
+                return;
+            }
 
-    //         // Moving to a weapon
-    //         Weapon weapon = __instance as Weapon;
-    //         if (weapon == null)
-    //         {
-    //             // From a weapon
-    //             weapon = item.GetRootItemNotEquipment() as Weapon;
-    //         }
+            // Moving to a weapon
+            Weapon weapon = __instance as Weapon;
+            if (weapon == null)
+            {
+                // From a weapon
+                weapon = item.GetRootItemNotEquipment() as Weapon;
+            }
 
-    //         if (weapon == null)
-    //         {
-    //             return;
-    //         }
+            if (weapon == null)
+            {
+                return;
+            }
 
-    //         var inventoryController = itemController as InventoryController;
-    //         bool equipped = inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
+            var inventoryController = itemController as InventoryController;
+            bool equipped = inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
 
-    //         // No changes to equipped weapons
-    //         if (!equipped)
-    //         {
-    //             SuccessOverride = CanModify(weapon, inventoryController, out _);
-    //         }
-    //     }
+            // No changes to equipped weapons
+            if (!equipped)
+            {
+                SuccessOverride = CanModify(weapon, inventoryController, out _);
+            }
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix(CompoundItem __instance, ItemController itemController, Item item, ref OperationResult __result)
-    //     {
-    //         SuccessOverride = false;
+        [PatchPostfix]
+        public static void Postfix(CompoundItem __instance, ItemController itemController, Item item, ref OperationResult __result)
+        {
+            SuccessOverride = false;
 
-    //         if (__result.Succeeded)
-    //         {
-    //             return;
-    //         }
+            if (__result.Succeeded)
+            {
+                return;
+            }
 
-    //         // Moving to a weapon
-    //         Weapon weapon = __instance as Weapon;
-    //         if (weapon == null)
-    //         {
-    //             // From a weapon
-    //             weapon = item.GetRootItemNotEquipment() as Weapon;
-    //         }
+            // Moving to a weapon
+            Weapon weapon = __instance as Weapon;
+            if (weapon == null)
+            {
+                // From a weapon
+                weapon = item.GetRootItemNotEquipment() as Weapon;
+            }
 
-    //         if (weapon == null)
-    //         {
-    //             return;
-    //         }
+            if (weapon == null)
+            {
+                return;
+            }
 
-    //         bool equipped = itemController is InventoryController inventoryController && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
+            bool equipped = itemController is InventoryController inventoryController && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon);
 
-    //         // If setting is multitool, may need to change some errors
-    //         if (!equipped && Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool)
-    //         {
-    //             if (__result.Error is NotRaidModdableError || __result.Error is CannotModifyVitalInRaidError)
-    //             {
-    //                 __result = new NotModdableWithoutMultitoolError(__instance);
-    //             }
-    //         }
-    //     }
-    // }
+            // If setting is multitool, may need to change some errors
+            if (!equipped && Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool)
+            {
+                if (__result.Error is NotRaidModdableError || __result.Error is CannotModifyVitalInRaidError)
+                {
+                    __result = new NotModdableWithoutMultitoolError(__instance);
+                }
+            }
+        }
+    }
 
-    // public class LockedStatePatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Method(typeof(ItemSpecificationPanel), nameof(ItemSpecificationPanel.GetModLockedState));
-    //     }
+    public class LockedStatePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(ItemSpecificationPanel), nameof(ItemSpecificationPanel.GetModLockedState));
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix(ItemSpecificationPanel __instance, Slot slot, ref Il2CppCollections.KeyValuePair<EModLockedState, ModSlotView.TooltipData> __result)
-    //     {
-    //         if (__result.Value.Error == "<color=red>" + "Raid lock".Localized() + "</color>")
-    //         {
-    //             if (CanModify(slot, __instance._itemController as InventoryController, out string error))
-    //             {
-    //                 __result = new(EModLockedState.Unlocked, new()
-    //                 {
-    //                     Error = string.Empty,
-    //                     ItemName = __result.Value.ItemName
-    //                 });
-    //             }
-    //             else
-    //             {
-    //                 __result = new(EModLockedState.RaidLock, new()
-    //                 {
-    //                     Error = "<color=red>" + error.Localized() + "</color>",
-    //                     ItemName = __result.Value.ItemName
-    //                 });
-    //             }
-    //         }
-    //     }
-    // }
+        [PatchPostfix]
+        public static void Postfix(ItemSpecificationPanel __instance, Slot slot, ref Il2CppCollections.KeyValuePair<EModLockedState, ModSlotView.TooltipData> __result)
+        {
+            if (__result.Value.Error == "<color=red>" + "Raid lock".Localized() + "</color>")
+            {
+                if (CanModify(slot, __instance._itemController as InventoryController, out string error))
+                {
+                    __result = new(EModLockedState.Unlocked, new()
+                    {
+                        Error = string.Empty,
+                        ItemName = __result.Value.ItemName
+                    });
+                }
+                else
+                {
+                    __result = new(EModLockedState.RaidLock, new()
+                    {
+                        Error = "<color=red>" + error.Localized() + "</color>",
+                        ItemName = __result.Value.ItemName
+                    });
+                }
+            }
+        }
+    }
 
     // Putting plates in during raid ultimately comes to this one function: a sublcass of slot for armor plates
     // that rejects everything when equipped + inraid
@@ -731,39 +731,39 @@ public static class WeaponModdingPatches
     //     }
     // }
 
-    // public class ModRaidModdablePatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Property(typeof(Mod), nameof(Mod.RaidModdable)).GetMethod;
-    //     }
+    public class ModRaidModdablePatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Property(typeof(Mod), nameof(Mod.RaidModdable)).GetMethod;
+        }
 
-    //     [PatchPostfix]
-    //     public static void Postfix(ref bool __result)
-    //     {
-    //         __result = __result || CanApplyPatch.SuccessOverride;
-    //     }
-    // }
+        [PatchPostfix]
+        public static void Postfix(ref bool __result)
+        {
+            __result = __result || CanApplyPatch.SuccessOverride;
+        }
+    }
 
-    // public class EmptyVitalPartsPatch : ModulePatch
-    // {
-    //     protected override MethodBase GetTargetMethod()
-    //     {
-    //         return AccessTools.Property(typeof(CompoundItem), nameof(CompoundItem.VitalParts)).GetMethod;
-    //     }
+    public class EmptyVitalPartsPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Property(typeof(CompoundItem), nameof(CompoundItem.VitalParts)).GetMethod;
+        }
 
-    //     [PatchPrefix]
-    //     public static bool Prefix(ref IEnumerable<Slot> __result)
-    //     {
-    //         if (CanApplyPatch.SuccessOverride)
-    //         {
-    //             __result = [];
-    //             return false;
-    //         }
+        [PatchPrefix]
+        public static bool Prefix(ref IEnumerable<Slot> __result)
+        {
+            if (CanApplyPatch.SuccessOverride)
+            {
+                __result = [];
+                return false;
+            }
 
-    //         return true;
-    //     }
-    // }
+            return true;
+        }
+    }
 
     // Track if assembling for LongerFullIdPatch below
     public class InAssemblePatch : ModulePatch
@@ -828,117 +828,117 @@ public static class WeaponModdingPatches
         return fullId;
     }
 
-    // private static bool CanModify(Item item, InventoryController inventoryController, out string error)
-    // {
-    //     return CanModify(item, item?.Parent, inventoryController, out error);
-    // }
+    private static bool CanModify(Item item, InventoryController inventoryController, out string error)
+    {
+        return CanModify(item, item?.Parent, inventoryController, out error);
+    }
 
-    // private static bool CanModify(Slot slot, InventoryController inventoryController, out string error)
-    // {
-    //     return CanModify(slot.ContainedItem, slot.CreateItemAddress(), inventoryController, out error);
-    // }
+    private static bool CanModify(Slot slot, InventoryController inventoryController, out string error)
+    {
+        return CanModify(slot.ContainedItem, slot.CreateItemAddress(), inventoryController, out error);
+    }
 
-    // private static bool CanModify(ItemAddress itemAddress, InventoryController inventoryController, out string error)
-    // {
-    //     return CanModify(null, itemAddress, inventoryController, out error);
-    // }
+    private static bool CanModify(ItemAddress itemAddress, InventoryController inventoryController, out string error)
+    {
+        return CanModify(null, itemAddress, inventoryController, out error);
+    }
 
-    // private static bool CanModify(Item item, ItemAddress itemAddress, InventoryController inventoryController, out string error)
-    // {
-    //     error = null;
+    private static bool CanModify(Item item, ItemAddress itemAddress, InventoryController inventoryController, out string error)
+    {
+        error = null;
 
-    //     // If itemAddress is null, we're in a bad place
-    //     if (itemAddress == null)
-    //     {
-    //         error = "Item address is null";
-    //         return false;
-    //     }
+        // If itemAddress is null, we're in a bad place
+        if (itemAddress == null)
+        {
+            error = "Item address is null";
+            return false;
+        }
 
-    //     if (itemAddress is not SlotItemAddress slotItemAddress)
-    //     {
-    //         // If there's no slot, it's just a normal grid?
-    //         return true;
-    //     }
+        if (itemAddress is not SlotItemAddress slotItemAddress)
+        {
+            // If there's no slot, it's just a normal grid?
+            return true;
+        }
 
-    //     var slot = slotItemAddress.Slot;
+        var slot = slotItemAddress.Slot;
 
-    //     // Locked slots: never
-    //     if (slot.Locked)
-    //     {
-    //         return false;
-    //     }
+        // Locked slots: never
+        if (slot.Locked)
+        {
+            return false;
+        }
 
-    //     // If it's raid moddable and not in a vital slot, then it's all good
-    //     if (item is Mod mod && mod.RaidModdable && !slot.Required)
-    //     {
-    //         return true;
-    //     }
+        // If it's raid moddable and not in a vital slot, then it's all good
+        if (item is Mod mod && mod.RaidModdable && !slot.Required)
+        {
+            return true;
+        }
 
-    //     Item rootItem = itemAddress.GetRootItemNotEquipment();
-    //     if (rootItem.CurrentAddress == null)
-    //     {
-    //         return true;
-    //     }
+        Item rootItem = itemAddress.GetRootItemNotEquipment();
+        if (rootItem.CurrentAddress == null)
+        {
+            return true;
+        }
 
-    //     if (rootItem is Weapon weapon)
-    //     {
-    //         // If the slot is not a required slot, allow it (item is null here, checking the empty destination slot)
-    //         return !slot.Required || CanModify(weapon, inventoryController, out error);
-    //     }
-    //     else if (item is ArmorPlate && rootItem is Armor or Vest)
-    //     {
-    //         if (!Plugin.InRaid())
-    //         {
-    //             return true;
-    //         }
+        if (rootItem is Weapon weapon)
+        {
+            // If the slot is not a required slot, allow it (item is null here, checking the empty destination slot)
+            return !slot.Required || CanModify(weapon, inventoryController, out error);
+        }
+        else if (item is ArmorPlate && rootItem is Armor or Vest)
+        {
+            if (!Plugin.InRaid())
+            {
+                return true;
+            }
 
-    //         if (inventoryController != null && inventoryController.ID == rootItem.Owner.ID && inventoryController.IsItemEquipped(rootItem))
-    //         {
-    //             return Settings.ModifyEquippedPlates.Value;
-    //         }
-    //     }
+            if (inventoryController != null && inventoryController.ID == rootItem.Owner.ID && inventoryController.IsItemEquipped(rootItem))
+            {
+                return Settings.ModifyEquippedPlates.Value;
+            }
+        }
 
-    //     return true;
-    // }
+        return true;
+    }
 
-    // private static bool CanModify(Weapon weapon, InventoryController inventoryController, out string error)
-    // {
-    //     error = null;
+    private static bool CanModify(Weapon weapon, InventoryController inventoryController, out string error)
+    {
+        error = null;
 
-    //     // Can't modify weapon in player's hands
-    //     if (inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon))
-    //     {
-    //         if (Plugin.InRaid() || !Settings.ModifyEquippedWeapons.Value)
-    //         {
-    //             error = "Vital mod weapon in hands";
-    //             return false;
-    //         }
-    //     }
+        // Can't modify weapon in player's hands
+        if (inventoryController != null && inventoryController.ID == weapon.Owner.ID && inventoryController.IsItemEquipped(weapon))
+        {
+            if (Plugin.InRaid() || !Settings.ModifyEquippedWeapons.Value)
+            {
+                error = "Vital mod weapon in hands";
+                return false;
+            }
+        }
 
-    //     // Not in raid, not in hands: anything is possible
-    //     if (!Plugin.InRaid())
-    //     {
-    //         return true;
-    //     }
+        // Not in raid, not in hands: anything is possible
+        if (!Plugin.InRaid())
+        {
+            return true;
+        }
 
-    //     if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.Never)
-    //     {
-    //         error = "Inventory Errors/Not moddable in raid";
-    //         return false;
-    //     }
+        if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.Never)
+        {
+            error = "Inventory Errors/Not moddable in raid";
+            return false;
+        }
 
-    //     if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool)
-    //     {
-    //         bool hasMultitool = inventoryController != null &&
-    //             inventoryController.Inventory.Equipment.GetAllItems().Any(i => i.Template.IsChildOf(MultitoolTypeId));
+        if (Settings.ModifyRaidWeapons.Value == ModRaidWeapon.WithTool)
+        {
+            bool hasMultitool = inventoryController != null &&
+                inventoryController.Inventory.Equipment.GetAllItems().Any(i => i.Template.IsChildOf(MultitoolTypeId));
 
-    //         if (!hasMultitool)
-    //         {
-    //             error = "Inventory Errors/Not moddable without multitool";
-    //             return false;
-    //         }
-    //     }
+            if (!hasMultitool)
+            {
+                error = "Inventory Errors/Not moddable without multitool";
+                return false;
+            }
+        }
 
-    //     return true;
-    // }
+        return true;
+    }
 }
