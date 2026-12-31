@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Reflection;
 using Comfort.Common;
 using EFT;
@@ -6,11 +7,11 @@ using EFT.Communications;
 using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
-using EFT.UI.Screens;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace UIFixes;
 
@@ -24,7 +25,6 @@ public static class ContextMenuShortcutPatches
             new ItemUiContextPatch(),
             new RotateKeybindPatch(),
             new HideoutItemViewRegisterContextPatch(),
-            new UnregisterOnScreenChangePatch(),
 
             new TradingPanelRegisterContextPatch(),
             new TradingPanelUnregisterContextPatch(),
@@ -52,6 +52,13 @@ public static class ContextMenuShortcutPatches
         {
             // Need an item context to operate on
             ItemContext itemContext = __instance.CurrentItemContext;
+
+            // Unity doesn't send pointer exit to inactive objects, so the context can get stuck if its screen is hidden
+            if (itemContext != null && !IsHovered(itemContext))
+            {
+                __instance.UnregisterCurrentItemContext(itemContext);
+                itemContext = null;
+            }
 
             // itemContext is what the mouse is over
             // __instance._dragItemContext is the currently dragged item
@@ -187,6 +194,19 @@ public static class ContextMenuShortcutPatches
             Interactions = null;
         }
 
+        private static bool IsHovered(ItemContext itemContext)
+        {
+            var inputModule = EventSystem.current?.currentInputModule?.TryCast<PointerInputModule>();
+            GameObject hovered = inputModule?.GetLastPointerEventData(-1)?.pointerEnter; // -1 is the mouse
+            if (hovered == null || !hovered.activeInHierarchy)
+            {
+                return false;
+            }
+
+            return hovered.GetComponentsInParent<ItemView>().Any(v => v.ItemContext == itemContext) ||
+                hovered.GetComponentInParent<TradingRequisitePanel>()?._itemContext == itemContext;
+        }
+
         private static void TryInteraction(ItemUiContext itemUiContext, ItemContext itemContext, EItemInfoButton interaction, EItemInfoButton[] fallbackInteractions = null)
         {
             Interactions ??= itemUiContext.GetItemContextInteractions(itemContext);
@@ -285,24 +305,6 @@ public static class ContextMenuShortcutPatches
             // Without waiting, this somehow causes a race condition and doesn't work.
             Action registerContext = () => __instance.ItemUiContext.RegisterCurrentItemContext(__instance.ItemContext);
             __instance.WaitForEndOfFrame(registerContext);
-        }
-    }
-
-    // This is for hideout, but applies everywhere - force the current context to unregister on screen change
-    public class UnregisterOnScreenChangePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.Method(typeof(MainMenuShowOperation), nameof(MainMenuShowOperation.ScreenChangeHandler));
-        }
-
-        [PatchPostfix]
-        public static void Postfix(MainMenuShowOperation __instance, EEftScreenType eftScreenType)
-        {
-            if (ItemUiContext.Instance != null && ItemUiContext.Instance.CurrentItemContext != null)
-            {
-                ItemUiContext.Instance.UnregisterCurrentItemContext(ItemUiContext.Instance.CurrentItemContext);
-            }
         }
     }
 
