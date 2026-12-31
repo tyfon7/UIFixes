@@ -824,22 +824,6 @@ public static class SwapPatches
             }
 
             var result = ItemManipulator.Swap(item, itemToAddress, targetItem, targetToAddress, itemController, simulate);
-            if (result.Failed && result.Error is ItemManipulator.ResizeError)
-            {
-                // When the slot is a weapon mod slot and this swap would trigger a resize, the resize left/up code needs to run
-                // TODO: Re-enable with resize patches
-                // Item weapon = itemToAddress.GetRootItemNotEquipment();
-                // if (weapon != null)
-                // {
-                //     WeaponModdingPatches.TryMoving(
-                //         weapon,
-                //         itemController,
-                //         simulate,
-                //         ref result,
-                //         () => ItemManipulator.Swap(item, itemToAddress, targetItem, targetToAddress, itemController, simulate));
-                // }
-            }
-
             operation = result;
             return result.Succeeded;
         }

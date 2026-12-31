@@ -114,6 +114,7 @@ public class Plugin : BasePlugin
         Patches.AddRange(LimitDragPatches.Enable());
 
         Patches.AddRange(WeaponModdingPatches.Enable());
+        Patches.AddRange(ItemResizePatches.Enable());
         Patches.AddRange(TagPatches.Enable());
         Patches.AddRange(OperationQueuePatches.Enable());
         Patches.AddRange(SliderPatches.Enable());

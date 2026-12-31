@@ -73,16 +73,3 @@ public static class ExtraItemViewStatsProperties
     public static bool GetHideMods(this ItemViewStats itemViewStats) => PropertiesTable.GetOrCreateValue(itemViewStats).HideMods;
     public static void SetHideMods(this ItemViewStats itemViewStats, bool value) => PropertiesTable.GetOrCreateValue(itemViewStats).HideMods = value;
 }
-
-public static class ExtraOperationProperties
-{
-    private static readonly ConditionalWeakTable<IOperationResult, Properties> PropertiesTable = [];
-
-    private class Properties
-    {
-        public MoveResult ExtraMoveOperation;
-    }
-
-    public static MoveResult GetExtraMoveOperation(this IOperationResult op) => PropertiesTable.GetOrCreateValue(op).ExtraMoveOperation;
-    public static void SetExtraMoveOperation(this IOperationResult op, MoveResult operation) => PropertiesTable.GetOrCreateValue(op).ExtraMoveOperation = operation;
-}
