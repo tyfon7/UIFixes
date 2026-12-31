@@ -1648,14 +1648,14 @@ public static class MultiSelectPatches
         [PatchPrefix]
         public static void Prefix(ref Il2CppCollections.IEnumerable<IContainer> containersToPut)
         {
-            if (!MultiSelect.Active || FindOrigin == null)
+            if (!MultiSelect.Active)
             {
                 return;
             }
 
             InQuickFindAppropriatePlace = true;
 
-            if (!containersToPut.Any(g => (Il2CppObjectBase)g == FindOrigin.Grid))
+            if (FindOrigin == null || !containersToPut.Any(g => (Il2CppObjectBase)g == FindOrigin.Grid))
             {
                 return;
             }
