@@ -38,6 +38,9 @@ internal partial class Settings
     public static ConfigEntry<bool> ToggleOrHoldGoggles { get; set; }
     public static ConfigEntry<bool> PreventScopeZoomFromInventory { get; set; }
     // public static ConfigEntry<bool> VariableScopeFix { get; set; } // Advanced
+    public static ConfigEntry<bool> ModifyEquippedWeapons { get; set; }
+    public static ConfigEntry<ModRaidWeapon> ModifyRaidWeapons { get; set; }
+    public static ConfigEntry<bool> ModifyEquippedPlates { get; set; }
     public static ConfigEntry<bool> EnableLoadAmmoInRaid { get; set; }
     public static ConfigEntry<bool> RebindGrenades { get; set; }
     public static ConfigEntry<bool> RebindConsumables { get; set; }
@@ -394,6 +397,33 @@ internal partial class Settings
             true,
             new ConfigDescription(
                 "Prevent mousewheel actions in the inventory from affecting your scope zoom",
+                null,
+                new ConfigurationManagerAttributes { })));
+
+        configEntries.Add(ModifyEquippedWeapons = config.Bind(
+            Section.Gameplay,
+            "Modify Equipped Weapons",
+            true,
+            new ConfigDescription(
+                "Enable the modification of equipped weapons, including vital parts, out of raid",
+                null,
+                new ConfigurationManagerAttributes { })));
+
+        configEntries.Add(ModifyRaidWeapons = config.Bind(
+            Section.Gameplay,
+            "Modify Weapons In Raid",
+            ModRaidWeapon.Never,
+            new ConfigDescription(
+                "When to enable the modification of vital parts of unequipped weapons, in raid",
+                null,
+                new ConfigurationManagerAttributes { Synced = true })));
+
+        configEntries.Add(ModifyEquippedPlates = config.Bind(
+            Section.Gameplay,
+            "Modify Equipped Armor Plates In Raid",
+            false,
+            new ConfigDescription(
+                "Allow armor plates to be removed and inserted on equipped armor, in raid",
                 null,
                 new ConfigurationManagerAttributes { })));
 

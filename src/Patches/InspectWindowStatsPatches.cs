@@ -370,7 +370,19 @@ public static class InspectWindowStatsPatches
             }
 
             Slot originalSlot = __instance.Slot;
-            __instance.Slot = new Slot(originalSlot, originalSlot.ParentItem as CompoundItem);
+
+            // The installed mod has to be removable too
+            if (Plugin.InRaid() &&
+                originalSlot.ContainedItem is Mod { RaidModdable: false } &&
+                !WeaponModdingPatches.CanFullyModify(originalSlot.ParentItem, __instance.ItemController))
+            {
+                return;
+            }
+
+            CompoundItem parentItem = originalSlot.ParentItem as CompoundItem;
+
+            // Armor slots have their own check for being equipped in raid
+            __instance.Slot = originalSlot is ArmorSlot ? new ArmorSlot(originalSlot, parentItem) : new Slot(originalSlot, parentItem);
             __instance.HighlightItemViewPosition(dragItemContext, null, true);
             __instance.Slot = originalSlot;
         }
