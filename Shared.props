@@ -2,6 +2,7 @@
   <Import Project="Shared.props.user" Condition="Exists('Shared.props.user')" />
   <PropertyGroup>
     <Version>7.0.2</Version>
+    <BepInExPluginGuid>com.tyfon.uifixes</BepInExPluginGuid>
     <!-- SPTPath and FikaPath must be set, recommend doing that in Shared.props.user -->
     <AssemblySearchPaths>
       $(SPTPath)\BepInEx\plugins\sptushonka\ConfigurationManager;
@@ -11,6 +12,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="BepInEx.PluginInfoProps" Version="1.*" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
     <DeployTarget Include="Default">
       <Path>$(SPTPath)</Path>
     </DeployTarget>
@@ -18,21 +23,6 @@
       <Path>$(MSBuildThisFileDirectory)dist</Path>
     </DeployTarget>
   </ItemGroup>
-
-  <Target Name="GenerateBuildConstants" BeforeTargets="CoreCompile">
-    <PropertyGroup>
-      <BuildConstantsFile>$(IntermediateOutputPath)BuildConstants.g.cs</BuildConstantsFile>
-    </PropertyGroup>
-    <WriteLinesToFile
-      File="$(BuildConstantsFile)"
-      Lines="internal static class BuildConstants { public const string Version = @&quot;$(Version)&quot;%3B }"
-      Overwrite="true"
-      WriteOnlyWhenDifferent="true" />
-    <ItemGroup>
-      <Compile Include="$(BuildConstantsFile)" />
-      <FileWrites Include="$(BuildConstantsFile)" />
-    </ItemGroup>
-  </Target>
 
   <Target Name="SPTClientDeploy" AfterTargets="PostBuildEvent" Condition="'$(SPTModType)'=='Client'">
     <Exec

@@ -224,7 +224,7 @@ public static class ReloadInPlacePatches
                 .Select(grid => grid.FindLocationForItem(currentMagazine))
                 .Where(address => address != null)
                 .OrderByDescending(address => Settings.AlwaysSwapMags.Value && address.Equals(magAddress)) // Prioritize swapping if desired
-                .OrderBy(address => address.Grid.GridWidth * address.Grid.GridHeight)
+                .ThenBy(address => address.Grid.GridWidth * address.Grid.GridHeight)
                 .FirstOrDefault(); // BSG's version checks null again, but there's no nulls already. If there's no matches, the enumerable is empty
 
             // Put the magazine back

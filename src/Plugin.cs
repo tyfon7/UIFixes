@@ -13,7 +13,7 @@ using UnityEngine.EventSystems;
 
 namespace UIFixes;
 
-[BepInPlugin("com.tyfon.uifixes", "Tyfon.UIFixes", BuildConstants.Version)]
+[BepInPlugin(PluginInfo.PLUGIN_GUID, PluginInfo.PLUGIN_NAME, PluginInfo.PLUGIN_VERSION)]
 // [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
 // [BepInDependency("xyz.pit.fireteam", BepInDependency.DependencyFlags.SoftDependency)]
 // [BepInDependency("com.lacyway.mc", BepInDependency.DependencyFlags.SoftDependency)]
@@ -190,7 +190,7 @@ public class Plugin : BasePlugin
     {
         if (!IsFikaPresent.HasValue)
         {
-            if (IL2CPPChainloader.Instance.Plugins.TryGetValue("com.fika.core", out PluginInfo pluginInfo))
+            if (IL2CPPChainloader.Instance.Plugins.TryGetValue("com.fika.core", out BepInEx.PluginInfo pluginInfo))
             {
                 if (pluginInfo.Metadata.Version < MinimumFikaVersion)
                 {

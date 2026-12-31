@@ -5,7 +5,7 @@ namespace UIFixes.Server;
 
 public record ModMetadata : IModMetadata
 {
-    public string ModGuid { get; init; } = "com.tyfon.uifixes";
+    public string ModGuid { get; init; } = PluginInfo.PLUGIN_GUID;
     public string Name { get; init; } = "UI Fixes";
 
     public string Author { get; init; } = "Tyfon";

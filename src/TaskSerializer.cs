@@ -125,6 +125,12 @@ public class TaskSerializer<T>
 
     private void Complete()
     {
+        // Prevent double completions
+        if (_func == null)
+        {
+            return;
+        }
+
         _totalTask.TryComplete();
         --GlobalDepth;
         _func = null;
