@@ -62,6 +62,15 @@ public static class TradeQuantityPatches
                     __instance._quantity.MoveTextEnd(false);
                 }
             });
+
+            __instance.GetOrAddComponent<FocusFleaOfferNumberPatches.QuantityMouseListener>().Init(__instance._quantity, change =>
+            {
+                // CurrentQuantity does its own clamping, including buy restrictions
+                if (__instance._traderAssortment?.SelectedItem != null)
+                {
+                    __instance._traderAssortment.CurrentQuantity += change;
+                }
+            });
         }
     }
 }

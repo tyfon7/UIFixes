@@ -57,11 +57,13 @@ Existing SPT features made better
 #### Traders
 
 - Autoselect quest items when turning in
+- Change the purchase quantity with the mousewheel
 - Repair window remembers last used repairer
 - Trader window remembers which tab you had open, and can optionally remember which trader you last looked at even when you completely close the trading screen
 
 #### Flea market
 
+- Change the purchase quantity with the mousewheel
 - Auto-expand categories when there's space to do so
 - Locked trader item tooltip reveals which specific quest will unlock it
 - Option to keep the Add Offer window open after placing your offer
