@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Reflection;
+using EFT.InputSystem;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
@@ -11,6 +12,9 @@ namespace UIFixes;
 
 public static class ConfirmDialogKeysPatches
 {
+    // Accepting a dialog can close it immediately, don't let the same key press reach whatever is under it
+    private static int LastAcceptFrame = -1;
+
     public static ModulePatch[] Enable()
     {
         ModulePatch[] patches = [
@@ -21,6 +25,7 @@ public static class ConfirmDialogKeysPatches
             new ItemUiContextWindowPatch(),
             new ErrorScreenPatch(),
             new AddOfferPatch(),
+            new TraderDealPatch(),
 
             new ClickOutPatch(),
             new ClickOutSplitDialogPatch(),
@@ -54,13 +59,15 @@ public static class ConfirmDialogKeysPatches
                 return;
             }
 
-            if (!__instance._availableToAccept)
+            // Another dialog might be on top of this one
+            if (!__instance._availableToAccept || !CanProcessInput(__instance))
             {
                 return;
             }
 
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
             {
+                LastAcceptFrame = Time.frameCount;
                 __instance.Accept();
                 return;
             }
@@ -169,6 +176,22 @@ public static class ConfirmDialogKeysPatches
             {
                 __instance.AddOffer();
             }
+        }
+    }
+
+    // This screen handles space to make the deal, and can run on the same frame as a dialog confirm
+    // This patch prevents that
+    public class TraderDealPatch : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.Method(typeof(TraderDealScreen), nameof(TraderDealScreen.Update));
+        }
+
+        [PatchPrefix]
+        public static bool Prefix()
+        {
+            return CanProcessInput(null);
         }
     }
 
@@ -292,5 +315,10 @@ public static class ConfirmDialogKeysPatches
                 __instance.UI.AddOnDispose(() => button.onClick.RemoveListener(onClose));
             }
         }
+    }
+
+    private static bool CanProcessInput(InputNode window)
+    {
+        return Time.frameCount != LastAcceptFrame && UIEventSystem.Instance.CanProcessWindowInput(window);
     }
 }
