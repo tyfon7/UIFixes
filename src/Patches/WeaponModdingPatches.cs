@@ -408,17 +408,23 @@ public static class WeaponModdingPatches
         }
     }
 
+    // ModSlotView.ModLock is AOT-inlined into ModSlotView.SetLocked in IL2CPP
     public class InspectLockedPatch : ModulePatch
     {
         protected override MethodBase GetTargetMethod()
         {
-            return AccessTools.Method(typeof(ModSlotView), nameof(ModSlotView.ModLock));
+            return AccessTools.Method(typeof(ModSlotView), nameof(ModSlotView.SetLocked));
         }
 
         // Enable context menu on normally unmoddable slots, maybe keep them gray
         [PatchPostfix]
-        public static void Postfix(ModSlotView __instance)
+        public static void Postfix(ModSlotView __instance, Il2CppCollections.KeyValuePair<EModLockedState, ModSlotView.TooltipData> lockedState)
         {
+            if (lockedState.Key != EModLockedState.RaidLock)
+            {
+                return;
+            }
+
             if (__instance.Slot.Locked)
             {
                 // Soft armor slots - make them interactable for basic functionality (still can't be moved)
@@ -432,7 +438,7 @@ public static class WeaponModdingPatches
             }
 
             // Keep it grayed out and warning text if its not draggable, even if context menu is enabled
-            if (CanModify(__instance.Slot.ContainedItem, __instance.ItemController as InventoryController, out _))
+            if (CanModify(__instance.Slot, __instance.ItemController as InventoryController, out _))
             {
                 __instance._locked = false;
                 __instance._canvasGroup.alpha = 1f;
@@ -486,7 +492,7 @@ public static class WeaponModdingPatches
                 return;
             }
 
-            if (toContainer is not Slot toSlot || !CanModify(new Slot.ProtectedSlotItemAddress(toSlot), inventoryController, out _))
+            if (toContainer is not Slot toSlot || !CanModify(__instance, new Slot.ProtectedSlotItemAddress(toSlot), inventoryController, out _))
             {
                 return;
             }
@@ -513,7 +519,7 @@ public static class WeaponModdingPatches
 
             var inventoryController = itemController as InventoryController;
 
-            bool canModify = CanModify(item, inventoryController, out _) && CanModify(to, inventoryController, out _);
+            bool canModify = CanModify(item, inventoryController, out _) && CanModify(item, to, inventoryController, out _);
             if (canModify == __result.Succeeded)
             {
                 // In agreement, just check the error is best to show
@@ -540,23 +546,12 @@ public static class WeaponModdingPatches
                     return;
                 }
 
-                __result = default;
+                __result = new Option<None>();
             }
             else if (__result.Succeeded && !canModify)
             {
                 // Some actions had nothing preventing them except making the slot not block raycasts. Need to supply the error in these cases
-                if (item is Mod)
-                {
-                    __result = new VitalPartInHandsError();
-                }
-                else if (item is ArmorPlate)
-                {
-                    __result = new ArmorPlatesInRaidError();
-                }
-                else
-                {
-                    __result = new StringError("UIFixes: Unexpected type failed CanModify");
-                }
+                __result = item is ArmorPlate ? new Slot.EquippedLockedSlot() : new VitalPartInHandsError();
             }
         }
 
@@ -735,7 +730,9 @@ public static class WeaponModdingPatches
     {
         protected override MethodBase GetTargetMethod()
         {
+#pragma warning disable SPT0002 // Mod.CanBeMoved is handled by ModCanBeMovedPatch; __ctor_b__36_0/_1 are inspect attribute getters
             return AccessTools.Property(typeof(Mod), nameof(Mod.RaidModdable)).GetMethod;
+#pragma warning restore SPT0002
         }
 
         [PatchPostfix]
@@ -753,11 +750,11 @@ public static class WeaponModdingPatches
         }
 
         [PatchPrefix]
-        public static bool Prefix(ref IEnumerable<Slot> __result)
+        public static bool Prefix(ref Il2CppCollections.IEnumerable<Slot> __result)
         {
             if (CanApplyPatch.SuccessOverride)
             {
-                __result = [];
+                __result = new Il2CppCollections.List<Slot>();
                 return false;
             }
 
@@ -838,11 +835,6 @@ public static class WeaponModdingPatches
         return CanModify(slot.ContainedItem, slot.CreateItemAddress(), inventoryController, out error);
     }
 
-    private static bool CanModify(ItemAddress itemAddress, InventoryController inventoryController, out string error)
-    {
-        return CanModify(null, itemAddress, inventoryController, out error);
-    }
-
     private static bool CanModify(Item item, ItemAddress itemAddress, InventoryController inventoryController, out string error)
     {
         error = null;
@@ -882,8 +874,8 @@ public static class WeaponModdingPatches
 
         if (rootItem is Weapon weapon)
         {
-            // If the slot is not a required slot, allow it (item is null here, checking the empty destination slot)
-            return !slot.Required || CanModify(weapon, inventoryController, out error);
+            bool nonRaidModdableInRaid = Plugin.InRaid() && item is Mod nonRaidMod && !nonRaidMod.RaidModdable;
+            return (!slot.Required && !nonRaidModdableInRaid) || CanModify(weapon, inventoryController, out error);
         }
         else if (item is ArmorPlate && rootItem is Armor or Vest)
         {
@@ -894,7 +886,7 @@ public static class WeaponModdingPatches
 
             if (inventoryController != null && inventoryController.ID == rootItem.Owner.ID && inventoryController.IsItemEquipped(rootItem))
             {
-                return Settings.ModifyEquippedPlates.Value;
+                return false;
             }
         }
 
