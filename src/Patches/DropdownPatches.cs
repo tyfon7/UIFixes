@@ -29,7 +29,6 @@ public static class DropdownPatches
             new FuelSelectionCellClickOpenPatch(),
 
             new EmptySlotRemovePointerDownPatch(),
-            new EmptySlotInteractablePatch(),
             new EmptySlotClickPatch(),
 
             new BackgroundClickClosePatch(),
@@ -169,26 +168,6 @@ public static class DropdownPatches
         [PatchPrefix]
         public static bool Prefix()
         {
-            return false;
-        }
-    }
-
-    public class EmptySlotInteractablePatch : ModulePatch
-    {
-        protected override MethodBase GetTargetMethod()
-        {
-            return AccessTools.PropertySetter(typeof(EmptyItemView), nameof(EmptyItemView.Interactable));
-        }
-
-        [PatchPrefix]
-        public static bool Prefix(EmptyItemView __instance, bool value)
-        {
-            __instance._interactable = value;
-
-            // Force these true so click works
-            __instance._highlight.interactable = true;
-            __instance._highlight.blocksRaycasts = true;
-
             return false;
         }
     }

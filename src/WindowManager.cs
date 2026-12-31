@@ -41,7 +41,7 @@ public class WindowManager : MonoBehaviour
 
     public void OnOpen(ItemUiContext.WindowData windowData)
     {
-        if (windowData.WindowType.BaseType != Il2CppType.Of<InfoWindow>() && windowData.WindowType != Il2CppType.Of<GridWindow>())
+        if (windowData.WindowType != Il2CppType.Of<InfoWindow>() && windowData.WindowType != Il2CppType.Of<GridWindow>())
         {
             return;
         }

@@ -15,6 +15,9 @@ public static class ConfirmDialogKeysPatches
     {
         ModulePatch[] patches = [
             new DialogWindowPatch(),
+            // These 2 override Update() so they'd skip DialogWindowPatch
+            new DialogWindowOverridePatch(typeof(PaginationWindow)),
+            new DialogWindowOverridePatch(typeof(AcceptQuestChangeWindow)),
             new ItemUiContextWindowPatch(),
             new ErrorScreenPatch(),
             new AddOfferPatch(),
@@ -61,6 +64,20 @@ public static class ConfirmDialogKeysPatches
                 __instance.Accept();
                 return;
             }
+        }
+    }
+
+    public class DialogWindowOverridePatch(Type type) : ModulePatch
+    {
+        protected override MethodBase GetTargetMethod()
+        {
+            return AccessTools.DeclaredMethod(type, nameof(BaseMessageWindow.Update));
+        }
+
+        [PatchPostfix]
+        public static void Postfix(DialogWindow<DialogWindowContext> __instance)
+        {
+            DialogWindowPatch.Postfix(__instance);
         }
     }
 
