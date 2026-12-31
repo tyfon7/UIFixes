@@ -9,7 +9,6 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using EFT.UI.DragAndDrop;
 using HarmonyLib;
-using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using UnityEngine.EventSystems;

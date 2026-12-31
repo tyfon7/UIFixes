@@ -1,8 +1,6 @@
-﻿using System;
-using System.Linq;
+﻿using System.Linq;
 using System.Reflection;
 using Comfort.Common;
-using Diz.Utils;
 using EFT;
 using EFT.HandBook;
 using EFT.UI.Ragfair;

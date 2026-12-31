@@ -1,13 +1,9 @@
-﻿using System.Collections.Generic;
-using System.Linq;
+﻿using System.Linq;
 using System.Reflection;
-using Diz.Utils;
-using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 

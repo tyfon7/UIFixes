@@ -1,9 +1,7 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using EFT;
-using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
 using Newtonsoft.Json;

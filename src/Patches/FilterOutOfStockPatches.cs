@@ -1,14 +1,11 @@
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
-using EFT.UI.DragAndDrop;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
-using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
 using TMPro;

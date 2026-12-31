@@ -1,21 +1,16 @@
 ﻿using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using EFT;
 using EFT.Achievements;
 using EFT.HealthSystem;
-using EFT.InputSystem;
 using EFT.InventoryLogic;
 using EFT.Prestige;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using SPTushonka.Reflection.Utils;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UIFixes;
 

@@ -1,14 +1,11 @@
 ﻿using System;
 using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using EFT.HandBook;
 using EFT.UI;
 using EFT.UI.Ragfair;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using TMPro;
-using UnityEngine;
 using UnityEngine.UI;
 
 namespace UIFixes;

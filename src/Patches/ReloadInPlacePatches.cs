@@ -1,8 +1,6 @@
 using System;
 using System.Linq;
 using System.Reflection;
-using System.Text;
-using AnimationSystem;
 using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
@@ -10,7 +8,6 @@ using EFT.InventoryLogic;
 using EFT.UI;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using UnityEngine;
 
 namespace UIFixes;
 

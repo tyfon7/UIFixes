@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using System.Reflection;
-using System.Threading.Tasks;
 using EFT;
 using EFT.InventoryLogic;
 using EFT.UI;
@@ -12,10 +9,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using SPTushonka.Reflection.Il2Cpp;
 using SPTushonka.Reflection.Patching;
-using SPTushonka.Reflection.Utils;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UIFixes;
 

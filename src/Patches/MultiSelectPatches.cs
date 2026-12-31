@@ -7,7 +7,6 @@ using Comfort.Common;
 using Diz.LanguageExtensions;
 using EFT;
 using EFT.Communications;
-using EFT.Interactive;
 using EFT.InventoryLogic;
 using EFT.InventoryLogic.Operations;
 using EFT.UI;

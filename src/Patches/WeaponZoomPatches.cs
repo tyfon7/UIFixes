@@ -5,7 +5,6 @@ using EFT.UI;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using UnityEngine.EventSystems;
 
 namespace UIFixes;
 

@@ -6,7 +6,6 @@ using EFT.UI;
 using EFT.Utilities;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using TMPro;
 using UnityEngine;
 using static EFT.UI.ErrorScreen;
 

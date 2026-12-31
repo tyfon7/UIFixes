@@ -10,9 +10,7 @@ using EFT.UI.DragAndDrop;
 using EFT.UI.Settings;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace UIFixes;
 

@@ -1,7 +1,5 @@
-using System;
 using System.Reflection;
 using EFT.UI;
-using EFT.Utilities;
 using HarmonyLib;
 using SPTushonka.Reflection.Patching;
 using UnityEngine;

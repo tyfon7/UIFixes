@@ -6,7 +6,6 @@ using EFT.UI.Ragfair;
 using HarmonyLib;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using SPTushonka.Reflection.Patching;
-using UnityEngine;
 
 namespace UIFixes;
 
