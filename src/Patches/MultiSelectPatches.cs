@@ -640,7 +640,7 @@ public static class MultiSelectPatches
         public static bool Prefix()
         {
             // Disable drag if shift is down
-            return !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift);
+            return !MultiSelect.Enabled || !Input.GetKey(KeyCode.LeftShift) && !Input.GetKey(KeyCode.RightShift);
         }
 
         [PatchPostfix]
@@ -1034,6 +1034,7 @@ public static class MultiSelectPatches
 
             InPatch = true;
             DisableMerge = target == null;
+            bool isGridPlacement = target == null;
 
             LocationInGrid hoveredLocation = __instance.CalculateItemLocation(itemContext);
             GridItemAddress hoveredAddress = new Grid.ProtectedGridItemAddress(__instance.Grid, hoveredLocation);
@@ -1047,8 +1048,11 @@ public static class MultiSelectPatches
             // Declare return Task, convert to Il2CppTask later
             Func<MultiSelectItem, Task> acceptItem = async item =>
             {
-                FindOrigin = GetTargetGridAddress(itemContext, item.Context, hoveredAddress);
-                FindVerticalFirst = item.Context.ItemRotation == ItemRotation.Vertical;
+                if (isGridPlacement)
+                {
+                    FindOrigin = GetTargetGridAddress(itemContext, item.Context, hoveredAddress);
+                    FindVerticalFirst = item.Context.ItemRotation == ItemRotation.Vertical;
+                }
 
                 // Depending on a bunch of stuff and special cases for bullets, need to await different things
                 if (!Plugin.InRaid() || item.Item is not Ammo)
@@ -1405,9 +1409,10 @@ public static class MultiSelectPatches
         }
 
         [PatchPrefix]
-        public static void Prefix(ref AmmoPack ammoPack)
+        public static void Prefix(Player.FirearmController __instance, ref AmmoPack ammoPack)
         {
-            if (!MultiSelect.Active)
+            // Bots reload through here too
+            if (!MultiSelect.Active || !__instance._player.IsYourPlayer)
             {
                 return;
             }
@@ -1421,7 +1426,10 @@ public static class MultiSelectPatches
                 }
             }
 
-            ammoPack = new AmmoPack(ammo);
+            if (ammo.Count > 0)
+            {
+                ammoPack = new AmmoPack(ammo);
+            }
         }
     }
 

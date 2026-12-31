@@ -77,6 +77,8 @@ public class MultiSelect
         //     LoadUnloadSerializer.Cancel();
         // }
 
+        CombineSecondary();
+
         // ToList() because modifying the collection
         foreach (MultiSelectItem item in Selection.Keys.ToList())
         {
