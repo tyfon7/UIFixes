@@ -796,6 +796,7 @@ public static class MultiSelectPatches
     public class GridViewCanAcceptPatch : ModulePatch
     {
         public static bool InGridViewCanAccept = false;
+        public static bool IgnoreFreeSpaceLocation = false;
 
         protected override MethodBase GetTargetMethod()
         {
@@ -819,6 +820,11 @@ public static class MultiSelectPatches
 
             if (InPatch)
             {
+                // Dropping onto an actual item, so the location in this grid doesn't matter
+                IgnoreFreeSpaceLocation = targetItemContext != null &&
+                    targetItemContext.Searched &&
+                    targetItemContext.Item != __instance.Grid?.ParentItem;
+
                 return true;
             }
 
@@ -958,6 +964,7 @@ public static class MultiSelectPatches
         public static void Postfix(ref OperationResult operation)
         {
             InGridViewCanAccept = false;
+            IgnoreFreeSpaceLocation = false;
         }
 
         // GridView.HighlightItemViewPosition has a blacklist of errors it won't show, but it shows other types.
@@ -1132,6 +1139,15 @@ public static class MultiSelectPatches
         [PatchPostfix]
         public static void Postfix(ref LocationInGrid __result)
         {
+            // GridView.CanAccept removes the item before looking for space, so it can find the item's current spot. It then refuses
+            // the drop as "already there", even if the item is being dropped onto another item. Return a location that can't match.
+            if (GridViewCanAcceptPatch.IgnoreFreeSpaceLocation)
+            {
+                GridViewCanAcceptPatch.IgnoreFreeSpaceLocation = false; // Only the first call is CanAccept's own
+                __result = new LocationInGrid(-1, -1, ItemRotation.Horizontal);
+                return;
+            }
+
             // This is a super weird hack. There is a specific case inside GridView.CanAccept that calls Grid.FindFreeSpace and uses the result without null checking
             // The result isn't even necessary. So I need to give it something, but only for that scenario. 
             if (GridViewCanAcceptPatch.InGridViewCanAccept && !ReorderContainersPatch.InQuickFindAppropriatePlace && __result == null)
