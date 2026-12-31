@@ -34,6 +34,8 @@
 
   <ItemGroup>
     <ProjectReference Include="UIFixes.Net\UIFixes.Net.csproj" />
+    <!-- Not a real reference, just makes sure the server is in dist before zipping -->
+    <ProjectReference Include="UIFixes.Server\UIFixes.Server.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
   <Target Name="PostBuildRelease" AfterTargets="PostBuildEvent"
