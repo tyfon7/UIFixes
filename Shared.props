@@ -1,7 +1,7 @@
 <Project>
   <Import Project="Shared.props.user" Condition="Exists('Shared.props.user')" />
   <PropertyGroup>
-    <Version>7.1.0</Version>
+    <Version>7.0.3</Version>
     <BepInExPluginGuid>com.tyfon.uifixes</BepInExPluginGuid>
     <!-- SPTPath and FikaPath must be set, recommend doing that in Shared.props.user -->
     <AssemblySearchPaths>
